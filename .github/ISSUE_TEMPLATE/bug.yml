@@ -7,7 +7,7 @@ body:
     attributes:
       label: Version
       description: Library version and JDK version.
-      placeholder: "0.1.0 on JDK 21"
+      placeholder: "v1 on JDK 21"
     validations:
       required: true
   - type: textarea

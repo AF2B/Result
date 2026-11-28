@@ -84,8 +84,8 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 | `make docs` | builds the Javadoc; any warning fails |
 | `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, compiles the README examples and uses the jar as a consumer |
 | `make install` | installs in the local Maven repository |
-| `make release TAG=v0.1.0` | uploads to Maven Central |
-| `make github-release TAG=v0.1.0` | publishes the GitHub release with the notes of `CHANGELOG.md` |
+| `make release TAG=v1` | uploads to Maven Central |
+| `make github-release TAG=v1` | publishes the GitHub release with the notes of `CHANGELOG.md` |
 | `make clean` | removes build output |
 
 ## Publishing
@@ -97,10 +97,12 @@ Not published yet. Before the first release:
 3. Add the repository secrets `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a portal token), `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
 4. Make the repository public, since the artifact points to it.
 
+Versions are whole numbers: v1, v2, v3. The Maven version is the same number without the `v`, such as `1`. Any new version may change the API, so `CHANGELOG.md` says what changed.
+
 Then, for each release:
 
-1. Set a version without `-SNAPSHOT` in `pom.xml`, move the `[Unreleased]` notes of `CHANGELOG.md` under `## [X.Y.Z] - date`, and merge into `main`. The GitHub release takes its notes from that section.
-2. Push the tag `vX.Y.Z`. The `release` workflow uploads the artifact and publishes the GitHub release.
+1. Set a version without `-SNAPSHOT` in `pom.xml`, move the `[Unreleased]` notes of `CHANGELOG.md` under `## [N] - date`, and merge into `main`. The GitHub release takes its notes from that section.
+2. Push the tag `vN`. The `release` workflow uploads the artifact and publishes the GitHub release.
 3. Confirm the publication in the portal. A published version cannot be changed or removed.
 
 ## Contributing

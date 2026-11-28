@@ -1,6 +1,6 @@
 # Changelog
 
-The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
+The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are whole numbers: v1, v2, v3. Any new version may change the API, so read its notes before upgrading.
 
 ## [Unreleased]
 
