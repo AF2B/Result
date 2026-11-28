@@ -18,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 - `fromStage`, to settle a `CompletionStage` as a result.
 - `NonEmptyList.size`, `map`, `concat` and iteration.
 - `@CheckReturnValue` on the package, so Error Prone reports an ignored result.
+- `sequence` and `traverse` for streams, which stop reading at the first error.
+- JMH benchmarks of time and allocation.
 
 ### Changed
 

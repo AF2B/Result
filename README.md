@@ -31,17 +31,23 @@ No `switch` has a `default`. A new case in `AgeError` breaks the build until it 
 
 To validate many items and keep every error:
 
-```text
-Result<List<Integer>, NonEmptyList<AgeError>> ages =
-    Result.traverseAll(lines, line -> parseAge(line));
+```java
+static Result<List<Integer>, NonEmptyList<AgeError>> parseAges(List<String> lines) {
+  return Result.traverseAll(lines, line -> parseAge(line));
+}
 ```
 
-To validate the fields of a record and keep every error, in field order:
+To combine independent fields and keep every error, in argument order:
 
-```text
-Result<Person, NonEmptyList<FieldError>> person =
-    Result.zipAll(name(input), email(input), parseAge(input.age()), Person::new);
+```java
+record Ages(int first, int second, int third) {}
+
+static Result<Ages, NonEmptyList<AgeError>> parseThree(String a, String b, String c) {
+  return Result.zipAll(parseAge(a), parseAge(b), parseAge(c), Ages::new);
+}
 ```
+
+Every Java example of this file is compiled by `make check`.
 
 ## Operations
 
@@ -49,7 +55,7 @@ Result<Person, NonEmptyList<FieldError>> person =
 |---|---|
 | create | `ok`, `err`, `fromOptional`, `attempt`, `attemptRun`, `fromStage` |
 | transform | `map`, `mapError`, `mapErrorTo`, `flatMap`, `filter` |
-| combine, first error | `zip`, `sequence`, `traverse`, `toResultList` |
+| combine, first error | `zip`, `sequence`, `traverse` (lists and streams), `toResultList` |
 | combine, every error | `zipAll` (2 to 5 results), `sequenceAll`, `traverseAll`, `partition`, `toPartition` |
 | observe | `peek`, `peekError` |
 | consume | `fold`, `getOrElse`, `orElseThrow`, `toOptional` |
@@ -58,9 +64,10 @@ Result<Person, NonEmptyList<FieldError>> person =
 - Values and errors are never `null`. Use `Unit` for a success without a value.
 - `toOptional` discards the error.
 - `attempt` captures only the expected exception. Anything else propagates.
-- `toResultList` consumes the whole stream before giving the first error.
+- `toResultList` consumes the whole stream before giving the first error. `sequence` and `traverse` on a stream stop at it.
 - `fromStage` applies the rules of `attempt` to a `CompletionStage`.
 - The package is annotated with `@CheckReturnValue`: Error Prone reports a result that is ignored.
+- On JDK 22 and newer, NullAway also checks nullness inside generic types when they are assigned or returned, such as `List<@Nullable String>` where `List<String>` is expected. It does not yet catch every case reached through type inference.
 
 ## Development
 
@@ -71,10 +78,11 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 | `make build` | compiles; any warning fails |
 | `make test` | runs the tests, property tests included |
 | `make mutation` | runs mutation testing; a surviving mutant fails |
+| `make bench` | runs the JMH benchmarks with the allocation profiler |
 | `make format` | formats the code with google-java-format |
 | `make lint` | fails on unformatted code |
 | `make docs` | builds the Javadoc; any warning fails |
-| `make check` | compiles with Error Prone and NullAway, tests, and builds the jars Maven Central receives |
+| `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, compiles the README examples and uses the jar as a consumer |
 | `make install` | installs in the local Maven repository |
 | `make release TAG=v0.1.0` | uploads to Maven Central |
 | `make github-release TAG=v0.1.0` | publishes the GitHub release with the notes of `CHANGELOG.md` |

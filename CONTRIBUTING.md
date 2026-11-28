@@ -22,7 +22,9 @@ make check
 make mutation
 ```
 
-`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests and builds the Javadoc.
+`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, compiles the examples of `README.md` and uses the jar as a consumer would.
+
+A change that claims to be faster or to allocate less comes with numbers from `make bench`.
 
 ## Commits
 
