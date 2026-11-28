@@ -1,9 +1,14 @@
 package io.github.af2b.result;
 
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -11,6 +16,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Outcome of an operation that may fail in an expected way: either an {@link Ok} with a value or an
@@ -316,21 +322,124 @@ public sealed interface Result<T, E> {
       Result<? extends B, ? extends E> second,
       BiFunction<? super A, ? super B, ? extends R> combiner) {
     Objects.requireNonNull(combiner, "combiner");
-    Result<A, E> left = narrow(first);
-    Result<B, E> right = narrow(second);
-    return switch (left) {
-      case Ok<A, E>(var leftValue) ->
-          switch (right) {
-            case Ok<B, E>(var rightValue) -> new Ok<>(combiner.apply(leftValue, rightValue));
-            case Err<B, E>(var rightError) -> new Err<>(NonEmptyList.of(rightError));
-          };
-      case Err<A, E>(var leftError) ->
-          switch (right) {
-            case Ok<B, E> success -> new Err<>(NonEmptyList.of(leftError));
-            case Err<B, E>(var rightError) ->
-                new Err<>(new NonEmptyList<>(leftError, List.of(rightError)));
-          };
-    };
+    return join(lift(first), lift(second), combiner);
+  }
+
+  /**
+   * Combines three independent results and keeps every error, in argument order.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <R> type of the combined value
+   * @param <E> type of the errors
+   * @return the combined value, or every error
+   * @throws NullPointerException if the combiner returns {@code null}
+   */
+  static <A, B, C, R, E> Result<R, NonEmptyList<E>> zipAll(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Function3<? super A, ? super B, ? super C, ? extends R> combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    return join(
+        join(lift(first), lift(second), Pair<A, B>::new),
+        lift(third),
+        (ab, c) -> combiner.apply(ab.first(), ab.second(), c));
+  }
+
+  /**
+   * Combines four independent results and keeps every error, in argument order.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param fourth the fourth result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <D> type of the fourth value
+   * @param <R> type of the combined value
+   * @param <E> type of the errors
+   * @return the combined value, or every error
+   * @throws NullPointerException if the combiner returns {@code null}
+   */
+  static <A, B, C, D, R, E> Result<R, NonEmptyList<E>> zipAll(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Result<? extends D, ? extends E> fourth,
+      Function4<? super A, ? super B, ? super C, ? super D, ? extends R> combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    return join(
+        join(lift(first), lift(second), Pair<A, B>::new),
+        join(lift(third), lift(fourth), Pair<C, D>::new),
+        (ab, cd) -> combiner.apply(ab.first(), ab.second(), cd.first(), cd.second()));
+  }
+
+  /**
+   * Combines five independent results and keeps every error, in argument order.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param fourth the fourth result
+   * @param fifth the fifth result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <D> type of the fourth value
+   * @param <F> type of the fifth value
+   * @param <R> type of the combined value
+   * @param <E> type of the errors
+   * @return the combined value, or every error
+   * @throws NullPointerException if the combiner returns {@code null}
+   */
+  static <A, B, C, D, F, R, E> Result<R, NonEmptyList<E>> zipAll(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Result<? extends D, ? extends E> fourth,
+      Result<? extends F, ? extends E> fifth,
+      Function5<? super A, ? super B, ? super C, ? super D, ? super F, ? extends R> combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    return join(
+        join(lift(first), lift(second), Pair<A, B>::new),
+        join(
+            join(lift(third), lift(fourth), Pair<C, D>::new),
+            lift(fifth),
+            Pair<Pair<C, D>, F>::new),
+        (ab, cde) ->
+            combiner.apply(
+                ab.first(), ab.second(), cde.first().first(), cde.first().second(), cde.second()));
+  }
+
+  /**
+   * Waits for a stage in the same terms as {@link #attempt}: the expected exception becomes an
+   * error, and any other failure keeps failing the returned stage. A {@code CompletionException} or
+   * {@code ExecutionException} is unwrapped first.
+   *
+   * @param expected class of the exception that becomes an error, subclasses included
+   * @param stage the stage
+   * @param <T> type of the value
+   * @param <X> type of the expected exception
+   * @return a stage that completes with the result, or fails with an unexpected failure; it also
+   *     fails when the stage completes with {@code null}
+   */
+  static <T, X extends Exception> CompletionStage<Result<T, X>> fromStage(
+      Class<X> expected, CompletionStage<? extends T> stage) {
+    Objects.requireNonNull(expected, "expected");
+    Objects.requireNonNull(stage, "stage");
+    return stage
+        .<CompletionStage<Result<T, X>>>handle(
+            (value, failure) -> Result.<T, X>settled(expected, value, failure))
+        .thenCompose(Function.identity());
   }
 
   /**
@@ -372,7 +481,7 @@ public sealed interface Result<T, E> {
     Objects.requireNonNull(mapper, "mapper");
     return switch (this) {
       case Ok<T, E>(var value) -> new Ok<>(mapper.apply(value));
-      case Err<T, E>(var error) -> new Err<>(error);
+      case Err<T, E> failure -> withValueType(failure);
     };
   }
 
@@ -387,7 +496,7 @@ public sealed interface Result<T, E> {
   default <F> Result<T, F> mapError(Function<? super E, ? extends F> mapper) {
     Objects.requireNonNull(mapper, "mapper");
     return switch (this) {
-      case Ok<T, E>(var value) -> new Ok<>(value);
+      case Ok<T, E> success -> withErrorType(success);
       case Err<T, E>(var error) -> new Err<>(mapper.apply(error));
     };
   }
@@ -410,7 +519,7 @@ public sealed interface Result<T, E> {
     Objects.requireNonNull(errorType, "errorType");
     Objects.requireNonNull(mapper, "mapper");
     return switch (this) {
-      case Ok<T, E>(var value) -> new Ok<>(value);
+      case Ok<T, E> success -> withErrorType(success);
       case Err<T, E>(var error) ->
           new Err<>(errorType.cast(Objects.requireNonNull(mapper.apply(error), "error")));
     };
@@ -429,7 +538,7 @@ public sealed interface Result<T, E> {
     Objects.requireNonNull(next, "next");
     return switch (this) {
       case Ok<T, E>(var value) -> narrow(next.apply(value));
-      case Err<T, E>(var error) -> new Err<>(error);
+      case Err<T, E> failure -> withValueType(failure);
     };
   }
 
@@ -477,6 +586,9 @@ public sealed interface Result<T, E> {
    * @param observer receives the value; not called on an error
    * @return this result
    */
+  // The annotation is optional at run time, so its module is not re-exported.
+  @SuppressWarnings("exports")
+  @CanIgnoreReturnValue
   default Result<T, E> peek(Consumer<? super T> observer) {
     Objects.requireNonNull(observer, "observer");
     switch (this) {
@@ -492,6 +604,9 @@ public sealed interface Result<T, E> {
    * @param observer receives the error; not called on a success
    * @return this result
    */
+  // The annotation is optional at run time, so its module is not re-exported.
+  @SuppressWarnings("exports")
+  @CanIgnoreReturnValue
   default Result<T, E> peekError(Consumer<? super E> observer) {
     Objects.requireNonNull(observer, "observer");
     switch (this) {
@@ -513,7 +628,7 @@ public sealed interface Result<T, E> {
       Function<? super E, ? extends Result<? extends T, ? extends F>> alternative) {
     Objects.requireNonNull(alternative, "alternative");
     return switch (this) {
-      case Ok<T, E>(var value) -> new Ok<>(value);
+      case Ok<T, E> success -> withErrorType(success);
       case Err<T, E>(var error) -> narrow(alternative.apply(error));
     };
   }
@@ -566,6 +681,26 @@ public sealed interface Result<T, E> {
   }
 
   /**
+   * Reads the value, or throws an exception built from the error. This is the bridge back to code
+   * that reports failure with exceptions.
+   *
+   * @param toException builds the exception; not called on a success
+   * @param <X> type of the exception
+   * @return the value
+   * @throws X on a failure
+   * @throws NullPointerException if the exception built is {@code null}
+   */
+  default <X extends Exception> T orElseThrow(Function<? super E, ? extends X> toException)
+      throws X {
+    Objects.requireNonNull(toException, "toException");
+    return switch (this) {
+      case Ok<T, E>(var value) -> value;
+      case Err<T, E>(var error) ->
+          throw Objects.requireNonNull(toException.apply(error), "exception");
+    };
+  }
+
+  /**
    * Keeps the value and <em>discards the error</em>.
    *
    * @return the value, or an empty optional on a failure
@@ -590,6 +725,57 @@ public sealed interface Result<T, E> {
     }
     // Reachable only when a checked exception is thrown without being declared.
     throw new IllegalStateException("undeclared checked exception", thrown);
+  }
+
+  // Settles a completed stage: a value, the expected exception, or an unexpected failure.
+  private static <T, X extends Exception> CompletionStage<Result<T, X>> settled(
+      Class<X> expected, @Nullable T value, @Nullable Throwable failure) {
+    if (failure == null) {
+      return CompletableFuture.completedFuture(new Ok<>(Objects.requireNonNull(value, "value")));
+    }
+    Throwable cause = unwrapped(failure);
+    return expected.isInstance(cause)
+        ? CompletableFuture.completedFuture(new Err<>(expected.cast(cause)))
+        : CompletableFuture.failedFuture(cause);
+  }
+
+  private static Throwable unwrapped(Throwable failure) {
+    Throwable cause = failure.getCause();
+    boolean wrapper =
+        failure instanceof CompletionException || failure instanceof ExecutionException;
+    return wrapper && cause != null ? cause : failure;
+  }
+
+  private static <T, E> Result<T, NonEmptyList<E>> lift(Result<? extends T, ? extends E> result) {
+    return Result.<T, E>narrow(result).mapError(NonEmptyList::of);
+  }
+
+  // Keeps the errors of both sides, left first.
+  private static <A, B, R, E> Result<R, NonEmptyList<E>> join(
+      Result<A, NonEmptyList<E>> first,
+      Result<B, NonEmptyList<E>> second,
+      BiFunction<? super A, ? super B, ? extends R> combiner) {
+    return switch (first) {
+      case Ok<A, NonEmptyList<E>>(var left) -> second.map(right -> combiner.apply(left, right));
+      case Err<A, NonEmptyList<E>>(var leftErrors) ->
+          switch (second) {
+            case Ok<B, NonEmptyList<E>> success -> new Err<>(leftErrors);
+            case Err<B, NonEmptyList<E>>(var rightErrors) ->
+                new Err<>(leftErrors.concat(rightErrors));
+          };
+    };
+  }
+
+  // A failure holds no value, so it can stand for any value type.
+  @SuppressWarnings("unchecked")
+  private static <U, E> Result<U, E> withValueType(Err<?, E> failure) {
+    return (Result<U, E>) failure;
+  }
+
+  // A success holds no error, so it can stand for any error type.
+  @SuppressWarnings("unchecked")
+  private static <T, F> Result<T, F> withErrorType(Ok<T, ?> success) {
+    return (Result<T, F>) success;
   }
 
   // A result is immutable, so reading it at a wider type is safe.

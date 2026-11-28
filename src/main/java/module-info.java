@@ -4,6 +4,7 @@
  */
 @org.jspecify.annotations.NullMarked
 module io.github.af2b.result {
+  requires static com.google.errorprone.annotations;
   requires static org.jspecify;
 
   exports io.github.af2b.result;

@@ -22,3 +22,6 @@ settings.xml
 *.swp
 .claude/
 .DS_Store
+
+# Property test database
+.jqwik-database
