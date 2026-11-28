@@ -36,6 +36,63 @@ class ResultTest {
   }
 
   @Test
+  void neverCapturesANullValueAsAnError() {
+    assertThrows(NullPointerException.class, () -> Result.attempt(Exception.class, () -> null));
+    assertThrows(
+        NullPointerException.class, () -> Result.attempt(RuntimeException.class, () -> null));
+  }
+
+  @Test
+  void representsSuccessWithoutAValue() {
+    assertEquals(Result.ok(Unit.INSTANCE), Result.<String>ok());
+  }
+
+  @Test
+  void runsAnActionThatProducesNothing() {
+    var missing = new IOException(FAILURE);
+
+    Result<Unit, IOException> failed =
+        Result.attemptRun(
+            IOException.class,
+            () -> {
+              throw missing;
+            });
+
+    assertEquals(Result.err(missing), failed);
+    assertEquals(Result.ok(Unit.INSTANCE), Result.attemptRun(IOException.class, () -> {}));
+  }
+
+  @Test
+  void rejectsAValueThatFailsTheCondition() {
+    assertSame(SUCCESS, SUCCESS.filter(value -> value == VALUE, value -> never()));
+    assertEquals(Result.err(OTHER), SUCCESS.filter(value -> value != VALUE, value -> OTHER));
+    assertSame(FAILED, FAILED.filter(value -> never(), value -> never()));
+  }
+
+  @Test
+  void observesOnlyTheMatchingCase() {
+    var seen = new ArrayList<Object>();
+
+    SUCCESS.peek(seen::add).peekError(error -> never());
+    FAILED.peekError(seen::add).peek(value -> never());
+
+    assertEquals(List.<Object>of(VALUE, FAILURE), seen);
+  }
+
+  @Test
+  void widensTheErrorWithoutATypeWitness() {
+    Result<Integer, CharSequence> widened =
+        FAILED
+            .mapErrorTo(CharSequence.class, error -> error)
+            .flatMap(value -> Result.err(new StringBuilder(OTHER)));
+
+    assertEquals(Result.err(FAILURE), widened);
+    assertEquals(Result.ok(VALUE), SUCCESS.mapErrorTo(CharSequence.class, error -> never()));
+    assertThrows(
+        NullPointerException.class, () -> FAILED.mapErrorTo(CharSequence.class, error -> null));
+  }
+
+  @Test
   void switchesOverBothCasesWithoutADefault() {
     String described =
         switch (SUCCESS) {
