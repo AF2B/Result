@@ -1,11 +1,11 @@
 name: release
 
-# Uploads to Maven Central when a version tag (v1.2.3) is pushed, then publishes
+# Uploads to Maven Central when a version tag (v1, v2, ...) is pushed, then publishes
 # the GitHub release with the notes of CHANGELOG.md. The Maven Central upload
 # waits for a manual confirmation in the Central Portal.
 on:
   push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["v[0-9]+"]
 
 permissions:
   contents: read

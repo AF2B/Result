@@ -49,13 +49,13 @@ check: ## everything the CI checks
 
 # The tag reaches the shell as data, never as part of the command.
 release: export RELEASE_TAG = $(TAG)
-release: ## upload to Maven Central (TAG=v1.2.3); needs the credentials
+release: ## upload to Maven Central (TAG=v1); needs the credentials
 	bash scripts/check-release-version.sh "$$RELEASE_TAG"
 	$(MVN) -P release clean deploy
 
 # Runs after "make release", whose signed jars it attaches.
 github-release: export RELEASE_TAG = $(TAG)
-github-release: ## publish the GitHub release of a tag (TAG=v1.2.3); needs gh
+github-release: ## publish the GitHub release of a tag (TAG=v1); needs gh
 	bash scripts/check-release-version.sh "$$RELEASE_TAG"
 	bash scripts/release-notes.sh "$${RELEASE_TAG#v}" > target/release-notes.md
 	gh release create "$$RELEASE_TAG" target/result-*.jar target/result-*.asc \
