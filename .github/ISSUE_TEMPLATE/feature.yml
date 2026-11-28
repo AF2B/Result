@@ -1,0 +1,20 @@
+name: Feature
+description: A new operation or a change of behaviour.
+labels: [feat]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or impossible to write today.
+      render: java
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The signature you have in mind and an example of its use.
+      render: java
+    validations:
+      required: true

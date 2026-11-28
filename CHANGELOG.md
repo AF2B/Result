@@ -13,6 +13,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 - Stream collectors `toResultList` and `toPartition`.
 - `Unit`, `NonEmptyList` and `Partition`.
 - JSpecify nullness annotations.
+- `orElseThrow`, to go back to exceptions.
+- `zipAll` for three, four and five results, with `Function3`, `Function4` and `Function5`.
+- `fromStage`, to settle a `CompletionStage` as a result.
+- `NonEmptyList.size`, `map`, `concat` and iteration.
+- `@CheckReturnValue` on the package, so Error Prone reports an ignored result.
+
+### Changed
+
+- `map`, `mapError`, `mapErrorTo`, `flatMap` and `orElse` reuse the case that passes through instead of allocating a copy.
 
 ### Fixed
 

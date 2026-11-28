@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -23,6 +24,9 @@ class ResultTest {
   private static final Result<Integer, String> SUCCESS = Result.ok(VALUE);
   private static final Result<Integer, String> FAILED = Result.err(FAILURE);
 
+  // Like fail(), it stands in for a value of any type.
+  @SuppressWarnings("TypeParameterUnusedInFormals")
+  @CanIgnoreReturnValue
   private static <T> T never() {
     return fail("the function must not be called");
   }
@@ -184,12 +188,16 @@ class ResultTest {
 
   @Test
   void keepsTheInterruptFlag() {
-    Result.attempt(
-        InterruptedException.class,
-        () -> {
-          throw new InterruptedException(FAILURE);
-        });
+    var interruption = new InterruptedException(FAILURE);
 
+    Result<Integer, InterruptedException> captured =
+        Result.attempt(
+            InterruptedException.class,
+            () -> {
+              throw interruption;
+            });
+
+    assertEquals(Result.err(interruption), captured);
     // Thread.interrupted also clears the flag for the following tests.
     assertTrue(Thread.interrupted());
   }

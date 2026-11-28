@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,9 @@ class ResultCombinationTest {
   private static final Result<Integer, String> LEFT_ERROR = Result.err(LEFT);
   private static final Result<Integer, String> RIGHT_ERROR = Result.err(RIGHT);
 
+  // Like fail(), it stands in for a value of any type.
+  @SuppressWarnings("TypeParameterUnusedInFormals")
+  @CanIgnoreReturnValue
   private static <T> T never() {
     return fail("the function must not be called");
   }
