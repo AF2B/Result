@@ -1,0 +1,24 @@
+# Build output
+target/
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.asc
+settings.xml
+
+# Logs
+*.log
+
+# Editor, assistant and OS files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+*.swp
+.claude/
+.DS_Store
