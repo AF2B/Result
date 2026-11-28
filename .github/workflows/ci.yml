@@ -31,6 +31,8 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - run: make check
+      - name: Keep the benchmarks compiling
+        run: make bench-build
 
   mutation:
     runs-on: ubuntu-latest

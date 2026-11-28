@@ -40,6 +40,7 @@
 
     <junit.version>5.14.5</junit.version>
     <jspecify.version>1.0.0</jspecify.version>
+    <nullaway.options>-XepOpt:NullAway:OnlyNullMarked=true</nullaway.options>
     <errorprone.version>2.53.0</errorprone.version>
     <nullaway.version>0.14.4</nullaway.version>
     <jqwik.version>1.10.2</jqwik.version>
@@ -144,7 +145,7 @@
             <arg>-XDcompilePolicy=simple</arg>
             <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
             <arg>--should-stop=ifError=FLOW</arg>
-            <arg>-Xplugin:ErrorProne -XepAllErrorsAsWarnings -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true</arg>
+            <arg>-Xplugin:ErrorProne -XepAllErrorsAsWarnings -Xep:NullAway:ERROR ${nullaway.options}</arg>
           </compilerArgs>
           <annotationProcessorPaths>
             <path>
@@ -238,6 +239,16 @@
   </build>
 
   <profiles>
+    <!-- From JDK 22 the compiler keeps the annotations NullAway needs to check generics. -->
+    <profile>
+      <id>jspecify-generics</id>
+      <activation>
+        <jdk>[22,)</jdk>
+      </activation>
+      <properties>
+        <nullaway.options>-XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</nullaway.options>
+      </properties>
+    </profile>
     <!-- What Maven Central requires. Used only to publish: "make release". -->
     <profile>
       <id>release</id>

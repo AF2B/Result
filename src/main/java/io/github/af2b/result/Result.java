@@ -2,6 +2,7 @@ package io.github.af2b.result;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -215,18 +217,39 @@ public sealed interface Result<T, E> {
       Iterable<? extends A> items,
       Function<? super A, ? extends Result<? extends B, ? extends E>> transform) {
     Objects.requireNonNull(items, "items");
-    Objects.requireNonNull(transform, "transform");
-    var values = new ArrayList<B>();
-    for (A item : items) {
-      Result<B, E> outcome = narrow(transform.apply(item));
-      switch (outcome) {
-        case Ok<B, E>(var value) -> values.add(value);
-        case Err<B, E>(var error) -> {
-          return new Err<>(error);
-        }
-      }
-    }
-    return new Ok<>(List.copyOf(values));
+    return traverseUntilError(items.iterator(), transform);
+  }
+
+  /**
+   * Like {@link #traverse(Iterable, Function)}, for a stream. The items after the first error are
+   * never read, so the stream may be infinite.
+   *
+   * @param items the items
+   * @param transform the fallible function
+   * @param <A> type of the items
+   * @param <B> type of the produced values
+   * @param <E> type of the error
+   * @return every value in an unmodifiable list, or the first error
+   */
+  static <A, B, E> Result<List<B>, E> traverse(
+      Stream<? extends A> items,
+      Function<? super A, ? extends Result<? extends B, ? extends E>> transform) {
+    Objects.requireNonNull(items, "items");
+    return traverseUntilError(items.iterator(), transform);
+  }
+
+  /**
+   * Like {@link #sequence(Iterable)}, for a stream. The results after the first error are never
+   * read.
+   *
+   * @param results the results
+   * @param <T> type of the values
+   * @param <E> type of the error
+   * @return every value in an unmodifiable list, or the first error
+   */
+  static <T, E> Result<List<T>, E> sequence(
+      Stream<? extends Result<? extends T, ? extends E>> results) {
+    return traverse(results, result -> result);
   }
 
   /**
@@ -444,7 +467,7 @@ public sealed interface Result<T, E> {
 
   /**
    * Collects a stream of results, giving the first error in encounter order. The whole stream is
-   * consumed.
+   * consumed: to stop at the first error, use {@link #sequence(Stream)}.
    *
    * @param <T> type of the values
    * @param <E> type of the error
@@ -725,6 +748,23 @@ public sealed interface Result<T, E> {
     }
     // Reachable only when a checked exception is thrown without being declared.
     throw new IllegalStateException("undeclared checked exception", thrown);
+  }
+
+  private static <A, B, E> Result<List<B>, E> traverseUntilError(
+      Iterator<? extends A> items,
+      Function<? super A, ? extends Result<? extends B, ? extends E>> transform) {
+    Objects.requireNonNull(transform, "transform");
+    var values = new ArrayList<B>();
+    while (items.hasNext()) {
+      Result<B, E> outcome = narrow(transform.apply(items.next()));
+      switch (outcome) {
+        case Ok<B, E>(var value) -> values.add(value);
+        case Err<B, E>(var error) -> {
+          return new Err<>(error);
+        }
+      }
+    }
+    return new Ok<>(List.copyOf(values));
   }
 
   // Settles a completed stage: a value, the expected exception, or an unexpected failure.

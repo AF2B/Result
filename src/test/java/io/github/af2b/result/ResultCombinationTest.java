@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -86,6 +87,27 @@ class ResultCombinationTest {
 
     assertEquals(Result.ok(List.of(FIRST, SECOND)), complete);
     assertEquals(Result.err(LEFT), broken);
+  }
+
+  @Test
+  void stopsReadingAStreamAtTheFirstError() {
+    var read = new AtomicInteger();
+
+    Result<List<Integer>, String> outcome =
+        Result.sequence(
+            Stream.iterate(FIRST, value -> value + 1)
+                .peek(value -> read.incrementAndGet())
+                .map(value -> value == SECOND ? LEFT_ERROR : Result.<Integer, String>ok(value)));
+
+    assertEquals(Result.err(LEFT), outcome);
+    assertEquals(SECOND, read.get());
+  }
+
+  @Test
+  void traversesAFiniteStream() {
+    assertEquals(
+        Result.ok(List.of(FIRST, SECOND)),
+        Result.traverse(Stream.of(FIRST, SECOND), Result::<Integer, String>ok));
   }
 
   @Test

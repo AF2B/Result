@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test mutation format lint docs check release github-release clean
+.PHONY: help install build test mutation bench-build bench format lint docs check release github-release clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -24,6 +24,14 @@ test: ## run the tests
 mutation: ## run mutation testing; a surviving mutant fails
 	$(MVN) test-compile org.pitest:pitest-maven:mutationCoverage
 
+bench-build: ## build the JMH benchmarks against the current code
+	$(MVN) install -DskipTests
+	$(MVN) -f benchmarks/pom.xml clean package
+
+# Short runs: enough to compare, not to publish numbers. BENCH_ARGS adds JMH options.
+bench: bench-build ## run the JMH benchmarks with the allocation profiler (minutes)
+	java -jar benchmarks/target/benchmarks.jar -prof gc -wi 2 -i 3 -w 1s -r 1s $(BENCH_ARGS)
+
 format: ## format the code
 	$(MVN) spotless:apply
 
@@ -36,6 +44,8 @@ docs: ## build the Javadoc; any warning fails
 # Everything Maven Central receives is built too, only the signature is skipped.
 check: ## everything the CI checks
 	$(MVN) -P release clean verify -Dgpg.skip
+	bash scripts/check-readme.sh
+	bash scripts/check-consumer.sh
 
 # The tag reaches the shell as data, never as part of the command.
 release: export RELEASE_TAG = $(TAG)
@@ -53,3 +63,4 @@ github-release: ## publish the GitHub release of a tag (TAG=v1.2.3); needs gh
 
 clean: ## remove build output
 	$(MVN) clean
+	$(MVN) -f benchmarks/pom.xml clean
