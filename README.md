@@ -1,6 +1,28 @@
 # Result
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.af2b/result)](https://central.sonatype.com/artifact/io.github.af2b/result)
+
 `Result<T, E>` for Java 21: success or error as a value, matched exhaustively. No runtime dependencies.
+
+## Installation
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>io.github.af2b</groupId>
+  <artifactId>result</artifactId>
+  <version>1</version>
+</dependency>
+```
+
+Gradle:
+
+```kotlin
+implementation("io.github.af2b:result:1")
+```
+
+With Java modules, add `requires io.github.af2b.result;` to `module-info.java`.
 
 ## Usage
 
@@ -90,12 +112,7 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 
 ## Publishing
 
-Not published yet. Before the first release:
-
-1. Create an account in the [Central Portal](https://central.sonatype.com) and verify the `io.github.af2b` namespace.
-2. Create a GPG key and send the public part to a key server.
-3. Add the repository secrets `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a portal token), `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
-4. Make the repository public, since the artifact points to it.
+Releases go to [Maven Central](https://central.sonatype.com/artifact/io.github.af2b/result) under the `io.github.af2b` namespace. The `release` workflow signs them with a GPG key and reads the repository secrets `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a portal token), `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
 
 Versions are whole numbers: v1, v2, v3. The Maven version is the same number without the `v`, such as `1`. Any new version may change the API, so `CHANGELOG.md` says what changed.
 
@@ -104,6 +121,7 @@ Then, for each release:
 1. Set a version without `-SNAPSHOT` in `pom.xml`, move the `[Unreleased]` notes of `CHANGELOG.md` under `## [N] - date`, and merge into `main`. The GitHub release takes its notes from that section.
 2. Push the tag `vN`. The `release` workflow uploads the artifact and publishes the GitHub release.
 3. Confirm the publication in the portal. A published version cannot be changed or removed.
+4. Move `pom.xml` and `benchmarks/pom.xml` to the next `-SNAPSHOT` version.
 
 ## Contributing
 
