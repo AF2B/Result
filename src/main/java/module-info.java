@@ -1,4 +1,10 @@
-/** A typed success or failure, matched exhaustively. */
+/**
+ * A typed success or failure, matched exhaustively. Every type in the module is non-null unless
+ * marked otherwise.
+ */
+@org.jspecify.annotations.NullMarked
 module io.github.af2b.result {
+  requires static org.jspecify;
+
   exports io.github.af2b.result;
 }
