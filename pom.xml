@@ -6,7 +6,7 @@
 
   <groupId>io.github.af2b</groupId>
   <artifactId>result</artifactId>
-  <version>1-SNAPSHOT</version>
+  <version>1</version>
 
   <name>Result</name>
   <description>A typed success or failure for Java, matched exhaustively.</description>

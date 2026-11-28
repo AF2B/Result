@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [1] - 2026-11-28
+
 ### Added
 
 - `Result<T, E>` as sealed records, with `ok`, `err`, `fromOptional`, `attempt` and `attemptRun`.
