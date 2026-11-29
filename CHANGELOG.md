@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [4] - 2026-11-29
+
 ### Added
 
 - `result-spring`: controllers of Spring MVC return a `Result`, which answers the value, `204 No Content` for `Unit`, or the RFC 9457 problem detail of the error with its status. `ResultResponses` builds the same responses as a `ResponseEntity`.
