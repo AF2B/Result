@@ -46,9 +46,12 @@ for module in "${modules[@]}"; do
 done
 set_version_after benchmarks/pom.xml result-benchmarks "$next"
 require_version benchmarks/pom.xml result-benchmarks
+set_version_after fuzz/pom.xml result-fuzz "$next"
+require_version fuzz/pom.xml result-fuzz
 
 sed -i -E "s#<api.baseline>[^<]*</api.baseline>#<api.baseline>$released</api.baseline>#" pom.xml
 sed -i -E "s#<api.breakOnChange>[^<]*</api.breakOnChange>#<api.breakOnChange>true</api.breakOnChange>#" pom.xml
-sed -i -E "s#<result.version>[^<]*</result.version>#<result.version>$next</result.version>#" benchmarks/pom.xml
+sed -i -E "s#<result.version>[^<]*</result.version>#<result.version>$next</result.version>#" \
+  benchmarks/pom.xml fuzz/pom.xml
 
 echo "Development moved to $next; the API is compared with $released."

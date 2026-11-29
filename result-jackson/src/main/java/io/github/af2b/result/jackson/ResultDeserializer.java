@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import com.fasterxml.jackson.databind.util.AccessPattern;
 import io.github.af2b.result.Result;
 import java.io.IOException;
 import org.jspecify.annotations.Nullable;
@@ -46,6 +48,18 @@ final class ResultDeserializer extends StdDeserializer<Result<?, ?>> {
       return context.reportInputMismatch(this, "A result holds exactly one field");
     }
     return result;
+  }
+
+  // A JSON null never reaches deserialize: Jackson asks for this value instead.
+  @Override
+  public Result<?, ?> getNullValue(DeserializationContext context) throws JsonMappingException {
+    return context.reportInputMismatch(this, "A result is never null");
+  }
+
+  // Asked again for every null, so that each one is rejected where it is read.
+  @Override
+  public AccessPattern getNullAccessPattern() {
+    return AccessPattern.DYNAMIC;
   }
 
   private Object present(DeserializationContext context, @Nullable Object content)

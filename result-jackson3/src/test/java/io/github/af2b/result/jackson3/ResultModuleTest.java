@@ -88,6 +88,7 @@ class ResultModuleTest {
   void rejectsJsonOfAnyOtherShape() {
     for (String json :
         List.of(
+            "null",
             "[]",
             "7",
             "{}",
@@ -106,6 +107,14 @@ class ResultModuleTest {
 
     assertTrue(deserializers.hasDeserializerFor(mapper.deserializationConfig(), Result.class));
     assertFalse(deserializers.hasDeserializerFor(mapper.deserializationConfig(), Point.class));
+  }
+
+  @Test
+  void rejectsANullOrMissingResultInsideAnotherObject() {
+    assertThrows(
+        MismatchedInputException.class,
+        () -> mapper.readValue("{\"outcome\":null}", Envelope.class));
+    assertThrows(MismatchedInputException.class, () -> mapper.readValue("{}", Envelope.class));
   }
 
   @Test

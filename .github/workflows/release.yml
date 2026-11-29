@@ -49,9 +49,15 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: make release TAG="$GITHUB_REF_NAME"
       - name: Attest where the jars were built
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: result*/target/result*.jar
+      # Attached to the GitHub release, so the provenance can be read next to the jars.
+      - name: Keep the provenance with the release files
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: install -m 644 "$BUNDLE" "target/result-parent-${GITHUB_REF_NAME#v}.intoto.jsonl"
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
