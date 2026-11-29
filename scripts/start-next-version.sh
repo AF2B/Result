@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# After the release of a tag, moves development to the next whole version: the
-# project becomes <next>-SNAPSHOT and the API is compared with the release.
+# After the release of a tag, moves development to the next whole version: every
+# module becomes <next>-SNAPSHOT and its API is compared with the release.
 set -euo pipefail
+
+source scripts/modules.sh
 
 readonly tag=${1:?usage: start-next-version.sh <released tag>}
 readonly tag_pattern='^v[0-9]+$'
@@ -14,8 +16,9 @@ fi
 readonly released=${tag#v}
 readonly next="$((released + 1))-SNAPSHOT"
 
-# Replaces the version on the line after the first matching artifact only.
-set_project_version() {
+# Replaces the version on the line after the first matching artifact only: the
+# project itself in the parent, the parent reference in a module.
+set_version_after() {
   local pom=$1 artifact=$2 version=$3
   awk -v artifact="<artifactId>$artifact</artifactId>" -v version="$version" '
     replace { sub(/<version>[^<]*<\/version>/, "<version>" version "</version>"); replace = 0 }
@@ -25,20 +28,27 @@ set_project_version() {
   mv "$pom.next" "$pom"
 }
 
-set_project_version pom.xml result "$next"
-set_project_version benchmarks/pom.xml result-benchmarks "$next"
-sed -i -E "s#<api.baseline>[^<]*</api.baseline>#<api.baseline>$released</api.baseline>#" pom.xml
-sed -i -E "s#<api.breakOnChange>[^<]*</api.breakOnChange>#<api.breakOnChange>true</api.breakOnChange>#" pom.xml
-sed -i -E "s#<result.version>[^<]*</result.version>#<result.version>$next</result.version>#" benchmarks/pom.xml
-
-for pom in pom.xml benchmarks/pom.xml; do
-  artifact=result
-  [[ $pom == benchmarks/pom.xml ]] && artifact=result-benchmarks
+require_version() {
+  local pom=$1 artifact=$2
+  local actual
   actual=$(bash scripts/project-version.sh "$pom" "$artifact")
   if [[ $actual != "$next" ]]; then
     echo "$pom holds '$actual' instead of $next." >&2
     exit 1
   fi
+}
+
+set_version_after pom.xml result-parent "$next"
+require_version pom.xml result-parent
+for module in "${modules[@]}"; do
+  set_version_after "$module/pom.xml" result-parent "$next"
+  require_version "$module/pom.xml" result-parent
 done
+set_version_after benchmarks/pom.xml result-benchmarks "$next"
+require_version benchmarks/pom.xml result-benchmarks
+
+sed -i -E "s#<api.baseline>[^<]*</api.baseline>#<api.baseline>$released</api.baseline>#" pom.xml
+sed -i -E "s#<api.breakOnChange>[^<]*</api.breakOnChange>#<api.breakOnChange>true</api.breakOnChange>#" pom.xml
+sed -i -E "s#<result.version>[^<]*</result.version>#<result.version>$next</result.version>#" benchmarks/pom.xml
 
 echo "Development moved to $next; the API is compared with $released."

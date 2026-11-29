@@ -22,13 +22,17 @@ make check
 make mutation
 ```
 
-`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, compiles the examples of `README.md` and uses the jar as a consumer would.
+`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, compiles the examples of `README.md` and uses the jars as a consumer would. `make reproducible` and `make native` run in CI too.
 
 A change that claims to be faster or to allocate less comes with numbers from `make bench`.
 
+## Modules
+
+The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/`, and the root `pom.xml` lists every module and holds every version.
+
 ## Compatibility
 
-`make check` compares the API with the last release and fails on a break. A break needs a reason: set `api.breakOnChange` to `false` in `pom.xml` and describe the break in `CHANGELOG.md`.
+`make check` compares the API with the last release and fails on a break. A break needs a reason: set `api.breakOnChange` to `false` in the root `pom.xml` and describe the break in `CHANGELOG.md`.
 
 ## Commits
 
