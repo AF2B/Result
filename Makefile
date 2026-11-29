@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test mutation bench-build bench format lint docs check reproducible native release github-release next-version clean
+.PHONY: help install build test mutation bench-build bench fuzz-build format lint docs check reproducible native release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -31,6 +31,10 @@ bench-build: ## build the JMH benchmarks against the current code
 # Short runs: enough to compare, not to publish numbers. BENCH_ARGS adds JMH options.
 bench: bench-build ## run the JMH benchmarks with the allocation profiler (minutes)
 	java -jar benchmarks/target/benchmarks.jar -prof gc -wi 2 -i 3 -w 1s -r 1s $(BENCH_ARGS)
+
+fuzz-build: ## build the fuzz targets against the current code and run them on their seeds
+	$(MVN) install -DskipTests
+	$(MVN) -f fuzz/pom.xml clean verify
 
 format: ## format the code
 	$(MVN) spotless:apply
@@ -76,3 +80,4 @@ next-version: ## move to the version after a released tag (TAG=v1)
 clean: ## remove build output
 	$(MVN) clean
 	$(MVN) -f benchmarks/pom.xml clean
+	$(MVN) -f fuzz/pom.xml clean

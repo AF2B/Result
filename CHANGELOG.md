@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+### Added
+
+- Fuzzing of both JSON modules with Jazzer, run by ClusterFuzzLite on every pull request and every week.
+- CodeQL analysis of the code and the workflows on every change.
+- The build provenance of every release as a `.intoto.jsonl` file of the GitHub release.
+
+### Changed
+
+- `SECURITY.md` says how to report a vulnerability, how fast it is answered and how it is disclosed.
+
 ## [3] - 2026-11-29
 
 ### Added

@@ -211,6 +211,7 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 | `make test` | runs the tests, property tests included |
 | `make mutation` | runs mutation testing; a surviving mutant fails |
 | `make bench` | runs the JMH benchmarks with the allocation profiler |
+| `make fuzz-build` | builds the Jazzer fuzz targets of `fuzz/` and runs them on their seeds; ClusterFuzzLite fuzzes them in CI |
 | `make format` | formats the code with google-java-format |
 | `make lint` | fails on unformatted code |
 | `make docs` | builds the Javadoc; any warning fails |

@@ -35,6 +35,8 @@ jobs:
         run: make reproducible
       - name: Keep the benchmarks compiling
         run: make bench-build
+      - name: Keep the fuzz targets compiling and passing on their seeds
+        run: make fuzz-build
 
   native:
     runs-on: ubuntu-latest
