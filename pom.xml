@@ -8,7 +8,7 @@
 
   <groupId>io.github.af2b</groupId>
   <artifactId>result-parent</artifactId>
-  <version>3</version>
+  <version>4-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>Result parent</name>
@@ -56,7 +56,7 @@
     <jackson3.version>3.3.0</jackson3.version>
     <assertj.version>3.27.7</assertj.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
-    <api.baseline>2</api.baseline>
+    <api.baseline>3</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
     <japicmp.version>0.28.0</japicmp.version>
     <cyclonedx.version>2.9.3</cyclonedx.version>
