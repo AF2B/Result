@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - CodeQL analysis of the code and the workflows on every change.
 - The build provenance of every release as a `.intoto.jsonl` file of the GitHub release.
 
+### Fixed
+
+- Both JSON modules read a JSON `null`, or a missing result field, as a Java `null`. They now reject it, as a result is never `null`. Found by the fuzzer.
+
 ### Changed
 
 - `SECURITY.md` says how to report a vulnerability, how fast it is answered and how it is disclosed.

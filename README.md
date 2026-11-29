@@ -147,7 +147,7 @@ static Result<Integer, String> fromJson(String json) throws JsonProcessingExcept
 }
 ```
 
-Reading needs the full type, as in the `TypeReference` above. JSON of any other shape, or holding `null`, is rejected.
+Reading needs the full type, as in the `TypeReference` above. JSON of any other shape, holding `null`, or a JSON `null` or missing field where a result is expected, is rejected.
 
 For Jackson 3, add `result-jackson3` instead. Its `ResultModule` writes and reads the same JSON:
 

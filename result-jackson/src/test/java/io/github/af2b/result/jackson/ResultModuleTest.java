@@ -87,6 +87,7 @@ class ResultModuleTest {
   void rejectsJsonOfAnyOtherShape() {
     for (String json :
         List.of(
+            "null",
             "[]",
             "7",
             "{}",
@@ -97,6 +98,14 @@ class ResultModuleTest {
             "{\"ok\":\"seven\"}")) {
       assertThrows(MismatchedInputException.class, () -> read(json), json);
     }
+  }
+
+  @Test
+  void rejectsANullOrMissingResultInsideAnotherObject() {
+    assertThrows(
+        MismatchedInputException.class,
+        () -> mapper.readValue("{\"outcome\":null}", Envelope.class));
+    assertThrows(MismatchedInputException.class, () -> mapper.readValue("{}", Envelope.class));
   }
 
   @Test

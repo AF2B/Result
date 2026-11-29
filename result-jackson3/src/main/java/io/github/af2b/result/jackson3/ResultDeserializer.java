@@ -7,6 +7,7 @@ import tools.jackson.core.JsonToken;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.databind.util.AccessPattern;
 
 // Reads exactly {"ok": value} or {"err": error}, with the types declared for the result.
 final class ResultDeserializer extends StdDeserializer<Result<?, ?>> {
@@ -43,6 +44,18 @@ final class ResultDeserializer extends StdDeserializer<Result<?, ?>> {
       return context.reportInputMismatch(this, "A result holds exactly one field");
     }
     return result;
+  }
+
+  // A JSON null never reaches deserialize: Jackson asks for this value instead.
+  @Override
+  public Result<?, ?> getNullValue(DeserializationContext context) {
+    return context.reportInputMismatch(this, "A result is never null");
+  }
+
+  // Asked again for every null, so that each one is rejected where it is read.
+  @Override
+  public AccessPattern getNullAccessPattern() {
+    return AccessPattern.DYNAMIC;
   }
 
   private Object present(DeserializationContext context, @Nullable Object content) {
