@@ -8,10 +8,7 @@ import org.assertj.core.api.AbstractAssert;
 /**
  * Assertions on a {@link Result}, in the AssertJ style:
  *
- * <pre>{@code
- * assertThat(parse("42")).isOk().hasValue(42);
- * assertThat(parse("x")).hasErrorSatisfying(error -> assertThat(error).startsWith("not"));
- * }</pre>
+ * {@snippet class=io.github.af2b.result.assertj.snippets.AssertjSnippetsTest region=assertions}
  *
  * <p>Each check fails with a message that shows the whole result, so a failure shows the error that
  * was not expected.

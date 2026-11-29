@@ -1,5 +1,6 @@
 package io.github.af2b.result;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -11,7 +12,7 @@ import java.util.List;
  * @param <E> type of the errors
  * @since 1
  */
-public record Partition<T, E>(List<T> values, List<E> errors) {
+public record Partition<T, E>(List<T> values, List<E> errors) implements Serializable {
 
   /** Copies both lists. */
   public Partition {

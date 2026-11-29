@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Uses the packaged jars the way a consumer would: the core on the module path and
-# on the class path without the optional annotation jars, and both JSON modules on
+# on the class path without the optional annotation jars, and every other module on
 # the module path. Run after "make check", which writes the class path of each
 # module.
 set -euo pipefail
@@ -10,6 +10,7 @@ readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
 readonly java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
 readonly expected_json='{"ok":1} {"err":"x"}'
+readonly expected_extras="Right(1) 204 NO_CONTENT 2"
 
 # The jar of a module, without its sources and Javadoc.
 module_jar() {
@@ -48,7 +49,7 @@ jackson3=$(module_jar result-jackson3)
 readonly core jackson jackson3
 
 mkdir -p "$work/core/src/demo" "$work/core/module" "$work/core/plain" \
-  "$work/json/src/demo" "$work/json/module"
+  "$work/json/src/demo" "$work/json/module" "$work/extras/src/demo" "$work/extras/module"
 
 cat > "$work/core/src/module-info.java" <<'JAVA'
 module demo {
@@ -118,5 +119,49 @@ readonly json_path
   "$work/json/src/module-info.java" "$work/json/src/demo/Main.java"
 check_output "both JSON modules on the module path" "$expected_json" \
   "$("$java" --module-path "$json_path:$work/json/module" -m demo/demo.Main)"
+
+# The other modules must also bring what they need through "requires transitive".
+cat > "$work/extras/src/module-info.java" <<'JAVA'
+module demo {
+  requires io.github.af2b.result.jqwik;
+  requires io.github.af2b.result.spring;
+  requires io.github.af2b.result.validation;
+  requires io.github.af2b.result.vavr;
+}
+JAVA
+
+cat > "$work/extras/src/demo/Main.java" <<'JAVA'
+package demo;
+
+import io.github.af2b.result.Result;
+import io.github.af2b.result.jqwik.ResultArbitraries;
+import io.github.af2b.result.spring.ProblemMapper;
+import io.github.af2b.result.spring.ResultResponses;
+import io.github.af2b.result.validation.BeanValidation;
+import io.github.af2b.result.vavr.VavrResults;
+
+public final class Main {
+  private Main() {}
+
+  public static void main(String[] arguments) {
+    // Loaded, not run: the classes resolve against their libraries on the module path.
+    Class<?>[] loaded = {ResultArbitraries.class, BeanValidation.class};
+    var response = ResultResponses.toResponse(Result.ok(), ProblemMapper.errorResponses());
+    System.out.println(
+        VavrResults.toEither(Result.ok(1)) + " " + response.getStatusCode() + " " + loaded.length);
+  }
+}
+JAVA
+
+extras_path="$core"
+for module in result-jqwik result-spring result-validation result-vavr; do
+  extras_path+=":$(module_jar "$module"):$(runtime_path "$module")"
+done
+readonly extras_path
+
+"$javac" -Xlint:all,-requires-automatic -Werror --release 21 --module-path "$extras_path" \
+  -d "$work/extras/module" "$work/extras/src/module-info.java" "$work/extras/src/demo/Main.java"
+check_output "the other modules on the module path" "$expected_extras" \
+  "$("$java" --module-path "$extras_path:$work/extras/module" -m demo/demo.Main)"
 
 echo "The jars work on the module path and on the class path."

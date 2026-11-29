@@ -15,6 +15,7 @@
 
     <result.version>4-SNAPSHOT</result.version>
     <jmh.version>1.37</jmh.version>
+    <vavr.version>1.1.0</vavr.version>
     <compiler.plugin.version>3.16.0</compiler.plugin.version>
     <shade.plugin.version>3.6.2</shade.plugin.version>
     <jar.plugin.version>3.5.1</jar.plugin.version>
@@ -28,6 +29,12 @@
       <groupId>io.github.af2b</groupId>
       <artifactId>result</artifactId>
       <version>${result.version}</version>
+    </dependency>
+    <!-- Only to compare with: see ComparisonBenchmark. -->
+    <dependency>
+      <groupId>io.vavr</groupId>
+      <artifactId>vavr</artifactId>
+      <version>${vavr.version}</version>
     </dependency>
     <dependency>
       <groupId>org.openjdk.jmh</groupId>

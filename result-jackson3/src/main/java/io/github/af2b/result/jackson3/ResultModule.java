@@ -17,9 +17,7 @@ import tools.jackson.databind.ser.Serializers;
  * Teaches Jackson 3 to read and write {@link Result}. A success is written as {@code {"ok": value}}
  * and a failure as {@code {"err": error}}, as the Jackson 2 module does:
  *
- * <pre>{@code
- * JsonMapper mapper = JsonMapper.builder().addModule(new ResultModule()).build();
- * }</pre>
+ * {@snippet class=io.github.af2b.result.jackson3.snippets.Jackson3SnippetsTest region=register}
  *
  * <p>Reading needs the full type, such as a {@code TypeReference<Result<Integer, String>>} or a
  * field declared as {@code Result<Integer, String>}. JSON that is not exactly one of those two

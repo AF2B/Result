@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.af2b</groupId>
+    <artifactId>result-parent</artifactId>
+    <version>4-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>result-jqwik</artifactId>
+
+  <name>Result for jqwik</name>
+  <description>jqwik arbitraries of Result and NonEmptyList, for property tests.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.af2b</groupId>
+      <artifactId>result</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>net.jqwik</groupId>
+      <artifactId>jqwik-api</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!-- jqwik finds the arbitrary providers through the class path, as it does in the
+             projects that use it. Tests run on the class path, as most test code does. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <useModulePath>false</useModulePath>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

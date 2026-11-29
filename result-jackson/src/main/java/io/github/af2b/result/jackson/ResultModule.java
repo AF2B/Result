@@ -17,9 +17,7 @@ import org.jspecify.annotations.Nullable;
  * Teaches Jackson to read and write {@link Result}. A success is written as {@code {"ok": value}}
  * and a failure as {@code {"err": error}}:
  *
- * <pre>{@code
- * ObjectMapper mapper = new ObjectMapper().registerModule(new ResultModule());
- * }</pre>
+ * {@snippet class=io.github.af2b.result.jackson.snippets.JacksonSnippetsTest region=register}
  *
  * <p>Reading needs the full type, such as a {@code TypeReference<Result<Integer, String>>} or a
  * field declared as {@code Result<Integer, String>}. JSON that is not exactly one of those two
