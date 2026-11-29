@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test mutation bench-build bench format lint docs check release github-release clean
+.PHONY: help install build test mutation bench-build bench format lint docs check release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -58,8 +58,13 @@ github-release: export RELEASE_TAG = $(TAG)
 github-release: ## publish the GitHub release of a tag (TAG=v1); needs gh
 	bash scripts/check-release-version.sh "$$RELEASE_TAG"
 	bash scripts/release-notes.sh "$${RELEASE_TAG#v}" > target/release-notes.md
-	gh release create "$$RELEASE_TAG" target/result-*.jar target/result-*.asc \
-	  --title "$$RELEASE_TAG" --notes-file target/release-notes.md --verify-tag
+	install -m 644 pom.xml "target/result-$${RELEASE_TAG#v}.pom"
+	gh release create "$$RELEASE_TAG" target/result-*.jar target/result-*.pom target/*.asc \
+	  target/bom.json --title "$$RELEASE_TAG" --notes-file target/release-notes.md --verify-tag
+
+next-version: export RELEASE_TAG = $(TAG)
+next-version: ## move to the version after a released tag (TAG=v1)
+	bash scripts/start-next-version.sh "$$RELEASE_TAG"
 
 clean: ## remove build output
 	$(MVN) clean

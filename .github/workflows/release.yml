@@ -1,8 +1,9 @@
 name: release
 
-# Uploads to Maven Central when a version tag (v1, v2, ...) is pushed, then publishes
-# the GitHub release with the notes of CHANGELOG.md. The Maven Central upload
-# waits for a manual confirmation in the Central Portal.
+# Uploads to Maven Central when a version tag (v1, v2, ...) is pushed, attests where
+# the jars were built, publishes the GitHub release with the notes of CHANGELOG.md
+# and opens the pull request that moves main to the next version. The Maven Central
+# upload waits for a manual confirmation in the Central Portal.
 on:
   push:
     tags: ["v[0-9]+"]
@@ -19,7 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      attestations: write
       contents: write
+      id-token: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +48,31 @@ jobs:
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: make release TAG="$GITHUB_REF_NAME"
+      - name: Attest where the jars were built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: target/result-*.jar
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: make github-release TAG="$GITHUB_REF_NAME"
+      # A pull request opened with this token starts no workflow: close and reopen
+      # it to run CI.
+      - name: Open the pull request for the next version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          next="$(( ${GITHUB_REF_NAME#v} + 1 ))"
+          branch="build/start-version-$next"
+          git switch --create "$branch"
+          make next-version TAG="$GITHUB_REF_NAME"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898283+github-actions[bot]@users.noreply.github.com" \
+            commit --all \
+            --message "build: start development of version $next" \
+            --message "- Moves main to $next-SNAPSHOT and compares the API with ${GITHUB_REF_NAME#v}"
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --label build \
+            --title "build: start development of version $next" \
+            --body "Moves \`main\` to \`$next-SNAPSHOT\` after the release of $GITHUB_REF_NAME and compares the API with that release. Close and reopen this pull request to run CI."

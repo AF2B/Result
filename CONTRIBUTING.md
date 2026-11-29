@@ -26,6 +26,10 @@ make mutation
 
 A change that claims to be faster or to allocate less comes with numbers from `make bench`.
 
+## Compatibility
+
+`make check` compares the API with the last release and fails on a break. A break needs a reason: set `api.breakOnChange` to `false` in `pom.xml` and describe the break in `CHANGELOG.md`.
+
 ## Commits
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), in English and in the imperative: `fix: keep the interrupt flag in attempt`.

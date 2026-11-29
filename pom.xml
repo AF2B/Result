@@ -38,8 +38,14 @@
     <!-- Fixed so that the same sources produce the same jar. -->
     <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
 
-    <junit.version>5.14.5</junit.version>
+    <junit.version>6.1.3</junit.version>
     <jspecify.version>1.0.0</jspecify.version>
+    <jackson.version>2.23.0</jackson.version>
+    <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
+    <api.baseline>1</api.baseline>
+    <api.breakOnChange>true</api.breakOnChange>
+    <japicmp.version>0.28.0</japicmp.version>
+    <cyclonedx.version>2.9.3</cyclonedx.version>
     <nullaway.options>-XepOpt:NullAway:OnlyNullMarked=true</nullaway.options>
     <errorprone.version>2.53.0</errorprone.version>
     <nullaway.version>0.14.4</nullaway.version>
@@ -54,6 +60,7 @@
     <clean.plugin.version>3.5.0</clean.plugin.version>
     <compiler.plugin.version>3.16.0</compiler.plugin.version>
     <install.plugin.version>3.2.0</install.plugin.version>
+    <dependency.plugin.version>3.11.0</dependency.plugin.version>
     <jar.plugin.version>3.5.1</jar.plugin.version>
     <javadoc.plugin.version>3.12.0</javadoc.plugin.version>
     <resources.plugin.version>3.5.0</resources.plugin.version>
@@ -79,6 +86,13 @@
       <groupId>org.jspecify</groupId>
       <artifactId>jspecify</artifactId>
       <version>${jspecify.version}</version>
+      <optional>true</optional>
+    </dependency>
+    <!-- Only for io.github.af2b.result.jackson, which users add Jackson to use. -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
       <optional>true</optional>
     </dependency>
     <dependency>
@@ -107,6 +121,11 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-clean-plugin</artifactId>
           <version>${clean.plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>${dependency.plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -208,6 +227,37 @@
         </executions>
       </plugin>
       <plugin>
+        <!-- Fails "verify" when the API breaks code written against the baseline. -->
+        <groupId>com.github.siom79.japicmp</groupId>
+        <artifactId>japicmp-maven-plugin</artifactId>
+        <version>${japicmp.version}</version>
+        <configuration>
+          <oldVersion>
+            <dependency>
+              <groupId>io.github.af2b</groupId>
+              <artifactId>result</artifactId>
+              <version>${api.baseline}</version>
+            </dependency>
+          </oldVersion>
+          <parameter>
+            <onlyModified>true</onlyModified>
+            <breakBuildOnBinaryIncompatibleModifications>${api.breakOnChange}</breakBuildOnBinaryIncompatibleModifications>
+            <breakBuildOnSourceIncompatibleModifications>${api.breakOnChange}</breakBuildOnSourceIncompatibleModifications>
+            <!-- The optional annotation and Jackson jars are not needed to compare. -->
+            <ignoreMissingClasses>true</ignoreMissingClasses>
+          </parameter>
+        </configuration>
+        <executions>
+          <execution>
+            <id>api-compatibility</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>cmp</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <!-- Mutation testing: "make mutation". -->
         <groupId>org.pitest</groupId>
         <artifactId>pitest-maven</artifactId>
@@ -278,6 +328,23 @@
                 </goals>
               </execution>
             </executions>
+          </plugin>
+          <plugin>
+            <!-- Software bill of materials, published with the jars. -->
+            <groupId>org.cyclonedx</groupId>
+            <artifactId>cyclonedx-maven-plugin</artifactId>
+            <version>${cyclonedx.version}</version>
+            <executions>
+              <execution>
+                <phase>package</phase>
+                <goals>
+                  <goal>makeBom</goal>
+                </goals>
+              </execution>
+            </executions>
+            <configuration>
+              <outputFormat>json</outputFormat>
+            </configuration>
           </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
