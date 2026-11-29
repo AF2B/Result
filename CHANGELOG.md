@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-spring`: controllers of Spring MVC return a `Result`, which answers the value, `204 No Content` for `Unit`, or the RFC 9457 problem detail of the error with its status. `ResultResponses` builds the same responses as a `ResponseEntity`.
+- `result-validation`: `BeanValidation.validate` gives the Jakarta Validation violations of a bean as a result, sorted by property path.
+- `result-vavr`: conversions between a result and the `Either`, `Try` and `Validation` of Vavr.
+- `result-jqwik`: jqwik generates `@ForAll` parameters of type `Result` and `NonEmptyList`; `ResultArbitraries` builds them explicitly.
+- `isOk`, `isErr`, `ifOk`, `ifErr` and `ifOkOrElse`, to test a result and act on it at the end of a chain.
+- `mapBoth`, `swap`, `errorOptional`, `Result.flatten` and `Result.ofNullable`.
+- `zipAll` for six, seven and eight results, with `Function6`, `Function7` and `Function8`.
+- `sequenceAsync`, `sequenceAllAsync` and `traverseAsync`, which wait for many `CompletionStage`s and keep the order given.
+- `NonEmptyList.flatMap`, `filter`, `append`, `last`, `stream` and the `toNonEmptyList` collector.
+- Results, `NonEmptyList` and `Partition` are serializable when what they hold is.
+- The examples of the Javadoc are regions of the tests, so they compile and pass with every build.
+- `ComparisonBenchmark`, which measures one rule written with `Result`, Vavr `Either`, an exception and `Optional`; the README shows its numbers.
 - Fuzzing of both JSON modules with Jazzer, run by ClusterFuzzLite on every pull request and every week.
 - CodeQL analysis of the code and the workflows on every change.
 - The build provenance of every release as a `.intoto.jsonl` file of the GitHub release.

@@ -11,6 +11,14 @@ updates:
       include: scope
 
   - package-ecosystem: maven
+    directory: /benchmarks
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+
+  - package-ecosystem: maven
     directory: /fuzz
     schedule:
       interval: weekly

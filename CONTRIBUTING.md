@@ -8,8 +8,8 @@ Open an issue first for a new operation or a change of behaviour, so the design 
 
 - Every `switch` over a result is exhaustive and has no `default`.
 - Values and errors are never `null`.
-- No runtime dependency is added.
-- Every public type and method has Javadoc for each parameter, return value and exception.
+- The core gets no runtime dependency; a library goes in a module of its own (see Modules).
+- Every public type and method has Javadoc for each parameter, return value and exception. An example in the Javadoc is a `{@snippet}` that points at a region of a test in the `snippets` package of the module, so that it compiles and runs.
 - Every change comes with tests. `make mutation` must keep every mutant killed.
 
 ## Checks
@@ -28,7 +28,7 @@ A change that claims to be faster or to allocate less comes with numbers from `m
 
 ## Modules
 
-The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/`, and the root `pom.xml` lists every module and holds every version.
+The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/` or `result-spring/`, and the root `pom.xml` lists every module and holds every version. A new module is also added to `scripts/modules.sh`, which the release scripts read, and to `scripts/check-consumer.sh`.
 
 ## Compatibility
 

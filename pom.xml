@@ -42,6 +42,10 @@
     <module>result-jackson</module>
     <module>result-jackson3</module>
     <module>result-assertj</module>
+    <module>result-jqwik</module>
+    <module>result-validation</module>
+    <module>result-vavr</module>
+    <module>result-spring</module>
   </modules>
 
   <properties>
@@ -55,6 +59,12 @@
     <jackson.version>2.23.0</jackson.version>
     <jackson3.version>3.3.0</jackson3.version>
     <assertj.version>3.27.7</assertj.version>
+    <spring.version>7.1.0</spring.version>
+    <servlet.version>6.1.0</servlet.version>
+    <validation.version>3.1.1</validation.version>
+    <hibernate-validator.version>9.2.0.Final</hibernate-validator.version>
+    <expressly.version>6.0.0</expressly.version>
+    <vavr.version>1.1.0</vavr.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
     <api.baseline>3</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
@@ -115,6 +125,43 @@
         <groupId>net.jqwik</groupId>
         <artifactId>jqwik</artifactId>
         <version>${jqwik.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>net.jqwik</groupId>
+        <artifactId>jqwik-api</artifactId>
+        <version>${jqwik.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework</groupId>
+        <artifactId>spring-framework-bom</artifactId>
+        <version>${spring.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>jakarta.servlet</groupId>
+        <artifactId>jakarta.servlet-api</artifactId>
+        <version>${servlet.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>jakarta.validation</groupId>
+        <artifactId>jakarta.validation-api</artifactId>
+        <version>${validation.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.hibernate.validator</groupId>
+        <artifactId>hibernate-validator</artifactId>
+        <version>${hibernate-validator.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.glassfish.expressly</groupId>
+        <artifactId>expressly</artifactId>
+        <version>${expressly.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.vavr</groupId>
+        <artifactId>vavr</artifactId>
+        <version>${vavr.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -190,13 +237,14 @@
         <configuration>
           <showWarnings>true</showWarnings>
           <failOnWarning>true</failOnWarning>
-          <!-- Error Prone needs the compiler internals opened in .mvn/jvm.config. -->
+          <!-- Error Prone needs the compiler internals opened in .mvn/jvm.config. Its InvalidSnippet
+               check reads every snippet as inline, while the Javadoc takes them from the tests. -->
           <compilerArgs>
             <arg>-Xlint:all</arg>
             <arg>-XDcompilePolicy=simple</arg>
             <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
             <arg>--should-stop=ifError=FLOW</arg>
-            <arg>-Xplugin:ErrorProne -XepAllErrorsAsWarnings -Xep:NullAway:ERROR ${nullaway.options}</arg>
+            <arg>-Xplugin:ErrorProne -XepAllErrorsAsWarnings -Xep:NullAway:ERROR -Xep:InvalidSnippet:OFF ${nullaway.options}</arg>
           </compilerArgs>
           <annotationProcessorPaths>
             <path>
@@ -234,6 +282,10 @@
         <configuration>
           <doclint>all</doclint>
           <failOnWarnings>true</failOnWarnings>
+          <!-- The examples are regions of tests, so they compile and run with them. -->
+          <additionalOptions>
+            <additionalOption>--snippet-path=${project.basedir}/src/test/java</additionalOption>
+          </additionalOptions>
         </configuration>
       </plugin>
       <plugin>

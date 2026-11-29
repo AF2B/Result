@@ -1,0 +1,77 @@
+package io.github.af2b.result.snippets;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.af2b.result.NonEmptyList;
+import io.github.af2b.result.Result;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+// The examples of the Javadoc, which shows the regions between "@start" and "@end". They use the
+// public API only, as the code of a user would.
+class CoreSnippetsTest {
+
+  sealed interface AgeError {
+    record NotANumber(String text) implements AgeError {}
+  }
+
+  record Problem(String text) {
+    Problem and(Problem other) {
+      return new Problem(text + "; " + other.text());
+    }
+  }
+
+  record Order(String customer, int items) {}
+
+  private static Result<Integer, String> parse(String text) {
+    return Result.attempt(NumberFormatException.class, () -> Integer.parseInt(text))
+        .mapError(thrown -> "not a number: " + text);
+  }
+
+  @Test
+  void switchCoversBothCases() {
+    Result<Integer, String> result = parse("42");
+    // @start region="switch"
+    String message =
+        switch (result) {
+          case Result.Ok<Integer, String>(var value) -> "got " + value;
+          case Result.Err<Integer, String>(var error) -> "failed: " + error;
+        };
+    // @end
+    assertEquals("got 42", message);
+  }
+
+  @Test
+  void mapErrorToWidensTheError() {
+    String text = "x";
+    Result<Integer, NumberFormatException> result =
+        Result.attempt(NumberFormatException.class, () -> Integer.parseInt(text));
+    // @start region="mapErrorTo"
+    Result<Integer, AgeError> age =
+        result.mapErrorTo(AgeError.class, thrown -> new AgeError.NotANumber(text));
+    // @end
+    assertEquals(Result.err(new AgeError.NotANumber(text)), age);
+  }
+
+  @Test
+  void streamDropsTheFailures() {
+    List<String> lines = List.of("1", "x", "3");
+    // @start region="stream"
+    List<Integer> parsed =
+        lines.stream().map(CoreSnippetsTest::parse).flatMap(Result::stream).toList();
+    // @end
+    assertEquals(List.of(1, 3), parsed);
+  }
+
+  @Test
+  void reduceMergesTheErrors() {
+    Result<String, Problem> customer = Result.err(new Problem("no customer"));
+    Result<Integer, Problem> items = Result.err(new Problem("no items"));
+    // @start region="reduce"
+    Result<Order, Problem> order =
+        Result.zipAll(customer, items, Order::new).mapError(errors -> errors.reduce(Problem::and));
+    // @end
+    assertEquals(Result.err(new Problem("no customer; no items")), order);
+    assertEquals(new Problem("x"), NonEmptyList.of(new Problem("x")).reduce(Problem::and));
+  }
+}

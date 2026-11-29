@@ -1,5 +1,6 @@
 package io.github.af2b.result;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -7,16 +8,20 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * An immutable list with at least one element.
+ * An immutable list with at least one element. It is serializable when its elements are.
  *
  * @param head the first element
  * @param tail the other elements, possibly none
  * @param <T> type of the elements
  * @since 1
  */
-public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T> {
+public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Serializable {
 
   private static final int HEAD_SIZE = 1;
 
@@ -52,6 +57,18 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T> {
   }
 
   /**
+   * Collects a stream into a list, which is empty when the stream is.
+   *
+   * @param <T> type of the elements
+   * @return the collector
+   * @since 4
+   */
+  public static <T> Collector<T, ?, Optional<NonEmptyList<T>>> toNonEmptyList() {
+    return Collectors.collectingAndThen(
+        Collectors.<T>toList(), items -> NonEmptyList.<T>from(items));
+  }
+
+  /**
    * Counts the elements.
    *
    * @return the number of elements, at least one
@@ -75,6 +92,74 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T> {
   }
 
   /**
+   * Transforms every element into a list and joins the lists, in order. Every list has an element,
+   * so the joined list has one too.
+   *
+   * @param mapper transforms one element
+   * @param <U> type of the new elements
+   * @return the joined lists
+   * @throws NullPointerException if the mapper returns {@code null}
+   * @since 4
+   */
+  public <U> NonEmptyList<U> flatMap(
+      Function<? super T, ? extends NonEmptyList<? extends U>> mapper) {
+    Objects.requireNonNull(mapper, "mapper");
+    NonEmptyList<U> first = widened(mapper.apply(head));
+    var rest = new ArrayList<U>(first.tail());
+    for (T element : tail) {
+      rest.addAll(Objects.requireNonNull(mapper.apply(element), "mapped").toList());
+    }
+    return new NonEmptyList<>(first.head(), rest);
+  }
+
+  /**
+   * Keeps the elements that satisfy a condition. None may, so the result may be empty.
+   *
+   * @param predicate the condition
+   * @return the kept elements, in order, or an empty optional when none is kept
+   * @since 4
+   */
+  public Optional<NonEmptyList<T>> filter(Predicate<? super T> predicate) {
+    Objects.requireNonNull(predicate, "predicate");
+    return from(stream().filter(predicate).toList());
+  }
+
+  /**
+   * Appends one element.
+   *
+   * @param element the element to append
+   * @return this list followed by the element
+   * @since 4
+   */
+  public NonEmptyList<T> append(T element) {
+    Objects.requireNonNull(element, "element");
+    var rest = new ArrayList<T>(tail.size() + HEAD_SIZE);
+    rest.addAll(tail);
+    rest.add(element);
+    return new NonEmptyList<>(head, rest);
+  }
+
+  /**
+   * Reads the last element. A list is never empty, so there is always one.
+   *
+   * @return the last element, which is the head when there is one element
+   * @since 4
+   */
+  public T last() {
+    return tail.isEmpty() ? head : tail.get(tail.size() - HEAD_SIZE);
+  }
+
+  /**
+   * Reads the elements as a stream, head first.
+   *
+   * @return the sequential stream of the elements
+   * @since 4
+   */
+  public Stream<T> stream() {
+    return Stream.concat(Stream.of(head), tail.stream());
+  }
+
+  /**
    * Appends another list.
    *
    * @param other the elements to append
@@ -93,10 +178,7 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T> {
    * always a result: no seed and no optional. It turns the errors kept by {@link Result#zipAll}
    * into one error:
    *
-   * <pre>{@code
-   * Result<Order, Problem> order =
-   *     Result.zipAll(customer, items, Order::new).mapError(errors -> errors.reduce(Problem::and));
-   * }</pre>
+   * {@snippet class=io.github.af2b.result.snippets.CoreSnippetsTest region=reduce}
    *
    * @param merge merges the elements read so far with the next one
    * @return the head when there is one element, otherwise the merge of all
@@ -132,5 +214,11 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T> {
   @Override
   public Iterator<T> iterator() {
     return toList().iterator();
+  }
+
+  // A list is immutable, so reading it at a wider type is safe.
+  @SuppressWarnings("unchecked")
+  private static <U> NonEmptyList<U> widened(NonEmptyList<? extends U> list) {
+    return (NonEmptyList<U>) Objects.requireNonNull(list, "mapped");
   }
 }

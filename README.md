@@ -32,6 +32,10 @@ Every artifact has the same version and the group `io.github.af2b`:
 | `result-jackson` | JSON with Jackson 2 | `io.github.af2b.result.jackson` | 3 |
 | `result-jackson3` | JSON with Jackson 3 | `io.github.af2b.result.jackson3` | 3 |
 | `result-assertj` | AssertJ assertions, for the test scope | `io.github.af2b.result.assertj` | 3 |
+| `result-jqwik` | jqwik arbitraries, for property tests | `io.github.af2b.result.jqwik` | 4 |
+| `result-spring` | Spring MVC responses, errors as RFC 9457 problem details | `io.github.af2b.result.spring` | 4 |
+| `result-validation` | Jakarta Validation violations as a result | `io.github.af2b.result.validation` | 4 |
+| `result-vavr` | conversions to and from the `Either`, `Try` and `Validation` of Vavr | `io.github.af2b.result.vavr` | 4 |
 
 With Java modules, add `requires io.github.af2b.result;` to `module-info.java`, or the module of the artifact you use. Each extra module requires the core and its library transitively.
 
@@ -124,6 +128,26 @@ static CompletionStage<Result<String, IOException>> download(CompletionStage<Str
 }
 ```
 
+Run every step concurrently and wait for all, keeping the order of the items:
+
+```java
+static CompletionStage<Result<List<Integer>, AgeError>> parseAllAsync(
+    List<String> lines, Executor executor) {
+  return Result.traverseAsync(
+      lines, line -> CompletableFuture.supplyAsync(() -> parseAge(line), executor));
+}
+```
+
+Start from a value that may be `null`, and act on the outcome at the end of the chain:
+
+```java
+static void printAge(Map<String, String> settings) {
+  Result.ofNullable(settings.get("age"), () -> "no age")
+      .flatMap(text -> parseAge(text).mapError(Object::toString))
+      .ifOkOrElse(age -> System.out.println("age " + age), System.err::println);
+}
+```
+
 Work next to code that throws, and throw again at the edge:
 
 ```java
@@ -162,6 +186,64 @@ static String toJson(Result<Integer, String> result) {
 
 Both modules run in a GraalVM native image without reflection configuration; `make native` checks it.
 
+## Spring MVC
+
+Add `result-spring` and declare a `ResultResponseAdvice` bean. Controllers then return a `Result`: a success answers `200 OK` with the value as the body, `Unit` answers `204 No Content`, and an error answers with the RFC 9457 problem detail its mapper builds, as `application/problem+json`:
+
+```java
+@Bean
+static ResultResponseAdvice resultResponseAdvice() {
+  return new ResultResponseAdvice(
+      error ->
+          switch (error) {
+            case NotANumber notANumber ->
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The age is not a number.");
+            case Negative negative ->
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The age is negative.");
+            default -> ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+          });
+}
+
+@RestController
+static final class AgeController {
+  @GetMapping("/ages/{text}")
+  Result<Integer, AgeError> age(@PathVariable("text") String text) {
+    return parseAge(text);
+  }
+}
+```
+
+Without a mapper, errors that are Spring `ErrorResponse`s keep their own problem detail and any other error answers a bare `500`, so nothing internal reaches the client. Where a `ResponseEntity` is needed, such as for `201 Created`, `ResultResponses.toResponse` builds the same responses.
+
+## Jakarta Validation
+
+Add `result-validation` to get the violations of a bean as a result, sorted by property path so the same bean always gives the same list:
+
+```java
+record Account(@NotBlank String name, @Min(0) int age) {}
+
+static Result<Account, NonEmptyList<String>> checkAccount(Validator validator, Account account) {
+  return BeanValidation.validate(validator, account)
+      .mapError(
+          violations ->
+              violations.map(violation -> violation.getPropertyPath() + " " + violation.getMessage()));
+}
+```
+
+## Vavr
+
+Add `result-vavr` to call code written with Vavr, or to move away from it one module at a time:
+
+```java
+static Either<AgeError, Integer> parseAgeForVavr(String text) {
+  return VavrResults.toEither(parseAge(text));
+}
+
+static Result<Integer, Throwable> fromVavr(Try<Integer> attempt) {
+  return VavrResults.fromTry(attempt);
+}
+```
+
 ## Tests
 
 Add `result-assertj` in the test scope and import `ResultAssert.assertThat` statically, next to the `assertThat` of AssertJ:
@@ -176,30 +258,56 @@ static void checkParseAge() {
 
 A failed check prints the whole result, so it shows the error that was not expected.
 
+Add `result-jqwik` in the test scope, and jqwik generates `@ForAll` parameters of type `Result` and `NonEmptyList` from the arbitraries of their type arguments. `ResultArbitraries` builds them explicitly, for `@Provide` methods:
+
+```java
+@Property
+void swappingTwiceChangesNothing(@ForAll Result<Integer, String> result) {
+  assertThat(result.swap().swap()).isEqualTo(result);
+}
+```
+
 Every Java example of this file is compiled by `make check`.
 
 ## Operations
 
 | Group | Methods |
 |---|---|
-| create | `ok`, `err`, `fromOptional`, `attempt`, `attemptRun`, `fromStage` |
+| create | `ok`, `err`, `fromOptional`, `ofNullable`, `attempt`, `attemptRun`, `fromStage` |
 | JSON | `ResultModule` for Jackson 2 or Jackson 3 |
-| transform | `map`, `mapError`, `mapErrorTo`, `flatMap`, `filter` |
+| transform | `map`, `mapError`, `mapErrorTo`, `mapBoth`, `flatMap`, `flatten`, `filter`, `swap` |
 | combine, first error | `zip`, `sequence`, `traverse` (lists and streams), `toResultList` |
-| combine, every error | `zipAll` (2 to 5 results), `sequenceAll`, `traverseAll`, `partition`, `toPartition` |
+| combine, every error | `zipAll` (2 to 8 results), `sequenceAll`, `traverseAll`, `partition`, `toPartition` |
+| combine, asynchronous | `sequenceAsync`, `sequenceAllAsync`, `traverseAsync` |
 | observe | `peek`, `peekError` |
-| consume | `fold`, `getOrElse`, `orElseThrow`, `toOptional`, `stream` |
+| consume | `fold`, `getOrElse`, `orElseThrow`, `toOptional`, `errorOptional`, `stream`, `isOk`, `isErr`, `ifOk`, `ifErr`, `ifOkOrElse` |
 | recover | `recover`, `orElse` |
+| `NonEmptyList` | `of`, `from`, `toNonEmptyList`, `map`, `flatMap`, `filter`, `append`, `concat`, `reduce`, `last`, `stream` |
 
 - Values and errors are never `null`. Use `Unit` for a success without a value.
-- `toOptional` and `stream` discard the error.
+- `toOptional` and `stream` discard the error; `errorOptional` discards the value.
+- Results, `NonEmptyList` and `Partition` are serializable when what they hold is.
+- The asynchronous methods wait for every stage, in the order given; an error does not cancel the other stages.
 - `NonEmptyList.reduce` merges the errors kept by `zipAll` and `traverseAll` into one, with no seed.
-- The Javadoc of each type and method says with `@since` the version that added it.
+- The Javadoc of each type and method says with `@since` the version that added it. Its examples are regions of the tests, so they compile and pass with every build.
 - `attempt` captures only the expected exception. Anything else propagates.
 - `toResultList` consumes the whole stream before giving the first error. `sequence` and `traverse` on a stream stop at it.
 - `fromStage` applies the rules of `attempt` to a `CompletionStage`.
 - The package is annotated with `@CheckReturnValue`: Error Prone reports a result that is ignored.
 - On JDK 22 and newer, NullAway also checks nullness inside generic types when they are assigned or returned, such as `List<@Nullable String>` where `List<String>` is expected. It does not yet catch every case reached through type inference.
+
+## Performance
+
+`ComparisonBenchmark` writes one rule four ways and rejects an input that breaks it, as most expected failures do. On an Intel Core i5-12400F with JDK 25, `make bench BENCH_ARGS="ComparisonBenchmark -wi 3 -i 5"` gave:
+
+| Way | Accepted, ns | Rejected, ns | Rejected, bytes allocated |
+|---|---|---|---|
+| `Result` | 2.3 | 3.8 | 32 |
+| Vavr `Either` | 2.0 | 3.8 | 32 |
+| exception | 0.4 | 492 | 728 |
+| `Optional` | 2.0 | 0.8 | 0, and the reason is lost |
+
+A result costs what an `Either` costs. Rejecting with an exception costs about 130 times more, most of it to fill the stack trace. The numbers vary with the machine; run the benchmark on yours before relying on them.
 
 ## Development
 
@@ -210,7 +318,7 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 | `make build` | compiles; any warning fails |
 | `make test` | runs the tests, property tests included |
 | `make mutation` | runs mutation testing; a surviving mutant fails |
-| `make bench` | runs the JMH benchmarks with the allocation profiler |
+| `make bench` | runs the JMH benchmarks with the allocation profiler; `BENCH_ARGS=ComparisonBenchmark` runs only the comparison below |
 | `make fuzz-build` | builds the Jazzer fuzz targets of `fuzz/` and runs them on their seeds; ClusterFuzzLite fuzzes them in CI |
 | `make format` | formats the code with google-java-format |
 | `make lint` | fails on unformatted code |
