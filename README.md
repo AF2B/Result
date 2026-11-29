@@ -1,6 +1,7 @@
 # Result
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.af2b/result)](https://central.sonatype.com/artifact/io.github.af2b/result)
+[![Javadoc](https://javadoc.io/badge2/io.github.af2b/result/javadoc.svg)](https://javadoc.io/doc/io.github.af2b/result)
 
 `Result<T, E>` for Java 21: success or error as a value, matched exhaustively. No runtime dependencies.
 
@@ -69,6 +70,58 @@ static Result<Ages, NonEmptyList<AgeError>> parseThree(String a, String b, Strin
 }
 ```
 
+## Recipes
+
+Validate a form and report every invalid field:
+
+```java
+sealed interface FormError {}
+record InvalidEmail(String value) implements FormError {}
+record InvalidAge(String value) implements FormError {}
+record SignUp(String email, int age) {}
+
+static Result<SignUp, NonEmptyList<FormError>> signUp(String email, String age) {
+  Result<String, FormError> checkedEmail =
+      Result.<String, FormError>ok(email).filter(text -> text.contains("@"), InvalidEmail::new);
+  Result<Integer, FormError> checkedAge =
+      parseAge(age).mapErrorTo(FormError.class, error -> new InvalidAge(age));
+  return Result.zipAll(checkedEmail, checkedAge, SignUp::new);
+}
+```
+
+Turn asynchronous code into a result, with the rules of `attempt`:
+
+```java
+static CompletionStage<Result<String, IOException>> download(CompletionStage<String> request) {
+  return Result.fromStage(IOException.class, request);
+}
+```
+
+Work next to code that throws, and throw again at the edge:
+
+```java
+static String readName(Path file) throws IOException {
+  return Result.attempt(IOException.class, () -> Files.readString(file))
+      .map(String::strip)
+      .filter(name -> !name.isEmpty(), name -> new IOException("empty file: " + file))
+      .orElseThrow(error -> error);
+}
+```
+
+## JSON
+
+With Jackson 2 on the class path, register `ResultModule`. A success is written as `{"ok": value}` and a failure as `{"err": error}`:
+
+```java
+static final ObjectMapper MAPPER = new ObjectMapper().registerModule(new ResultModule());
+
+static Result<Integer, String> fromJson(String json) throws JsonProcessingException {
+  return MAPPER.readValue(json, new TypeReference<Result<Integer, String>>() {});
+}
+```
+
+Reading needs the full type, as in the `TypeReference` above. JSON of any other shape, or holding `null`, is rejected. Jackson stays optional: the rest of the library does not need it.
+
 Every Java example of this file is compiled by `make check`.
 
 ## Operations
@@ -76,6 +129,7 @@ Every Java example of this file is compiled by `make check`.
 | Group | Methods |
 |---|---|
 | create | `ok`, `err`, `fromOptional`, `attempt`, `attemptRun`, `fromStage` |
+| JSON | `ResultModule` for Jackson 2 |
 | transform | `map`, `mapError`, `mapErrorTo`, `flatMap`, `filter` |
 | combine, first error | `zip`, `sequence`, `traverse` (lists and streams), `toResultList` |
 | combine, every error | `zipAll` (2 to 5 results), `sequenceAll`, `traverseAll`, `partition`, `toPartition` |
@@ -112,7 +166,7 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 
 ## Publishing
 
-Releases go to [Maven Central](https://central.sonatype.com/artifact/io.github.af2b/result) under the `io.github.af2b` namespace. The `release` workflow signs them with a GPG key and reads the repository secrets `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a portal token), `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
+Every release attaches the signed jars, the pom and a CycloneDX SBOM to its GitHub release, and the jars carry a [build provenance attestation](https://github.com/AF2B/Result/attestations), which `gh attestation verify result-N.jar --repo AF2B/Result` checks. Releases go to [Maven Central](https://central.sonatype.com/artifact/io.github.af2b/result) under the `io.github.af2b` namespace. The `release` workflow signs them with a GPG key and reads the repository secrets `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a portal token), `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
 
 Versions are whole numbers: v1, v2, v3. The Maven version is the same number without the `v`, such as `1`. Any new version may change the API, so `CHANGELOG.md` says what changed.
 
@@ -121,7 +175,9 @@ Then, for each release:
 1. Set a version without `-SNAPSHOT` in `pom.xml`, move the `[Unreleased]` notes of `CHANGELOG.md` under `## [N] - date`, and merge into `main`. The GitHub release takes its notes from that section.
 2. Push the tag `vN`. The `release` workflow uploads the artifact and publishes the GitHub release.
 3. Confirm the publication in the portal. A published version cannot be changed or removed.
-4. Move `pom.xml` and `benchmarks/pom.xml` to the next `-SNAPSHOT` version.
+4. Merge the pull request the workflow opens to move to the next `-SNAPSHOT` version and compare the API with the release. Close and reopen it first, so CI runs.
+
+`make check` fails when a change breaks code written against the last release. To break the API on purpose, set `api.breakOnChange` to `false` in `pom.xml` and explain the break in `CHANGELOG.md`; the next-version pull request turns the check back on.
 
 ## Contributing
 

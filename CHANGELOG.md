@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+### Added
+
+- `ResultModule`, which reads and writes results as JSON with Jackson 2, an optional dependency.
+- API compatibility check against the last release.
+- CycloneDX SBOM and build provenance attestation for every release.
+- Recipes in the README.
+
+### Changed
+
+- Tests run on JUnit 6.
+- After a release, the workflow opens the pull request that moves to the next version.
+
 ## [1] - 2026-11-28
 
 ### Added

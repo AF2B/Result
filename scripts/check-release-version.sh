@@ -11,8 +11,7 @@ if [[ ! $tag =~ $tag_pattern ]]; then
   exit 1
 fi
 
-# The version is the line right after the artifact identifier of the project.
-version=$(sed -n '/<artifactId>result<\/artifactId>/{n;s:.*<version>\(.*\)</version>.*:\1:p;}' pom.xml)
+version=$(bash scripts/project-version.sh pom.xml result)
 readonly version
 
 if [[ -z $version ]]; then
