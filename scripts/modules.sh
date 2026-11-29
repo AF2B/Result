@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# The published modules, each a directory named after its artifact. Sourced by the
+# other scripts.
+# shellcheck disable=SC2034
+readonly modules=(result result-jackson result-jackson3 result-assertj)

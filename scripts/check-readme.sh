@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
-# Compiles the Java examples of README.md against the built library, so the
-# documentation cannot drift from the API. Run after the library is built.
+# Compiles the Java examples of README.md against every module, so the
+# documentation cannot drift from the API. Run after "make check", which writes
+# the class path of each module.
 set -euo pipefail
 
+source scripts/modules.sh
+
 readonly readme="README.md"
-readonly classes="target/classes"
 readonly work="target/readme-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
-readonly classpath_file="$work/classpath.txt"
 
-if [[ ! -d $classes ]]; then
-  echo "Build the library first: $classes is missing." >&2
-  exit 1
-fi
+classpath=""
+for module in "${modules[@]}"; do
+  if [[ ! -d $module/target/classes || ! -f $module/target/classpath.txt ]]; then
+    echo "Run \"make check\" first: $module is not built." >&2
+    exit 1
+  fi
+  classpath+="$module/target/classes:$(cat "$module/target/classpath.txt"):"
+done
 
 mkdir -p "$work/classes"
-
-# The optional dependencies too, so the JSON example compiles.
-./mvnw --batch-mode --quiet --no-transfer-progress dependency:build-classpath \
-  -Dmdep.outputFile="$classpath_file" -Dmdep.includeScope=compile
 
 examples=$(awk '/^```java$/ { inside = 1; next } /^```$/ { inside = 0 } inside' "$readme")
 if [[ -z $examples ]]; then
@@ -27,6 +28,9 @@ if [[ -z $examples ]]; then
 fi
 
 {
+  echo "import static io.github.af2b.result.assertj.ResultAssert.assertThat;"
+  echo "import static org.assertj.core.api.Assertions.assertThat;"
+  echo
   echo "import com.fasterxml.jackson.core.JsonProcessingException;"
   echo "import com.fasterxml.jackson.core.type.TypeReference;"
   echo "import com.fasterxml.jackson.databind.ObjectMapper;"
@@ -38,6 +42,7 @@ fi
   echo "import java.nio.file.Path;"
   echo "import java.util.List;"
   echo "import java.util.concurrent.CompletionStage;"
+  echo "import tools.jackson.databind.json.JsonMapper;"
   echo
   echo "final class ReadmeExamples {"
   printf '%s\n' "$examples"
@@ -45,6 +50,6 @@ fi
 } > "$work/ReadmeExamples.java"
 
 "$javac" -Xlint:all -Werror --release 21 \
-  -cp "$classes:$(cat "$classpath_file")" -d "$work/classes" "$work/ReadmeExamples.java"
+  -cp "${classpath%:}" -d "$work/classes" "$work/ReadmeExamples.java"
 
 echo "The examples of $readme compile."

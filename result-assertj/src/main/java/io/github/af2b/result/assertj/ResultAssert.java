@@ -1,0 +1,144 @@
+package io.github.af2b.result.assertj;
+
+import io.github.af2b.result.Result;
+import java.util.Objects;
+import java.util.function.Consumer;
+import org.assertj.core.api.AbstractAssert;
+
+/**
+ * Assertions on a {@link Result}, in the AssertJ style:
+ *
+ * <pre>{@code
+ * assertThat(parse("42")).isOk().hasValue(42);
+ * assertThat(parse("x")).hasErrorSatisfying(error -> assertThat(error).startsWith("not"));
+ * }</pre>
+ *
+ * <p>Each check fails with a message that shows the whole result, so a failure shows the error that
+ * was not expected.
+ *
+ * @param <T> type of the value
+ * @param <E> type of the error
+ * @since 3
+ */
+public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>, Result<T, E>> {
+
+  private static final String EXPECTED_OK = "%nExpecting a success but was:%n  %s";
+  private static final String EXPECTED_ERR = "%nExpecting a failure but was:%n  %s";
+  private static final String EXPECTED_VALUE =
+      "%nExpecting the value:%n  %s%nto be:%n  %s%nbut it was not";
+  private static final String EXPECTED_ERROR =
+      "%nExpecting the error:%n  %s%nto be:%n  %s%nbut it was not";
+
+  private ResultAssert(Result<T, E> actual) {
+    super(actual, ResultAssert.class);
+  }
+
+  /**
+   * Starts the assertions on a result.
+   *
+   * @param actual the result to check
+   * @param <T> type of the value
+   * @param <E> type of the error
+   * @return the assertions
+   */
+  public static <T, E> ResultAssert<T, E> assertThat(Result<T, E> actual) {
+    return new ResultAssert<>(actual);
+  }
+
+  /**
+   * Checks that the result is a success.
+   *
+   * @return these assertions
+   */
+  public ResultAssert<T, E> isOk() {
+    value();
+    return this;
+  }
+
+  /**
+   * Checks that the result is a failure.
+   *
+   * @return these assertions
+   */
+  public ResultAssert<T, E> isErr() {
+    error();
+    return this;
+  }
+
+  /**
+   * Checks that the result is a success with the given value.
+   *
+   * @param expected the value, compared with {@code equals}
+   * @return these assertions
+   */
+  public ResultAssert<T, E> hasValue(T expected) {
+    Objects.requireNonNull(expected, "expected");
+    T value = value();
+    if (!value.equals(expected)) {
+      throw failure(EXPECTED_VALUE, shown(value), shown(expected));
+    }
+    return this;
+  }
+
+  /**
+   * Checks that the result is a failure with the given error.
+   *
+   * @param expected the error, compared with {@code equals}
+   * @return these assertions
+   */
+  public ResultAssert<T, E> hasError(E expected) {
+    Objects.requireNonNull(expected, "expected");
+    E error = error();
+    if (!error.equals(expected)) {
+      throw failure(EXPECTED_ERROR, shown(error), shown(expected));
+    }
+    return this;
+  }
+
+  /**
+   * Checks that the result is a success, then runs more assertions on the value.
+   *
+   * @param requirements the assertions on the value
+   * @return these assertions
+   */
+  public ResultAssert<T, E> hasValueSatisfying(Consumer<? super T> requirements) {
+    Objects.requireNonNull(requirements, "requirements");
+    requirements.accept(value());
+    return this;
+  }
+
+  /**
+   * Checks that the result is a failure, then runs more assertions on the error.
+   *
+   * @param requirements the assertions on the error
+   * @return these assertions
+   */
+  public ResultAssert<T, E> hasErrorSatisfying(Consumer<? super E> requirements) {
+    Objects.requireNonNull(requirements, "requirements");
+    requirements.accept(error());
+    return this;
+  }
+
+  // The value of a success; fails the assertion on anything else.
+  private T value() {
+    isNotNull();
+    return switch (actual) {
+      case Result.Ok<T, E>(var value) -> value;
+      case Result.Err<T, E> failure -> throw failure(EXPECTED_OK, shown(actual));
+    };
+  }
+
+  // The error of a failure; fails the assertion on anything else.
+  private E error() {
+    isNotNull();
+    return switch (actual) {
+      case Result.Ok<T, E> success -> throw failure(EXPECTED_ERR, shown(actual));
+      case Result.Err<T, E>(var error) -> error;
+    };
+  }
+
+  // Writes an object as the other AssertJ messages do: strings quoted, for instance.
+  private String shown(Object content) {
+    return info.representation().toStringOf(content);
+  }
+}

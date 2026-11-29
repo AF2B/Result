@@ -1,35 +1,62 @@
 #!/usr/bin/env bash
-# Uses the packaged jar the way a consumer would, on the module path and on the
-# class path, without the optional annotation jars. Run after "mvn package".
+# Uses the packaged jars the way a consumer would: the core on the module path and
+# on the class path without the optional annotation jars, and both JSON modules on
+# the module path. Run after "make check", which writes the class path of each
+# module.
 set -euo pipefail
 
 readonly work="target/consumer-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
 readonly java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
-readonly expected="Err[error=NonEmptyList[head=second, tail=[third]]]"
+readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
+readonly expected_json='{"ok":1} {"err":"x"}'
 
-jar=""
-for candidate in target/result-*.jar; do
-  case $candidate in
-    *-sources.jar | *-javadoc.jar) ;;
-    *) jar=$candidate ;;
-  esac
-done
-
-if [[ -z $jar || ! -f $jar ]]; then
-  echo "Package the library first: no jar in target." >&2
+# The jar of a module, without its sources and Javadoc.
+module_jar() {
+  local module=$1 candidate
+  for candidate in "$module"/target/"$module"-*.jar; do
+    case $candidate in
+      *-sources.jar | *-javadoc.jar) ;;
+      *)
+        echo "$candidate"
+        return
+        ;;
+    esac
+  done
+  echo "Package $module first: no jar in $module/target." >&2
   exit 1
-fi
+}
 
-mkdir -p "$work/src/demo" "$work/module" "$work/plain"
+# The run-time dependencies of a module: neither the optional annotation jars nor
+# the other modules, which come from their own target.
+runtime_path() {
+  local module=$1
+  tr ':' '\n' < "$module/target/classpath.txt" | grep -v -e jspecify -e error_prone -e /target/ -e io/github/af2b | paste -sd:
+}
 
-cat > "$work/src/module-info.java" <<'JAVA'
+check_output() {
+  local what=$1 expected=$2 actual=$3
+  if [[ $actual != "$expected" ]]; then
+    echo "With $what, expected '$expected' but got '$actual'." >&2
+    exit 1
+  fi
+}
+
+core=$(module_jar result)
+jackson=$(module_jar result-jackson)
+jackson3=$(module_jar result-jackson3)
+readonly core jackson jackson3
+
+mkdir -p "$work/core/src/demo" "$work/core/module" "$work/core/plain" \
+  "$work/json/src/demo" "$work/json/module"
+
+cat > "$work/core/src/module-info.java" <<'JAVA'
 module demo {
   requires io.github.af2b.result;
 }
 JAVA
 
-cat > "$work/src/demo/Main.java" <<'JAVA'
+cat > "$work/core/src/demo/Main.java" <<'JAVA'
 package demo;
 
 import io.github.af2b.result.Result;
@@ -46,19 +73,50 @@ public final class Main {
 }
 JAVA
 
-check_output() {
-  local mode=$1 actual=$2
-  if [[ $actual != "$expected" ]]; then
-    echo "On the $mode, expected '$expected' but got '$actual'." >&2
-    exit 1
-  fi
+"$javac" -Xlint:all -Werror --release 21 --module-path "$core" -d "$work/core/module" \
+  "$work/core/src/module-info.java" "$work/core/src/demo/Main.java"
+check_output "the core on the module path" "$expected_core" \
+  "$("$java" --module-path "$core:$work/core/module" -m demo/demo.Main)"
+
+"$javac" -Xlint:all -Werror --release 21 -cp "$core" -d "$work/core/plain" \
+  "$work/core/src/demo/Main.java"
+check_output "the core on the class path" "$expected_core" \
+  "$("$java" -cp "$core:$work/core/plain" demo.Main)"
+
+# Each JSON module must bring the core and its Jackson through "requires transitive".
+cat > "$work/json/src/module-info.java" <<'JAVA'
+module demo {
+  requires io.github.af2b.result.jackson;
+  requires io.github.af2b.result.jackson3;
 }
+JAVA
 
-"$javac" -Xlint:all -Werror --release 21 --module-path "$jar" -d "$work/module" \
-  "$work/src/module-info.java" "$work/src/demo/Main.java"
-check_output "module path" "$("$java" --module-path "$jar:$work/module" -m demo/demo.Main)"
+cat > "$work/json/src/demo/Main.java" <<'JAVA'
+package demo;
 
-"$javac" -Xlint:all -Werror --release 21 -cp "$jar" -d "$work/plain" "$work/src/demo/Main.java"
-check_output "class path" "$("$java" -cp "$jar:$work/plain" demo.Main)"
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.af2b.result.Result;
+import tools.jackson.databind.json.JsonMapper;
 
-echo "The jar works on the module path and on the class path."
+public final class Main {
+  private Main() {}
+
+  public static void main(String[] arguments) throws Exception {
+    var jackson2 = new ObjectMapper().registerModule(new io.github.af2b.result.jackson.ResultModule());
+    var jackson3 =
+        JsonMapper.builder().addModule(new io.github.af2b.result.jackson3.ResultModule()).build();
+    System.out.println(
+        jackson2.writeValueAsString(Result.ok(1)) + " " + jackson3.writeValueAsString(Result.err("x")));
+  }
+}
+JAVA
+
+json_path="$core:$jackson:$jackson3:$(runtime_path result-jackson):$(runtime_path result-jackson3)"
+readonly json_path
+
+"$javac" -Xlint:all -Werror --release 21 --module-path "$json_path" -d "$work/json/module" \
+  "$work/json/src/module-info.java" "$work/json/src/demo/Main.java"
+check_output "both JSON modules on the module path" "$expected_json" \
+  "$("$java" --module-path "$json_path:$work/json/module" -m demo/demo.Main)"
+
+echo "The jars work on the module path and on the class path."

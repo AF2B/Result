@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails unless the tag is a whole-number version (v1, v2, ...), names the version
-# in pom.xml, and that version is final.
+# in pom.xml, and that version is final. Every module inherits that version.
 set -euo pipefail
 
 readonly tag=${1:?usage: check-release-version.sh <tag>}
@@ -11,7 +11,7 @@ if [[ ! $tag =~ $tag_pattern ]]; then
   exit 1
 fi
 
-version=$(bash scripts/project-version.sh pom.xml result)
+version=$(bash scripts/project-version.sh pom.xml result-parent)
 readonly version
 
 if [[ -z $version ]]; then

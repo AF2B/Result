@@ -7,12 +7,12 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test mutation bench-build bench format lint docs check release github-release next-version clean
+.PHONY: help install build test mutation bench-build bench format lint docs check reproducible native release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
 
-install: ## install the library in the local Maven repository
+install: ## install every module in the local Maven repository
 	$(MVN) clean install
 
 build: ## compile; any warning fails
@@ -41,11 +41,22 @@ lint: ## fail on unformatted code
 docs: ## build the Javadoc; any warning fails
 	$(MVN) compile javadoc:javadoc
 
-# Everything Maven Central receives is built too, only the signature is skipped.
+# Everything Maven Central receives is built too, only the signature is skipped. The
+# class path of each module is written for the scripts that use the jars.
+CLASSPATH_FILES := dependency:build-classpath -Dmdep.outputFile=target/classpath.txt \
+  -Dmdep.includeScope=compile
+
 check: ## everything the CI checks
-	$(MVN) -P release clean verify -Dgpg.skip
+	$(MVN) -P release clean verify $(CLASSPATH_FILES) -Dgpg.skip
 	bash scripts/check-readme.sh
 	bash scripts/check-consumer.sh
+
+reproducible: ## build every jar twice and fail unless both builds are identical
+	bash scripts/check-reproducible.sh
+
+native: ## run the JSON modules in a GraalVM native image; needs native-image
+	$(MVN) clean package $(CLASSPATH_FILES) -DskipTests
+	bash scripts/check-native.sh
 
 # The tag reaches the shell as data, never as part of the command.
 release: export RELEASE_TAG = $(TAG)
@@ -56,11 +67,7 @@ release: ## upload to Maven Central (TAG=v1); needs the credentials
 # Runs after "make release", whose signed jars it attaches.
 github-release: export RELEASE_TAG = $(TAG)
 github-release: ## publish the GitHub release of a tag (TAG=v1); needs gh
-	bash scripts/check-release-version.sh "$$RELEASE_TAG"
-	bash scripts/release-notes.sh "$${RELEASE_TAG#v}" > target/release-notes.md
-	install -m 644 pom.xml "target/result-$${RELEASE_TAG#v}.pom"
-	gh release create "$$RELEASE_TAG" target/result-*.jar target/result-*.pom target/*.asc \
-	  target/bom.json --title "$$RELEASE_TAG" --notes-file target/release-notes.md --verify-tag
+	bash scripts/github-release.sh "$$RELEASE_TAG"
 
 next-version: export RELEASE_TAG = $(TAG)
 next-version: ## move to the version after a released tag (TAG=v1)

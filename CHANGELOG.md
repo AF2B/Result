@@ -4,6 +4,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+### Added
+
+- `result-jackson3`, which reads and writes results as JSON with Jackson 3, in the same shape as the Jackson 2 module.
+- `result-assertj`, with AssertJ assertions for results: `isOk`, `isErr`, `hasValue`, `hasError`, `hasValueSatisfying` and `hasErrorSatisfying`.
+- `Result.stream`, which keeps the value and drops the error.
+- `NonEmptyList.reduce`, which merges the errors kept by `zipAll` and `traverseAll` into one.
+- `@since` in the Javadoc of every public type and method.
+- Checks that two builds give the same jars and that both JSON modules run in a GraalVM native image.
+- OpenSSF Scorecard analysis and badge.
+
+### Changed
+
+- The library is split into modules. `ResultModule` for Jackson 2 moved to the `result-jackson` artifact, in the same package; add that artifact to keep using it. The core `result` artifact has no dependency on Jackson anymore.
+
 ## [2] - 2026-11-29
 
 ### Added

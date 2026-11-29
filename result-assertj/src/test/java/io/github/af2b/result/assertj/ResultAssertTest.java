@@ -1,0 +1,97 @@
+package io.github.af2b.result.assertj;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.github.af2b.result.Result;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class ResultAssertTest {
+
+  private static final int VALUE = 7;
+  private static final int OTHER_VALUE = 8;
+  private static final String FAILURE = "failure";
+  private static final String OTHER_FAILURE = "other";
+
+  private final Result<Integer, String> success = Result.ok(VALUE);
+  private final Result<Integer, String> failure = Result.err(FAILURE);
+
+  @Test
+  void passesOnTheExpectedCase() {
+    ResultAssert<Integer, String> onSuccess = ResultAssert.assertThat(success);
+    ResultAssert<Integer, String> onFailure = ResultAssert.assertThat(failure);
+
+    assertSame(onSuccess, onSuccess.isOk());
+    assertSame(onSuccess, onSuccess.hasValue(VALUE));
+    assertSame(onFailure, onFailure.isErr());
+    assertSame(onFailure, onFailure.hasError(FAILURE));
+  }
+
+  @Test
+  void failsOnTheOtherCaseAndShowsTheResult() {
+    AssertionError notOk =
+        assertThrows(AssertionError.class, () -> ResultAssert.assertThat(failure).isOk());
+    AssertionError notErr =
+        assertThrows(AssertionError.class, () -> ResultAssert.assertThat(success).isErr());
+
+    assertEquals(
+        String.format("%nExpecting a success but was:%n  Err[error=failure]"), notOk.getMessage());
+    assertEquals(
+        String.format("%nExpecting a failure but was:%n  Ok[value=7]"), notErr.getMessage());
+    assertThrows(AssertionError.class, () -> ResultAssert.assertThat(failure).hasValue(VALUE));
+    assertThrows(AssertionError.class, () -> ResultAssert.assertThat(success).hasError(FAILURE));
+  }
+
+  @Test
+  void failsOnAnotherValueOrError() {
+    AssertionError value =
+        assertThrows(
+            AssertionError.class, () -> ResultAssert.assertThat(success).hasValue(OTHER_VALUE));
+    AssertionError error =
+        assertThrows(
+            AssertionError.class, () -> ResultAssert.assertThat(failure).hasError(OTHER_FAILURE));
+
+    assertEquals(
+        String.format("%nExpecting the value:%n  7%nto be:%n  8%nbut it was not"),
+        value.getMessage());
+    assertEquals(
+        String.format("%nExpecting the error:%n  \"failure\"%nto be:%n  \"other\"%nbut it was not"),
+        error.getMessage());
+  }
+
+  @Test
+  void runsTheRequirementsOnTheMatchingSideOnly() {
+    var seen = new ArrayList<Object>();
+    ResultAssert<Integer, String> onSuccess = ResultAssert.assertThat(success);
+    ResultAssert<Integer, String> onFailure = ResultAssert.assertThat(failure);
+
+    assertSame(onSuccess, onSuccess.hasValueSatisfying(seen::add));
+    assertSame(onFailure, onFailure.hasErrorSatisfying(seen::add));
+    assertThrows(AssertionError.class, () -> onSuccess.hasErrorSatisfying(seen::add));
+    assertThrows(AssertionError.class, () -> onFailure.hasValueSatisfying(seen::add));
+
+    assertEquals(List.of(VALUE, FAILURE), seen);
+  }
+
+  @Test
+  void failsOnANullResult() {
+    assertThrows(AssertionError.class, () -> ResultAssert.<Integer, String>assertThat(null).isOk());
+    assertThrows(
+        AssertionError.class, () -> ResultAssert.<Integer, String>assertThat(null).isErr());
+  }
+
+  @Test
+  void rejectsNullExpectations() {
+    assertThrows(NullPointerException.class, () -> ResultAssert.assertThat(success).hasValue(null));
+    assertThrows(NullPointerException.class, () -> ResultAssert.assertThat(failure).hasError(null));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultAssert.assertThat(success).hasValueSatisfying(null));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultAssert.assertThat(failure).hasErrorSatisfying(null));
+  }
+}
