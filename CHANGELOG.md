@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [3] - 2026-11-29
+
 ### Added
 
 - `result-jackson3`, which reads and writes results as JSON with Jackson 3, in the same shape as the Jackson 2 module.
