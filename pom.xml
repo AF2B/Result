@@ -6,7 +6,7 @@
 
   <groupId>io.github.af2b</groupId>
   <artifactId>result</artifactId>
-  <version>2</version>
+  <version>3-SNAPSHOT</version>
 
   <name>Result</name>
   <description>A typed success or failure for Java, matched exhaustively.</description>
@@ -42,7 +42,7 @@
     <jspecify.version>1.0.0</jspecify.version>
     <jackson.version>2.23.0</jackson.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
-    <api.baseline>1</api.baseline>
+    <api.baseline>2</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
     <japicmp.version>0.28.0</japicmp.version>
     <cyclonedx.version>2.9.3</cyclonedx.version>

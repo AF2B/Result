@@ -7,13 +7,13 @@
   <!-- Not published: measures the library installed by "make bench". -->
   <groupId>io.github.af2b</groupId>
   <artifactId>result-benchmarks</artifactId>
-  <version>2</version>
+  <version>3-SNAPSHOT</version>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-    <result.version>2</result.version>
+    <result.version>3-SNAPSHOT</result.version>
     <jmh.version>1.37</jmh.version>
     <compiler.plugin.version>3.16.0</compiler.plugin.version>
     <shade.plugin.version>3.6.2</shade.plugin.version>
