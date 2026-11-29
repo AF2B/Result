@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [2] - 2026-11-29
+
 ### Added
 
 - `ResultModule`, which reads and writes results as JSON with Jackson 2, an optional dependency.
