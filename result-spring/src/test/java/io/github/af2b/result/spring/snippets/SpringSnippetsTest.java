@@ -37,8 +37,8 @@ class SpringSnippetsTest {
   ProblemMapper<OrderError> mapper =
       error ->
           switch (error) {
-            case OrderError.NotFound notFound -> ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
-            case OrderError.Closed closed ->
+            case OrderError.NotFound() -> ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+            case OrderError.Closed() ->
                 ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The order is closed.");
           };
   // @end
@@ -58,7 +58,7 @@ class SpringSnippetsTest {
   ResultResponseAdvice resultResponseAdvice() {
     return new ResultResponseAdvice(error ->
         switch (error) {
-          case OrderError.NotFound notFound -> ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+          case OrderError.NotFound() -> ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
           default -> ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
         });
   }

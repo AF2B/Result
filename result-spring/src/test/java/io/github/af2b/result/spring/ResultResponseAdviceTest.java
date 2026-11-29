@@ -46,21 +46,22 @@ class ResultResponseAdviceTest {
   sealed interface OrderError {
     record NotFound(int id) implements OrderError {}
 
-    record Closed(int id) implements OrderError {}
+    record Closed() implements OrderError {}
   }
 
   private static final ProblemMapper<OrderError> ORDER_PROBLEMS =
       error ->
           switch (error) {
-            case OrderError.NotFound notFound -> ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
-            case OrderError.Closed closed ->
+            case OrderError.NotFound(var id) ->
+                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No order " + id + ".");
+            case OrderError.Closed() ->
                 ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, CLOSED_DETAIL);
           };
 
   private static Result<Order, OrderError> find(int id) {
     return switch (id) {
       case KNOWN -> Result.ok(new Order(id, "book"));
-      case 2 -> Result.err(new OrderError.Closed(id));
+      case 2 -> Result.err(new OrderError.Closed());
       default -> Result.err(new OrderError.NotFound(id));
     };
   }

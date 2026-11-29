@@ -196,10 +196,10 @@ static ResultResponseAdvice resultResponseAdvice() {
   return new ResultResponseAdvice(
       error ->
           switch (error) {
-            case NotANumber notANumber ->
-                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The age is not a number.");
-            case Negative negative ->
-                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The age is negative.");
+            case NotANumber(var text) ->
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Not a number: " + text);
+            case Negative(var value) ->
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Negative: " + value);
             default -> ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
           });
 }

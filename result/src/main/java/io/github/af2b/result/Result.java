@@ -1026,10 +1026,7 @@ public sealed interface Result<T, E> extends Serializable {
    * @since 4
    */
   default Optional<E> errorOptional() {
-    return switch (this) {
-      case Ok<T, E> success -> Optional.empty();
-      case Err<T, E>(var error) -> Optional.of(error);
-    };
+    return fold(value -> Optional.empty(), Optional::of);
   }
 
   /**
