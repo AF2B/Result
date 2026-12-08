@@ -32,7 +32,9 @@ The core, `result/`, depends on nothing. Code that needs a library goes in its o
 
 ## Compatibility
 
-`make check` compares the API with the last release and fails on a break. A break needs a reason: set `api.breakOnChange` to `false` in the root `pom.xml` and describe the break in `CHANGELOG.md`.
+`make check` compares the API with the last release and fails on a break. The README lists what counts as a break under "Versions and compatibility", including changes the check cannot see, such as documented behaviour or the serialized form.
+
+A break needs a reason and a notice. The API that goes away is first marked `@Deprecated(forRemoval = true)` in a released version, with its replacement in the Javadoc. To remove it, set `api.breakOnChange` to `false` in the root `pom.xml` and describe the break and how to migrate in a `### Breaking` section of `CHANGELOG.md`.
 
 ## Commits
 
