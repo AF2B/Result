@@ -10,7 +10,7 @@ Do not open a public issue, pull request or discussion for a vulnerability.
 
 Report it privately through [GitHub private vulnerability reporting](https://github.com/AF2B/Result/security/advisories/new) (**Security > Report a vulnerability** on the repository page). Include:
 
-- the affected version and artifact (`result`, `result-jackson`, `result-jackson3` or `result-assertj`);
+- the affected version and artifact, such as `result` or `result-spring`;
 - a minimal example that reproduces the problem;
 - the impact you expect, such as a crash, wrong data or a denial of service.
 

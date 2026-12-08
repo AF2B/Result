@@ -1,8 +1,12 @@
 # Changelog
 
-The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are whole numbers: v1, v2, v3. Any new version may change the API, so read its notes before upgrading.
+The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are whole numbers: v1, v2, v3. A version breaks code written against the one before it only when its notes have a `### Breaking` section; the README describes the policy under "Versions and compatibility".
 
 ## [Unreleased]
+
+### Added
+
+- A written versioning and compatibility policy in the README: what counts as a break, how a break is announced and deprecated first, and which versions get fixes.
 
 ## [4] - 2026-11-29
 
