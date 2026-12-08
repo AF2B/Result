@@ -8,13 +8,13 @@
        run by ClusterFuzzLite with Jazzer. -->
   <groupId>io.github.af2b</groupId>
   <artifactId>result-fuzz</artifactId>
-  <version>5</version>
+  <version>6-SNAPSHOT</version>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-    <result.version>5</result.version>
+    <result.version>6-SNAPSHOT</result.version>
     <junit.version>6.1.3</junit.version>
     <compiler.plugin.version>3.16.0</compiler.plugin.version>
     <dependency.plugin.version>3.11.0</dependency.plugin.version>
