@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Added
 
 - A written versioning and compatibility policy in the README: what counts as a break, how a break is announced and deprecated first, and which versions get fixes.
+- `result-spring` runs in its tests inside a Spring Boot 4.2 application with an embedded Tomcat, called over HTTP. The tests cover controllers that return a `CompletableFuture` of a result too.
 
 ## [4] - 2026-11-29
 

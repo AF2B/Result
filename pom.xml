@@ -60,6 +60,7 @@
     <jackson3.version>3.3.0</jackson3.version>
     <assertj.version>3.27.7</assertj.version>
     <spring.version>7.1.0</spring.version>
+    <spring-boot.version>4.2.0</spring-boot.version>
     <servlet.version>6.1.0</servlet.version>
     <validation.version>3.1.1</validation.version>
     <hibernate-validator.version>9.2.0.Final</hibernate-validator.version>
@@ -137,6 +138,17 @@
         <version>${spring.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!-- Only for the tests that run result-spring inside a Spring Boot application. -->
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-webmvc</artifactId>
+        <version>${spring-boot.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-test</artifactId>
+        <version>${spring-boot.version}</version>
       </dependency>
       <dependency>
         <groupId>jakarta.servlet</groupId>

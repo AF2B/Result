@@ -213,6 +213,8 @@ static final class AgeController {
 }
 ```
 
+A controller may also return a `CompletableFuture` of a `Result`: the answer is the same once it completes. With Spring Boot, declare the bean in any `@Configuration` class; the module has no auto-configuration. The tests run the module inside a Spring Boot 4 application and call it over HTTP.
+
 Without a mapper, errors that are Spring `ErrorResponse`s keep their own problem detail and any other error answers a bare `500`, so nothing internal reaches the client. Where a `ResponseEntity` is needed, such as for `201 Created`, `ResultResponses.toResponse` builds the same responses.
 
 ## Jakarta Validation
