@@ -18,7 +18,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     permissions:
       attestations: write
       contents: write
@@ -31,6 +31,12 @@ jobs:
           persist-credentials: false
       - name: Require the tag to be on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      # Nothing is published unless every job of CI passed on main for this exact commit.
+      # Waits while that run is still going.
+      - name: Require CI to pass on main for the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/require-green-ci.sh "$GITHUB_SHA"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
