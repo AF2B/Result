@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 class ResultResponseAdviceTest {
@@ -187,6 +188,33 @@ class ResultResponseAdviceTest {
     assertEquals(
         HttpStatus.INTERNAL_SERVER_ERROR.value(),
         ProblemMapper.errorResponses().toProblem("anything").getStatus());
+  }
+
+  @ResponseStatus(code = HttpStatus.NOT_FOUND, reason = "No such order.")
+  record Missing() {}
+
+  @ResponseStatus(HttpStatus.CONFLICT)
+  interface Conflicting {}
+
+  record Locked() implements Conflicting {}
+
+  @Test
+  void theAnnotatedMapperReadsTheDeclarationOfTheError() {
+    var mapper = ProblemMapper.responseStatuses();
+    var spring = new ErrorResponseException(HttpStatus.GONE);
+    assertSame(spring.getBody(), mapper.toProblem(spring));
+
+    var missing = mapper.toProblem(new Missing());
+    assertEquals(HttpStatus.NOT_FOUND.value(), missing.getStatus());
+    assertEquals("No such order.", missing.getDetail());
+
+    var locked = mapper.toProblem(new Locked());
+    assertEquals(HttpStatus.CONFLICT.value(), locked.getStatus());
+    assertNull(locked.getDetail());
+
+    var other = mapper.toProblem("anything");
+    assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), other.getStatus());
+    assertNull(other.getDetail());
   }
 
   @Test

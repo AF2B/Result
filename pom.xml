@@ -46,6 +46,8 @@
     <module>result-validation</module>
     <module>result-vavr</module>
     <module>result-spring</module>
+    <module>result-webflux</module>
+    <module>result-spring-boot</module>
   </modules>
 
   <properties>
@@ -61,6 +63,7 @@
     <assertj.version>3.27.7</assertj.version>
     <spring.version>7.1.0</spring.version>
     <spring-boot.version>4.2.0</spring-boot.version>
+    <springdoc.version>3.2.1</springdoc.version>
     <servlet.version>6.1.0</servlet.version>
     <validation.version>3.1.1</validation.version>
     <hibernate-validator.version>9.2.0.Final</hibernate-validator.version>
@@ -108,14 +111,29 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>com.fasterxml.jackson.core</groupId>
-        <artifactId>jackson-databind</artifactId>
-        <version>${jackson.version}</version>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-spring</artifactId>
+        <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>tools.jackson.core</groupId>
-        <artifactId>jackson-databind</artifactId>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-webflux</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <!-- Keeps every Jackson jar on one version, including those that libraries bring along. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
         <version>${jackson3.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
       <dependency>
         <groupId>org.assertj</groupId>
@@ -139,11 +157,31 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
-      <!-- Only for the tests that run result-spring inside a Spring Boot application. -->
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-autoconfigure</artifactId>
+        <version>${spring-boot.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springdoc</groupId>
+        <artifactId>springdoc-openapi-starter-common</artifactId>
+        <version>${springdoc.version}</version>
+      </dependency>
+      <!-- Only for the tests that run the modules inside a Spring Boot application. -->
       <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-webmvc</artifactId>
         <version>${spring-boot.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-webflux</artifactId>
+        <version>${spring-boot.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springdoc</groupId>
+        <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+        <version>${springdoc.version}</version>
       </dependency>
       <dependency>
         <groupId>org.springframework.boot</groupId>

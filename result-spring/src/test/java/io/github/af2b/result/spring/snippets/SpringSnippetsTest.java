@@ -13,6 +13,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 // The examples of the Javadoc, which shows the regions between "@start" and "@end".
 class SpringSnippetsTest {
@@ -26,6 +27,15 @@ class SpringSnippetsTest {
   record OrderRequest(String item) {}
 
   record Order(String item) {}
+
+  // @start region="annotated"
+  @ResponseStatus(code = HttpStatus.NOT_FOUND, reason = "No such order.")
+  record MissingOrder(int id) {}
+
+  ProblemMapper<Object> annotated = ProblemMapper.responseStatuses();
+
+  // annotated.toProblem(new MissingOrder(7)) is a 404 problem with the detail "No such order."
+  // @end
 
   static final class OrderService {
     Result<Order, OrderError> create(OrderRequest request) {
@@ -71,5 +81,8 @@ class SpringSnippetsTest {
     assertEquals(
         HttpStatus.CONFLICT.value(), mapper.toProblem(new OrderError.Closed()).getStatus());
     assertEquals(resultResponseAdvice().getClass(), ResultResponseAdvice.class);
+    var missing = annotated.toProblem(new MissingOrder(7));
+    assertEquals(HttpStatus.NOT_FOUND.value(), missing.getStatus());
+    assertEquals("No such order.", missing.getDetail());
   }
 }
