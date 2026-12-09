@@ -114,10 +114,28 @@
             <version>${dokka.version}</version>
             <executions>
               <execution>
+                <phase>prepare-package</phase>
+                <goals>
+                  <goal>javadoc</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <!-- The jar plugin packs the pages with the fixed timestamp, so the jar is reproducible. -->
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>dokka-javadoc-jar</id>
                 <phase>package</phase>
                 <goals>
-                  <goal>javadocJar</goal>
+                  <goal>jar</goal>
                 </goals>
+                <configuration>
+                  <classifier>javadoc</classifier>
+                  <classesDirectory>${project.build.directory}/dokkaJavadoc</classesDirectory>
+                </configuration>
               </execution>
             </executions>
           </plugin>
