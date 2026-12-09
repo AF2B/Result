@@ -3,7 +3,10 @@ package io.github.af2b.result;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -58,5 +61,50 @@ class NonEmptyListTest {
   void collectsAStream() {
     assertEquals(Optional.of(THREE), Stream.of(1, 2, 3).collect(NonEmptyList.toNonEmptyList()));
     assertEquals(Optional.empty(), Stream.<Integer>empty().collect(NonEmptyList.toNonEmptyList()));
+  }
+
+  @Test
+  void sortedKeepsEqualElementsInOrder() {
+    var words = new NonEmptyList<>("bb", List.of("a", "cc", "d"));
+    assertEquals(
+        new NonEmptyList<>("a", List.of("d", "bb", "cc")),
+        words.sorted(Comparator.comparingInt(String::length)));
+    assertEquals(new NonEmptyList<>(3, List.of(2, 1)), THREE.sorted(Comparator.reverseOrder()));
+    assertEquals(SINGLE, SINGLE.sorted(Comparator.naturalOrder()));
+    assertThrows(NullPointerException.class, () -> THREE.sorted(null));
+  }
+
+  @Test
+  void distinctKeepsTheFirstOccurrence() {
+    assertEquals(THREE, new NonEmptyList<>(1, List.of(2, 1, 3, 2)).distinct());
+    assertEquals(SINGLE, new NonEmptyList<>(1, List.of(1, 1)).distinct());
+    assertEquals(THREE, THREE.distinct());
+  }
+
+  @Test
+  void zipStopsAtTheShorterList() {
+    var letters = new NonEmptyList<>("a", List.of("b"));
+    assertEquals(new NonEmptyList<>("1a", List.of("2b")), THREE.zip(letters, (n, s) -> n + s));
+    assertEquals(new NonEmptyList<>("a1", List.of("b2")), letters.zip(THREE, (s, n) -> s + n));
+    assertEquals(NonEmptyList.of("1a"), SINGLE.zip(letters, (n, s) -> n + s));
+    assertThrows(NullPointerException.class, () -> THREE.zip(null, (n, s) -> n));
+    assertThrows(NullPointerException.class, () -> THREE.zip(letters, null));
+    assertThrows(NullPointerException.class, () -> THREE.zip(letters, (n, s) -> null));
+  }
+
+  @Test
+  void groupByKeepsTheOrderOfKeysAndElements() {
+    var numbers = new NonEmptyList<>(3, List.of(1, 4, 6, 5));
+    Map<Boolean, NonEmptyList<Integer>> groups = numbers.groupBy(number -> number % 2 == 0);
+
+    var expected = new LinkedHashMap<Boolean, NonEmptyList<Integer>>();
+    expected.put(false, new NonEmptyList<>(3, List.of(1, 5)));
+    expected.put(true, new NonEmptyList<>(4, List.of(6)));
+    assertEquals(expected, groups);
+    assertEquals(List.of(false, true), List.copyOf(groups.keySet()));
+    assertEquals(Map.of(1, SINGLE), SINGLE.groupBy(number -> number));
+    assertThrows(UnsupportedOperationException.class, () -> groups.put(true, SINGLE));
+    assertThrows(NullPointerException.class, () -> THREE.groupBy(null));
+    assertThrows(NullPointerException.class, () -> THREE.groupBy(number -> null));
   }
 }

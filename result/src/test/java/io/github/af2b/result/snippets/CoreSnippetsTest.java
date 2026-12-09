@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.af2b.result.NonEmptyList;
 import io.github.af2b.result.Result;
+import io.github.af2b.result.ResultStages;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import org.junit.jupiter.api.Test;
 
 // The examples of the Javadoc, which shows the regions between "@start" and "@end". They use the
@@ -73,5 +76,22 @@ class CoreSnippetsTest {
     // @end
     assertEquals(Result.err(new Problem("no customer; no items")), order);
     assertEquals(new Problem("x"), NonEmptyList.of(new Problem("x")).reduce(Problem::and));
+  }
+
+  private static CompletionStage<Result<Integer, String>> fetchAge(String person) {
+    return CompletableFuture.completedStage(parse(person.equals("ana") ? "42" : "x"));
+  }
+
+  private static CompletionStage<Result<String, String>> fetchBadge(int age) {
+    return CompletableFuture.completedStage(Result.ok(age >= 18 ? "adult" : "minor"));
+  }
+
+  @Test
+  void stagesChainWithoutNesting() throws Exception {
+    // @start region="stages"
+    CompletionStage<Result<String, String>> badge =
+        ResultStages.compose(fetchAge("ana"), age -> fetchBadge(age));
+    // @end
+    assertEquals(Result.ok("adult"), badge.toCompletableFuture().get());
   }
 }

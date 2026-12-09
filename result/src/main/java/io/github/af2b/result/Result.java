@@ -620,6 +620,320 @@ public sealed interface Result<T, E> extends Serializable {
   }
 
   /**
+   * Combines three results, stopping at the first error in argument order. To keep every error, use
+   * {@link #zipAll}.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <R> type of the combined value
+   * @param <E> type of the error
+   * @return the combined value, or the first error
+   * @throws NullPointerException if an argument is {@code null}, or if the combiner returns {@code
+   *     null}
+   * @since 6
+   */
+  static <A, B, C, R, E> Result<R, E> zip(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Function3<? super A, ? super B, ? super C, ? extends R> combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    Result<A, E> firstResult = narrow(first);
+    Result<B, E> secondResult = narrow(second);
+    Result<C, E> thirdResult = narrow(third);
+    return firstResult.flatMap(firstValue ->
+        secondResult.flatMap(secondValue ->
+            thirdResult.map(thirdValue -> combiner.apply(firstValue, secondValue, thirdValue))));
+  }
+
+  /**
+   * Combines four results, stopping at the first error in argument order. To keep every error, use
+   * {@link #zipAll}.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param fourth the fourth result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <D> type of the fourth value
+   * @param <R> type of the combined value
+   * @param <E> type of the error
+   * @return the combined value, or the first error
+   * @throws NullPointerException if an argument is {@code null}, or if the combiner returns {@code
+   *     null}
+   * @since 6
+   */
+  static <A, B, C, D, R, E> Result<R, E> zip(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Result<? extends D, ? extends E> fourth,
+      Function4<? super A, ? super B, ? super C, ? super D, ? extends R> combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    Result<A, E> firstResult = narrow(first);
+    Result<B, E> secondResult = narrow(second);
+    Result<C, E> thirdResult = narrow(third);
+    Result<D, E> fourthResult = narrow(fourth);
+    return firstResult.flatMap(firstValue ->
+        secondResult.flatMap(secondValue ->
+            thirdResult.flatMap(thirdValue ->
+                fourthResult.map(fourthValue ->
+                    combiner.apply(firstValue, secondValue, thirdValue, fourthValue)))));
+  }
+
+  /**
+   * Combines five results, stopping at the first error in argument order. To keep every error, use
+   * {@link #zipAll}.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param fourth the fourth result
+   * @param fifth the fifth result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <D> type of the fourth value
+   * @param <F> type of the fifth value
+   * @param <R> type of the combined value
+   * @param <E> type of the error
+   * @return the combined value, or the first error
+   * @throws NullPointerException if an argument is {@code null}, or if the combiner returns {@code
+   *     null}
+   * @since 6
+   */
+  static <A, B, C, D, F, R, E> Result<R, E> zip(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Result<? extends D, ? extends E> fourth,
+      Result<? extends F, ? extends E> fifth,
+      Function5<? super A, ? super B, ? super C, ? super D, ? super F, ? extends R> combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    Result<A, E> firstResult = narrow(first);
+    Result<B, E> secondResult = narrow(second);
+    Result<C, E> thirdResult = narrow(third);
+    Result<D, E> fourthResult = narrow(fourth);
+    Result<F, E> fifthResult = narrow(fifth);
+    return firstResult.flatMap(firstValue ->
+        secondResult.flatMap(secondValue ->
+            thirdResult.flatMap(thirdValue ->
+                fourthResult.flatMap(fourthValue ->
+                    fifthResult.map(fifthValue ->
+                        combiner.apply(
+                            firstValue, secondValue, thirdValue, fourthValue, fifthValue))))));
+  }
+
+  /**
+   * Combines six results, stopping at the first error in argument order. To keep every error, use
+   * {@link #zipAll}.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param fourth the fourth result
+   * @param fifth the fifth result
+   * @param sixth the sixth result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <D> type of the fourth value
+   * @param <F> type of the fifth value
+   * @param <G> type of the sixth value
+   * @param <R> type of the combined value
+   * @param <E> type of the error
+   * @return the combined value, or the first error
+   * @throws NullPointerException if an argument is {@code null}, or if the combiner returns {@code
+   *     null}
+   * @since 6
+   */
+  static <A, B, C, D, F, G, R, E> Result<R, E> zip(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Result<? extends D, ? extends E> fourth,
+      Result<? extends F, ? extends E> fifth,
+      Result<? extends G, ? extends E> sixth,
+      Function6<? super A, ? super B, ? super C, ? super D, ? super F, ? super G, ? extends R>
+          combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    Result<A, E> firstResult = narrow(first);
+    Result<B, E> secondResult = narrow(second);
+    Result<C, E> thirdResult = narrow(third);
+    Result<D, E> fourthResult = narrow(fourth);
+    Result<F, E> fifthResult = narrow(fifth);
+    Result<G, E> sixthResult = narrow(sixth);
+    return firstResult.flatMap(firstValue ->
+        secondResult.flatMap(secondValue ->
+            thirdResult.flatMap(thirdValue ->
+                fourthResult.flatMap(fourthValue ->
+                    fifthResult.flatMap(fifthValue ->
+                        sixthResult.map(sixthValue ->
+                            combiner.apply(
+                                firstValue,
+                                secondValue,
+                                thirdValue,
+                                fourthValue,
+                                fifthValue,
+                                sixthValue)))))));
+  }
+
+  /**
+   * Combines seven results, stopping at the first error in argument order. To keep every error, use
+   * {@link #zipAll}.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param fourth the fourth result
+   * @param fifth the fifth result
+   * @param sixth the sixth result
+   * @param seventh the seventh result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <D> type of the fourth value
+   * @param <F> type of the fifth value
+   * @param <G> type of the sixth value
+   * @param <H> type of the seventh value
+   * @param <R> type of the combined value
+   * @param <E> type of the error
+   * @return the combined value, or the first error
+   * @throws NullPointerException if an argument is {@code null}, or if the combiner returns {@code
+   *     null}
+   * @since 6
+   */
+  static <A, B, C, D, F, G, H, R, E> Result<R, E> zip(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Result<? extends D, ? extends E> fourth,
+      Result<? extends F, ? extends E> fifth,
+      Result<? extends G, ? extends E> sixth,
+      Result<? extends H, ? extends E> seventh,
+      Function7<
+              ? super A,
+              ? super B,
+              ? super C,
+              ? super D,
+              ? super F,
+              ? super G,
+              ? super H,
+              ? extends R>
+          combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    Result<A, E> firstResult = narrow(first);
+    Result<B, E> secondResult = narrow(second);
+    Result<C, E> thirdResult = narrow(third);
+    Result<D, E> fourthResult = narrow(fourth);
+    Result<F, E> fifthResult = narrow(fifth);
+    Result<G, E> sixthResult = narrow(sixth);
+    Result<H, E> seventhResult = narrow(seventh);
+    return firstResult.flatMap(firstValue ->
+        secondResult.flatMap(secondValue ->
+            thirdResult.flatMap(thirdValue ->
+                fourthResult.flatMap(fourthValue ->
+                    fifthResult.flatMap(fifthValue ->
+                        sixthResult.flatMap(sixthValue ->
+                            seventhResult.map(seventhValue ->
+                                combiner.apply(
+                                    firstValue,
+                                    secondValue,
+                                    thirdValue,
+                                    fourthValue,
+                                    fifthValue,
+                                    sixthValue,
+                                    seventhValue))))))));
+  }
+
+  /**
+   * Combines eight results, stopping at the first error in argument order. To keep every error, use
+   * {@link #zipAll}.
+   *
+   * @param first the first result
+   * @param second the second result
+   * @param third the third result
+   * @param fourth the fourth result
+   * @param fifth the fifth result
+   * @param sixth the sixth result
+   * @param seventh the seventh result
+   * @param eighth the eighth result
+   * @param combiner combines the values; called only when all succeed
+   * @param <A> type of the first value
+   * @param <B> type of the second value
+   * @param <C> type of the third value
+   * @param <D> type of the fourth value
+   * @param <F> type of the fifth value
+   * @param <G> type of the sixth value
+   * @param <H> type of the seventh value
+   * @param <I> type of the eighth value
+   * @param <R> type of the combined value
+   * @param <E> type of the error
+   * @return the combined value, or the first error
+   * @throws NullPointerException if an argument is {@code null}, or if the combiner returns {@code
+   *     null}
+   * @since 6
+   */
+  static <A, B, C, D, F, G, H, I, R, E> Result<R, E> zip(
+      Result<? extends A, ? extends E> first,
+      Result<? extends B, ? extends E> second,
+      Result<? extends C, ? extends E> third,
+      Result<? extends D, ? extends E> fourth,
+      Result<? extends F, ? extends E> fifth,
+      Result<? extends G, ? extends E> sixth,
+      Result<? extends H, ? extends E> seventh,
+      Result<? extends I, ? extends E> eighth,
+      Function8<
+              ? super A,
+              ? super B,
+              ? super C,
+              ? super D,
+              ? super F,
+              ? super G,
+              ? super H,
+              ? super I,
+              ? extends R>
+          combiner) {
+    Objects.requireNonNull(combiner, "combiner");
+    Result<A, E> firstResult = narrow(first);
+    Result<B, E> secondResult = narrow(second);
+    Result<C, E> thirdResult = narrow(third);
+    Result<D, E> fourthResult = narrow(fourth);
+    Result<F, E> fifthResult = narrow(fifth);
+    Result<G, E> sixthResult = narrow(sixth);
+    Result<H, E> seventhResult = narrow(seventh);
+    Result<I, E> eighthResult = narrow(eighth);
+    return firstResult.flatMap(firstValue ->
+        secondResult.flatMap(secondValue ->
+            thirdResult.flatMap(thirdValue ->
+                fourthResult.flatMap(fourthValue ->
+                    fifthResult.flatMap(fifthValue ->
+                        sixthResult.flatMap(sixthValue ->
+                            seventhResult.flatMap(seventhValue ->
+                                eighthResult.map(eighthValue ->
+                                    combiner.apply(
+                                        firstValue,
+                                        secondValue,
+                                        thirdValue,
+                                        fourthValue,
+                                        fifthValue,
+                                        sixthValue,
+                                        seventhValue,
+                                        eighthValue)))))))));
+  }
+
+  /**
    * Waits for every stage and turns their results into one, giving the first error in the order of
    * the stages. Every stage runs to the end: an error does not cancel the others.
    *
