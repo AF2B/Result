@@ -1,0 +1,139 @@
+package io.github.af2b.result.spring.boot;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.af2b.result.spring.ResultResponseAdvice;
+import io.github.af2b.result.webflux.ProblemMapper;
+import io.github.af2b.result.webflux.ResultResponseHandler;
+import org.junit.jupiter.api.Test;
+import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.FilteredClassLoader;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.ReactiveAdapterRegistry;
+import org.springframework.http.codec.ServerCodecConfigurer;
+import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
+import org.springframework.web.reactive.accept.RequestedContentTypeResolverBuilder;
+
+class ResultAutoConfigurationTest {
+
+  private static final AutoConfigurations RESULTS =
+      AutoConfigurations.of(ResultAutoConfiguration.class);
+
+  @Configuration(proxyBeanMethods = false)
+  static class WebFluxInfrastructure {
+    @Bean
+    ServerCodecConfigurer serverCodecConfigurer() {
+      return ServerCodecConfigurer.create();
+    }
+
+    @Bean
+    RequestedContentTypeResolver webFluxContentTypeResolver() {
+      return new RequestedContentTypeResolverBuilder().build();
+    }
+
+    @Bean
+    ReactiveAdapterRegistry webFluxAdapterRegistry() {
+      return ReactiveAdapterRegistry.getSharedInstance();
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class OwnAdvice {
+    static final ResultResponseAdvice ADVICE = new ResultResponseAdvice();
+
+    @Bean
+    ResultResponseAdvice ownAdvice() {
+      return ADVICE;
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class OwnHandler {
+    static final ResultResponseHandler HANDLER =
+        new ResultResponseHandler(
+            ServerCodecConfigurer.create().getWriters(),
+            new RequestedContentTypeResolverBuilder().build(),
+            ReactiveAdapterRegistry.getSharedInstance(),
+            ProblemMapper.errorResponses());
+
+    @Bean
+    ResultResponseHandler ownHandler() {
+      return HANDLER;
+    }
+  }
+
+  @Test
+  void configuresSpringMvcOnly() {
+    new WebApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .run(context -> {
+          assertTrue(context.getBeansOfType(ResultResponseAdvice.class).size() == 1);
+          assertTrue(context.getBeansOfType(ResultResponseHandler.class).isEmpty());
+        });
+  }
+
+  @Test
+  void configuresSpringWebFluxOnly() {
+    new ReactiveWebApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withUserConfiguration(WebFluxInfrastructure.class)
+        .run(context -> {
+          assertTrue(context.getBeansOfType(ResultResponseHandler.class).size() == 1);
+          assertTrue(context.getBeansOfType(ResultResponseAdvice.class).isEmpty());
+        });
+  }
+
+  @Test
+  void configuresNoWebStackOutsideAWebApplication() {
+    new ApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .run(context -> {
+          assertTrue(context.getBeansOfType(ResultResponseAdvice.class).isEmpty());
+          assertTrue(context.getBeansOfType(ResultResponseHandler.class).isEmpty());
+        });
+  }
+
+  @Test
+  void keepsTheBeansOfTheApplication() {
+    new WebApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withUserConfiguration(OwnAdvice.class)
+        .run(context -> assertSame(OwnAdvice.ADVICE, context.getBean(ResultResponseAdvice.class)));
+    new ReactiveWebApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withUserConfiguration(WebFluxInfrastructure.class, OwnHandler.class)
+        .run(context ->
+            assertSame(OwnHandler.HANDLER, context.getBean(ResultResponseHandler.class)));
+  }
+
+  @Test
+  void needsTheModuleOfTheStack() {
+    new WebApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withClassLoader(new FilteredClassLoader(ResultResponseAdvice.class))
+        .run(context -> assertFalse(context.containsBean("resultResponseAdvice")));
+    new ReactiveWebApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withUserConfiguration(WebFluxInfrastructure.class)
+        .withClassLoader(new FilteredClassLoader(ResultResponseHandler.class))
+        .run(context -> assertFalse(context.containsBean("resultResponseHandler")));
+  }
+
+  @Test
+  void configuresSpringdocOnlyWhenPresent() {
+    new ApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .run(context -> assertTrue(context.containsBean("resultResponseWrapper")));
+    new ApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withClassLoader(new FilteredClassLoader(SpringDocUtils.class))
+        .run(context -> assertFalse(context.containsBean("resultResponseWrapper")));
+  }
+}

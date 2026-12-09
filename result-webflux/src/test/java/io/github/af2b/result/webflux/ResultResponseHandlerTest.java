@@ -1,0 +1,285 @@
+package io.github.af2b.result.webflux;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.af2b.result.Result;
+import io.github.af2b.result.Unit;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.ReactiveAdapterRegistry;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.codec.ServerCodecConfigurer;
+import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.reactive.HandlerResult;
+import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
+import org.springframework.web.reactive.config.EnableWebFlux;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+class ResultResponseHandlerTest {
+
+  private static final int KNOWN = 1;
+  private static final int CLOSED = 2;
+  private static final int MISSING = 3;
+  private static final String ORDER_JSON = "{\"id\":1,\"item\":\"book\"}";
+
+  record Order(int id, String item) {}
+
+  sealed interface OrderError {
+    record NotFound(int id) implements OrderError {}
+
+    record Closed() implements OrderError {}
+  }
+
+  static ProblemDetail problem(Object error) {
+    return switch (error) {
+      case OrderError.NotFound(var id) ->
+          ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No order " + id + ".");
+      case OrderError.Closed() ->
+          ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The order is closed.");
+      default -> ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+    };
+  }
+
+  private static Result<Order, OrderError> find(int id) {
+    return switch (id) {
+      case KNOWN -> Result.ok(new Order(id, "book"));
+      case CLOSED -> Result.err(new OrderError.Closed());
+      default -> Result.err(new OrderError.NotFound(id));
+    };
+  }
+
+  @RestController
+  static class Orders {
+    @GetMapping("/orders/{id}")
+    Result<Order, OrderError> order(@PathVariable("id") int id) {
+      return find(id);
+    }
+
+    @GetMapping("/later/orders/{id}")
+    Mono<Result<Order, OrderError>> later(@PathVariable("id") int id) {
+      return Mono.fromSupplier(() -> find(id));
+    }
+
+    @GetMapping("/nothing")
+    Mono<Result<Order, OrderError>> nothing() {
+      return Mono.empty();
+    }
+
+    @DeleteMapping("/orders/{id}")
+    Mono<Result<Unit, OrderError>> cancel(@PathVariable("id") int id) {
+      return Mono.just(find(id).map(order -> Unit.INSTANCE));
+    }
+
+    @PostMapping("/orders/{id}/copies")
+    ResponseEntity<Object> copy(@PathVariable("id") int id) {
+      return ResultResponses.toResponse(
+          find(id), HttpStatus.CREATED, ResultResponseHandlerTest::problem);
+    }
+
+    @GetMapping("/plain")
+    String plain() {
+      return "plain";
+    }
+  }
+
+  @Configuration
+  @EnableWebFlux
+  static class Application {
+    @Bean
+    Orders orders() {
+      return new Orders();
+    }
+
+    @Bean
+    ResultResponseHandler resultResponseHandler(
+        ServerCodecConfigurer serverCodecConfigurer,
+        RequestedContentTypeResolver webFluxContentTypeResolver,
+        ReactiveAdapterRegistry webFluxAdapterRegistry) {
+      return new ResultResponseHandler(
+          serverCodecConfigurer.getWriters(),
+          webFluxContentTypeResolver,
+          webFluxAdapterRegistry,
+          ResultResponseHandlerTest::problem);
+    }
+  }
+
+  private AnnotationConfigApplicationContext context;
+  private WebTestClient client;
+  private ResultResponseHandler handler;
+
+  @BeforeEach
+  void start() {
+    context = new AnnotationConfigApplicationContext(Application.class);
+    client = WebTestClient.bindToApplicationContext(context).build();
+    handler = context.getBean(ResultResponseHandler.class);
+  }
+
+  @AfterEach
+  void stop() {
+    context.close();
+  }
+
+  private void expectProblem(String path, HttpStatus status, String detail) {
+    var body =
+        client
+            .get()
+            .uri(path)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(status)
+            .expectHeader()
+            .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    assertTrue(body != null && body.contains("\"status\":" + status.value()), body);
+    assertTrue(body.contains("\"detail\":\"" + detail + "\""), body);
+  }
+
+  @Test
+  void answersTheValueAsJson() {
+    for (var path : List.of("/orders/1", "/later/orders/1")) {
+      client
+          .get()
+          .uri(path)
+          .exchange()
+          .expectStatus()
+          .isOk()
+          .expectHeader()
+          .contentTypeCompatibleWith(MediaType.APPLICATION_JSON)
+          .expectBody(String.class)
+          .isEqualTo(ORDER_JSON);
+    }
+  }
+
+  @Test
+  void answersTheErrorAsAProblemDetail() {
+    expectProblem("/orders/" + MISSING, HttpStatus.NOT_FOUND, "No order 3.");
+    expectProblem("/later/orders/" + CLOSED, HttpStatus.CONFLICT, "The order is closed.");
+  }
+
+  @Test
+  void answersNoContentForUnit() {
+    client.delete().uri("/orders/1").exchange().expectStatus().isNoContent().expectBody().isEmpty();
+    client.delete().uri("/orders/3").exchange().expectStatus().isNotFound();
+  }
+
+  @Test
+  void anEmptyMonoFailsTheRequest() {
+    client.get().uri("/nothing").exchange().expectStatus().is5xxServerError();
+  }
+
+  @Test
+  void leavesOtherReturnTypesAlone() {
+    client
+        .get()
+        .uri("/plain")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody(String.class)
+        .isEqualTo("plain");
+  }
+
+  @Test
+  void buildsTheSameAnswersAsAResponseEntity() {
+    client
+        .post()
+        .uri("/orders/1/copies")
+        .exchange()
+        .expectStatus()
+        .isCreated()
+        .expectBody(String.class)
+        .isEqualTo(ORDER_JSON);
+    var closed = ResultResponses.toResponse(find(CLOSED), ResultResponseHandlerTest::problem);
+    assertEquals(HttpStatus.CONFLICT, closed.getStatusCode());
+    assertEquals(MediaType.APPLICATION_PROBLEM_JSON, closed.getHeaders().getContentType());
+    var found = ResultResponses.toResponse(find(KNOWN), ResultResponseHandlerTest::problem);
+    assertEquals(HttpStatus.OK, found.getStatusCode());
+  }
+
+  @Test
+  void supportsResultsAndSingleValuesOfResults() throws NoSuchMethodException {
+    assertTrue(handler.supports(handlerResult("order", Result.ok(1))));
+    assertTrue(handler.supports(handlerResult("later", Mono.empty())));
+    assertFalse(handler.supports(handlerResult("plain", "plain")));
+    assertFalse(handler.supports(handlerResult("many", Flux.empty())));
+    assertFalse(handler.supports(handlerResult("names", Mono.empty())));
+    assertEquals(0, handler.getOrder());
+  }
+
+  // Signatures that the handler must not take: many values, and a single value that is no result.
+  @SuppressWarnings("UnusedMethod")
+  private static Flux<Result<Order, OrderError>> many() {
+    return Flux.empty();
+  }
+
+  @SuppressWarnings("UnusedMethod")
+  private static Mono<String> names() {
+    return Mono.empty();
+  }
+
+  private static HandlerResult handlerResult(String method, Object value)
+      throws NoSuchMethodException {
+    var declaring =
+        switch (method) {
+          case "many", "names" -> ResultResponseHandlerTest.class;
+          default -> Orders.class;
+        };
+    var found =
+        method.equals("order") || method.equals("later")
+            ? declaring.getDeclaredMethod(method, int.class)
+            : declaring.getDeclaredMethod(method);
+    return new HandlerResult(
+        new Orders(), value, new org.springframework.core.MethodParameter(found, -1));
+  }
+
+  @ResponseStatus(code = HttpStatus.NOT_FOUND, reason = "No such order.")
+  record Missing() {}
+
+  @ResponseStatus(HttpStatus.CONFLICT)
+  interface Conflicting {}
+
+  record Locked() implements Conflicting {}
+
+  @Test
+  void theMappersReadSpringErrorsAndAnnotations() {
+    var spring = new ErrorResponseException(HttpStatus.GONE);
+    assertSame(spring.getBody(), ProblemMapper.errorResponses().toProblem(spring));
+    assertEquals(
+        HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        ProblemMapper.errorResponses().toProblem(new Missing()).getStatus());
+
+    var mapper = ProblemMapper.responseStatuses();
+    assertSame(spring.getBody(), mapper.toProblem(spring));
+    var missing = mapper.toProblem(new Missing());
+    assertEquals(HttpStatus.NOT_FOUND.value(), missing.getStatus());
+    assertEquals("No such order.", missing.getDetail());
+    var locked = mapper.toProblem(new Locked());
+    assertEquals(HttpStatus.CONFLICT.value(), locked.getStatus());
+    assertNull(locked.getDetail());
+    var other = mapper.toProblem("anything");
+    assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), other.getStatus());
+    assertNull(other.getDetail());
+  }
+}
