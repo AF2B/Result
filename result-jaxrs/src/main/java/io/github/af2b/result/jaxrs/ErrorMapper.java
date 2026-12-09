@@ -1,0 +1,39 @@
+package io.github.af2b.result.jaxrs;
+
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
+
+/**
+ * Describes an error as the response to send, as an {@code ExceptionMapper} does for an exception.
+ * A {@code switch} over a sealed error type keeps the mapping exhaustive:
+ *
+ * {@snippet class=io.github.af2b.result.jaxrs.snippets.JaxrsSnippetsTest region=mapper}
+ *
+ * @param <E> type of the error
+ * @since 6
+ */
+@FunctionalInterface
+public interface ErrorMapper<E> {
+
+  /**
+   * Describes one error.
+   *
+   * @param error the error, never {@code null}
+   * @return the response, such as one of {@link Problem#response}
+   */
+  Response toResponse(E error);
+
+  /**
+   * Describes the errors that are already a {@link WebApplicationException} by their own response,
+   * and any other error as a bare {@code 500 Internal Server Error} problem. The other errors are
+   * not shown, so nothing internal reaches the client: map them with a mapper of your own instead.
+   *
+   * @return the mapper
+   */
+  static ErrorMapper<Object> webApplicationExceptions() {
+    return error ->
+        error instanceof WebApplicationException exception
+            ? exception.getResponse()
+            : Problem.response(Response.Status.INTERNAL_SERVER_ERROR, null);
+  }
+}

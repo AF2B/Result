@@ -48,6 +48,7 @@
     <module>result-spring</module>
     <module>result-webflux</module>
     <module>result-spring-boot</module>
+    <module>result-jaxrs</module>
   </modules>
 
   <properties>
@@ -65,6 +66,8 @@
     <spring-boot.version>4.2.0</spring-boot.version>
     <springdoc.version>3.2.1</springdoc.version>
     <servlet.version>6.1.0</servlet.version>
+    <jaxrs.version>4.0.0</jaxrs.version>
+    <jersey.version>4.0.3</jersey.version>
     <validation.version>3.1.1</validation.version>
     <hibernate-validator.version>9.2.0.Final</hibernate-validator.version>
     <expressly.version>6.0.0</expressly.version>
@@ -192,6 +195,19 @@
         <groupId>jakarta.servlet</groupId>
         <artifactId>jakarta.servlet-api</artifactId>
         <version>${servlet.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>jakarta.ws.rs</groupId>
+        <artifactId>jakarta.ws.rs-api</artifactId>
+        <version>${jaxrs.version}</version>
+      </dependency>
+      <!-- Only for the tests that run result-jaxrs on a server. -->
+      <dependency>
+        <groupId>org.glassfish.jersey</groupId>
+        <artifactId>jersey-bom</artifactId>
+        <version>${jersey.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
       <dependency>
         <groupId>jakarta.validation</groupId>
