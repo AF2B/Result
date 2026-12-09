@@ -14,14 +14,14 @@ Maven:
 <dependency>
   <groupId>io.github.af2b</groupId>
   <artifactId>result</artifactId>
-  <version>4</version>
+  <version>5</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("io.github.af2b:result:4")
+implementation("io.github.af2b:result:5")
 ```
 
 Every artifact has the same version and the group `io.github.af2b`:
@@ -34,6 +34,10 @@ Every artifact has the same version and the group `io.github.af2b`:
 | `result-assertj` | AssertJ assertions, for the test scope | `io.github.af2b.result.assertj` | 3 |
 | `result-jqwik` | jqwik arbitraries, for property tests | `io.github.af2b.result.jqwik` | 4 |
 | `result-spring` | Spring MVC responses, errors as RFC 9457 problem details | `io.github.af2b.result.spring` | 4 |
+| `result-webflux` | Spring WebFlux responses, the same as Spring MVC | `io.github.af2b.result.webflux` | 6 |
+| `result-spring-boot` | Spring Boot auto-configuration of the Spring MVC or WebFlux module, and springdoc schemas | `io.github.af2b.result.spring.boot` | 6 |
+| `result-jaxrs` | Jakarta REST responses, for Jersey, RESTEasy or Quarkus | `io.github.af2b.result.jaxrs` | 6 |
+| `result-kotlin` | Kotlin extensions: nullable reads, `kotlin.Result` and a `binding` block | `io.github.af2b.result.kotlin` | 6 |
 | `result-validation` | Jakarta Validation violations as a result | `io.github.af2b.result.validation` | 4 |
 | `result-vavr` | conversions to and from the `Either`, `Try` and `Validation` of Vavr | `io.github.af2b.result.vavr` | 4 |
 
@@ -117,6 +121,23 @@ static Result<SignUp, NonEmptyList<FormError>> signUp(String email, String age) 
   Result<Integer, FormError> checkedAge =
       parseAge(age).mapErrorTo(FormError.class, error -> new InvalidAge(age));
   return Result.zipAll(checkedEmail, checkedAge, SignUp::new);
+}
+```
+
+Combine up to eight results and stop at the first error:
+
+```java
+static Result<Ages, AgeError> parseThreeOrFirstError(String a, String b, String c) {
+  return Result.zip(parseAge(a), parseAge(b), parseAge(c), Ages::new);
+}
+```
+
+Chain asynchronous steps that each give a result; the first error skips the next steps:
+
+```java
+static CompletionStage<Result<String, AgeError>> describeLater(
+    CompletionStage<Result<Integer, AgeError>> age) {
+  return ResultStages.map(age, value -> "age " + value);
 }
 ```
 
@@ -213,9 +234,60 @@ static final class AgeController {
 }
 ```
 
-A controller may also return a `CompletableFuture` of a `Result`: the answer is the same once it completes. With Spring Boot, declare the bean in any `@Configuration` class; the module has no auto-configuration. The tests run the module inside a Spring Boot 4 application and call it over HTTP.
+A controller may also return a `CompletableFuture` of a `Result`: the answer is the same once it completes. With Spring Boot, `result-spring-boot` declares the bean (see [Spring Boot](#spring-boot)). The tests run the module inside a Spring Boot 4 application and call it over HTTP.
 
 Without a mapper, errors that are Spring `ErrorResponse`s keep their own problem detail and any other error answers a bare `500`, so nothing internal reaches the client. Where a `ResponseEntity` is needed, such as for `201 Created`, `ResultResponses.toResponse` builds the same responses.
+
+`ProblemMapper.responseStatuses()` also reads `@ResponseStatus` on the class of an error, or on an interface it implements, so that error types carry their own status:
+
+```java
+@ResponseStatus(code = HttpStatus.NOT_FOUND, reason = "No such order")
+record MissingOrder(String id) {}
+```
+
+## Spring WebFlux
+
+`result-webflux` does the same for WebFlux. Register a `ResultResponseHandler`, and controllers return a `Result` or a `Mono` of a `Result`. It has the same `ProblemMapper` and `ResultResponses` as `result-spring`, in its own package.
+
+## Spring Boot
+
+With `result-spring-boot` next to `result-spring` or `result-webflux`, Spring Boot 4 configures the module by itself: no bean to declare. It reads a `ProblemMapper<Object>` bean when there is one, and otherwise uses `ProblemMapper.responseStatuses()`. A `ResultResponseAdvice` or `ResultResponseHandler` bean of the application replaces its own.
+
+With springdoc, the OpenAPI document describes the value of a success, not the `Result`: an endpoint that returns `Result<Order, OrderError>` answers an `Order`.
+
+## Jakarta REST
+
+`result-jaxrs` lets resource methods return a `Result` on any Jakarta REST 4 server, such as Jersey, RESTEasy or Quarkus. Register `ResultResponseFilter` as a provider. A success keeps the status and media type of the method, `Unit` answers `204 No Content`, and an error answers the `Response` of an `ErrorMapper`:
+
+```java
+static Response ageError(AgeError error) {
+  return switch (error) {
+    case NotANumber(var text) -> Problem.response(Response.Status.BAD_REQUEST, "Not a number: " + text);
+    case Negative(var value) -> Problem.response(Response.Status.BAD_REQUEST, "Negative: " + value);
+  };
+}
+```
+
+`Problem` is an RFC 9457 problem detail, written as `application/problem+json` by the JSON provider of the server. Without a mapper, a `WebApplicationException` answers its own response and any other error a bare `500`.
+
+## Kotlin
+
+`result-kotlin` adds extensions for Kotlin 2.3 and newer:
+
+```kotlin
+val order: Result<Order, OrderError> = binding {
+  val customer = findCustomer(id).bind()
+  val items = findItems(customer).bind()
+  Order(customer, items)
+}
+
+val email: String? = findEmail(id).getOrNull()
+val parsed: Result<Int, String> = text.toIntOrNull().toResult { "not a number: $text" }
+```
+
+`bind` reads the value of a result or leaves the `binding` block with its error. `toKotlinResult` and `toResult` convert to and from `kotlin.Result`, and `combine` turns a list of results into one.
+
+The jar names the automatic module `io.github.af2b.result.kotlin`. On the module path, require `kotlin.stdlib` next to it, as Kotlin projects do.
 
 ## Jakarta Validation
 
@@ -278,13 +350,14 @@ Every Java example of this file is compiled by `make check`.
 | create | `ok`, `err`, `fromOptional`, `ofNullable`, `attempt`, `attemptRun`, `fromStage` |
 | JSON | `ResultModule` for Jackson 2 or Jackson 3 |
 | transform | `map`, `mapError`, `mapErrorTo`, `mapBoth`, `flatMap`, `flatten`, `filter`, `swap` |
-| combine, first error | `zip`, `sequence`, `traverse` (lists and streams), `toResultList` |
+| combine, first error | `zip` (2 to 8 results), `sequence`, `traverse` (lists and streams), `toResultList` |
 | combine, every error | `zipAll` (2 to 8 results), `sequenceAll`, `traverseAll`, `partition`, `toPartition` |
 | combine, asynchronous | `sequenceAsync`, `sequenceAllAsync`, `traverseAsync` |
+| chain, asynchronous | `ResultStages.map`, `mapError`, `flatMap`, `compose`, `recover`, `orElseCompose` |
 | observe | `peek`, `peekError` |
 | consume | `fold`, `getOrElse`, `orElseThrow`, `toOptional`, `errorOptional`, `stream`, `isOk`, `isErr`, `ifOk`, `ifErr`, `ifOkOrElse` |
 | recover | `recover`, `orElse` |
-| `NonEmptyList` | `of`, `from`, `toNonEmptyList`, `map`, `flatMap`, `filter`, `append`, `concat`, `reduce`, `last`, `stream` |
+| `NonEmptyList` | `of`, `from`, `toNonEmptyList`, `map`, `flatMap`, `filter`, `append`, `concat`, `reduce`, `last`, `stream`, `sorted`, `distinct`, `zip`, `groupBy` |
 
 - Values and errors are never `null`. Use `Unit` for a success without a value.
 - `toOptional` and `stream` discard the error; `errorOptional` discards the value.
@@ -324,6 +397,22 @@ A break is any of these:
 - changing the serialized form of a serializable type;
 - raising the minimum Java version, now 21, or the major version of a library that a module needs, such as Jackson, Spring or Vavr.
 
+Each module supports these versions of its libraries and newer ones in the same major version. `make compat` runs the tests against the oldest of them, in CI too:
+
+| Library | Oldest supported |
+|---|---|
+| Jackson 2 | 2.20.0 |
+| Jackson 3 | 3.0.0 |
+| Spring Framework | 7.0.0 |
+| Spring Boot | 4.0.0 |
+| springdoc-openapi | 3.0.0 |
+| Jakarta Validation, Hibernate Validator | 3.1.0, 9.0.0 |
+| Vavr | 1.0.0 |
+| Jakarta REST (tested with Jersey) | 4.0.0 |
+| Kotlin | 2.3 |
+| jqwik | 1.9.0 |
+| AssertJ | 3.25.0 |
+
 The policy does not cover packages that a module does not export, the text of `toString` and of exception messages, or the tests and benchmarks.
 
 A break ships this way:
@@ -343,9 +432,10 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 | `make build` | compiles; any warning fails |
 | `make test` | runs the tests, property tests included |
 | `make mutation` | runs mutation testing; a surviving mutant fails |
+| `make compat` | runs the tests against the oldest supported version of each library |
 | `make bench` | runs the JMH benchmarks with the allocation profiler; `BENCH_ARGS=ComparisonBenchmark` runs only the comparison below |
 | `make fuzz-build` | builds the Jazzer fuzz targets of `fuzz/` and runs them on their seeds; ClusterFuzzLite fuzzes them in CI |
-| `make format` | formats the code with google-java-format |
+| `make format` | formats the code with google-java-format, and the Kotlin code with ktfmt |
 | `make lint` | fails on unformatted code |
 | `make docs` | builds the Javadoc; any warning fails |
 | `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, compiles the README examples and uses the jars as a consumer |

@@ -4,6 +4,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+### Added
+
+- `result-webflux`: controllers of Spring WebFlux return a `Result` or a `Mono` of one, with the same answers as `result-spring`.
+- `result-spring-boot`: Spring Boot 4 configures `result-spring` or `result-webflux` by itself, and springdoc describes the value of a success instead of the `Result`.
+- `result-jaxrs`: resource methods of Jakarta REST 4 return a `Result`; an error answers the `Response` of an `ErrorMapper`, by default an RFC 9457 `Problem`.
+- `result-kotlin`: `getOrNull`, `errorOrNull`, `toResult`, `toKotlinResult`, `combine` and the `binding` block for Kotlin 2.3 and newer.
+- `ProblemMapper.responseStatuses()` in `result-spring`, which reads `@ResponseStatus` on the class of an error.
+- `Result.zip` for three to eight results, stopping at the first error.
+- `ResultStages`, which chains `CompletionStage`s of results: `map`, `mapError`, `flatMap`, `compose`, `recover` and `orElseCompose`.
+- `NonEmptyList.sorted`, `distinct`, `zip` and `groupBy`.
+- `make compat` and a CI job run the tests against the oldest supported version of each library; the README lists them.
+
+### Changed
+
+- Dependabot groups its updates into one pull request per ecosystem and directory.
+
 ## [5] - 2026-12-08
 
 ### Added

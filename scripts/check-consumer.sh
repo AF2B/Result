@@ -11,6 +11,7 @@ readonly java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
 readonly expected_json='{"ok":1} {"err":"x"}'
 readonly expected_extras="Right(1) 204 NO_CONTENT 2"
+readonly expected_web="204 NO_CONTENT 404 1 2"
 
 # The jar of a module, without its sources and Javadoc.
 module_jar() {
@@ -49,7 +50,8 @@ jackson3=$(module_jar result-jackson3)
 readonly core jackson jackson3
 
 mkdir -p "$work/core/src/demo" "$work/core/module" "$work/core/plain" \
-  "$work/json/src/demo" "$work/json/module" "$work/extras/src/demo" "$work/extras/module"
+  "$work/json/src/demo" "$work/json/module" "$work/extras/src/demo" "$work/extras/module" \
+  "$work/web/src/demo" "$work/web/module"
 
 cat > "$work/core/src/module-info.java" <<'JAVA'
 module demo {
@@ -163,5 +165,62 @@ readonly extras_path
   -d "$work/extras/module" "$work/extras/src/module-info.java" "$work/extras/src/demo/Main.java"
 check_output "the other modules on the module path" "$expected_extras" \
   "$("$java" --module-path "$extras_path:$work/extras/module" -m demo/demo.Main)"
+
+# The web and Kotlin modules too; Kotlin names its module in the manifest of its jar.
+cat > "$work/web/src/module-info.java" <<'JAVA'
+module demo {
+  requires io.github.af2b.result.jaxrs;
+  requires io.github.af2b.result.kotlin;
+  requires io.github.af2b.result.spring.boot;
+  // result-kotlin names its module in its manifest, and an automatic module cannot require the
+  // Kotlin standard library: Kotlin projects require it themselves.
+  requires kotlin.stdlib;
+  requires io.github.af2b.result.webflux;
+}
+JAVA
+
+cat > "$work/web/src/demo/Main.java" <<'JAVA'
+package demo;
+
+import io.github.af2b.result.Result;
+import io.github.af2b.result.jaxrs.Problem;
+import io.github.af2b.result.kotlin.ResultExtensions;
+import io.github.af2b.result.spring.boot.ResultAutoConfiguration;
+import io.github.af2b.result.webflux.ProblemMapper;
+import io.github.af2b.result.webflux.ResultResponseHandler;
+import io.github.af2b.result.webflux.ResultResponses;
+
+public final class Main {
+  private Main() {}
+
+  public static void main(String[] arguments) {
+    // Loaded, not run: the classes resolve against their libraries on the module path.
+    Class<?>[] loaded = {ResultResponseHandler.class, ResultAutoConfiguration.class};
+    var response = ResultResponses.toResponse(Result.ok(), ProblemMapper.errorResponses());
+    var problem = new Problem(Problem.BLANK, "Not Found", 404, null);
+    System.out.println(
+        response.getStatusCode()
+            + " "
+            + problem.status()
+            + " "
+            + ResultExtensions.getOrNull(Result.ok(1))
+            + " "
+            + loaded.length);
+  }
+}
+JAVA
+
+web_path="$core"
+for module in result-webflux result-spring-boot result-kotlin; do
+  web_path+=":$(module_jar "$module"):$(runtime_path "$module")"
+done
+# The server brings everything but the API, so only the API goes on the path.
+web_path+=":$(module_jar result-jaxrs):$(runtime_path result-jaxrs | tr ':' '\n' | grep jakarta.ws.rs-api)"
+readonly web_path
+
+"$javac" -Xlint:all,-requires-automatic -Werror --release 21 --module-path "$web_path" \
+  -d "$work/web/module" "$work/web/src/module-info.java" "$work/web/src/demo/Main.java"
+check_output "the web and Kotlin modules on the module path" "$expected_web" \
+  "$("$java" --module-path "$web_path:$work/web/module" -m demo/demo.Main)"
 
 echo "The jars work on the module path and on the class path."
