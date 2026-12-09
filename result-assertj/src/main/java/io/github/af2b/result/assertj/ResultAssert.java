@@ -119,19 +119,21 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
   // The value of a success; fails the assertion on anything else.
   private T value() {
     isNotNull();
-    return switch (actual) {
-      case Result.Ok<T, E>(var value) -> value;
-      case Result.Err<T, E> failure -> throw failure(EXPECTED_OK, shown(actual));
-    };
+    return actual.fold(
+        value -> value,
+        error -> {
+          throw failure(EXPECTED_OK, shown(actual));
+        });
   }
 
   // The error of a failure; fails the assertion on anything else.
   private E error() {
     isNotNull();
-    return switch (actual) {
-      case Result.Ok<T, E> success -> throw failure(EXPECTED_ERR, shown(actual));
-      case Result.Err<T, E>(var error) -> error;
-    };
+    return actual.fold(
+        value -> {
+          throw failure(EXPECTED_ERR, shown(actual));
+        },
+        error -> error);
   }
 
   // Writes an object as the other AssertJ messages do: strings quoted, for instance.
