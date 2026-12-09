@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [6] - 2026-12-09
+
 ### Added
 
 - `result-webflux`: controllers of Spring WebFlux return a `Result` or a `Mono` of one, with the same answers as `result-spring`.
