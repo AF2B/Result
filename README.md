@@ -455,7 +455,7 @@ Versions are whole numbers, as described in [Versions and compatibility](#versio
 Then, for each release:
 
 1. Set a version without `-SNAPSHOT` in every `pom.xml`, move the `[Unreleased]` notes of `CHANGELOG.md` under `## [N] - date`, and merge into `main`. The GitHub release takes its notes from that section.
-2. Push the tag `vN`. The `release` workflow uploads the artifact and publishes the GitHub release.
+2. Wait until CI passes on `main` for the merged commit, then push the tag `vN`. The `release` workflow checks that every CI job passed on that commit, waiting while it runs, and publishes nothing otherwise. It then uploads the artifact and publishes the GitHub release.
 3. Confirm the publication in the portal. A published version cannot be changed or removed.
 4. Merge the pull request the workflow opens to move to the next `-SNAPSHOT` version and compare the API with the release. Close and reopen it first, so CI runs.
 
