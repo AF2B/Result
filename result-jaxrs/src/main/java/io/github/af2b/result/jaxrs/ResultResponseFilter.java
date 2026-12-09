@@ -45,10 +45,7 @@ public class ResultResponseFilter implements ContainerResponseFilter {
 
   @Override
   public void filter(ContainerRequestContext request, ContainerResponseContext response) {
-    if (!(response.getEntity() instanceof Result<?, ?> result)) {
-      return;
-    }
-    switch (result) {
+    switch (response.getEntity()) {
       case Result.Ok<?, ?>(var value) when value == Unit.INSTANCE -> {
         response.setStatusInfo(Response.Status.NO_CONTENT);
         response.setEntity(null);
@@ -56,6 +53,8 @@ public class ResultResponseFilter implements ContainerResponseFilter {
       case Result.Ok<?, ?>(var value) ->
           response.setEntity(value, response.getEntityAnnotations(), response.getMediaType());
       case Result.Err<?, ?>(var error) -> answer(response, mapper.toResponse(error));
+      // Any other entity, or none, is not a result: it passes through unchanged.
+      case null, default -> {}
     }
   }
 
