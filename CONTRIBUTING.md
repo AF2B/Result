@@ -28,7 +28,9 @@ A change that claims to be faster or to allocate less comes with numbers from `m
 
 ## Modules
 
-The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/` or `result-spring/`, and the root `pom.xml` lists every module and holds every version. A new module is also added to `scripts/modules.sh`, which the release scripts read, and to `scripts/check-consumer.sh`.
+The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/` or `result-spring/`, and the root `pom.xml` lists every module and holds every version. A new module is also added to `scripts/modules.sh`, which the release scripts read, and to `scripts/check-consumer.sh`. When it needs a library the others do not, its oldest supported version goes into `OLDEST` in the `Makefile` and into the table of the README.
+
+`result-kotlin` is written in Kotlin and formatted with ktfmt. Its Javadoc jar comes from Dokka, in the `release` profile.
 
 ## Compatibility
 
