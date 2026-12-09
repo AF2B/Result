@@ -8,7 +8,7 @@
 
   <groupId>io.github.af2b</groupId>
   <artifactId>result-parent</artifactId>
-  <version>6</version>
+  <version>7-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>Result parent</name>
@@ -80,7 +80,7 @@
     <expressly.version>6.0.0</expressly.version>
     <vavr.version>1.1.0</vavr.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
-    <api.baseline>5</api.baseline>
+    <api.baseline>6</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
     <japicmp.version>0.28.0</japicmp.version>
     <cyclonedx.version>2.9.3</cyclonedx.version>
