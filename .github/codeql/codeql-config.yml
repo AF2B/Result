@@ -1,0 +1,7 @@
+# Queries of the security-and-quality suite that do not fit this library.
+query-filters:
+  # Result.attempt exists to catch the NumberFormatException of Integer.parseInt and turn it into
+  # an error. The query does not see the catch inside attempt, so it reports every such call,
+  # including the documented examples.
+  - exclude:
+      id: java/uncaught-number-format-exception
