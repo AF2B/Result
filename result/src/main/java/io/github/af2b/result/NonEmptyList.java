@@ -2,10 +2,16 @@ package io.github.af2b.result;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -160,6 +166,74 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   }
 
   /**
+   * Sorts the elements. The sort is stable: equal elements keep their order.
+   *
+   * @param comparator orders the elements
+   * @return the sorted elements
+   * @since 6
+   */
+  public NonEmptyList<T> sorted(Comparator<? super T> comparator) {
+    Objects.requireNonNull(comparator, "comparator");
+    return fromNonEmpty(stream().sorted(comparator).toList());
+  }
+
+  /**
+   * Removes the repeated elements, by {@code equals}, keeping the first of each.
+   *
+   * @return the distinct elements, in the order of their first occurrence
+   * @since 6
+   */
+  public NonEmptyList<T> distinct() {
+    return fromNonEmpty(List.copyOf(new LinkedHashSet<>(toList())));
+  }
+
+  /**
+   * Combines the elements of two lists pairwise, by position. Both lists have an element, so the
+   * combined list has one too; it is as long as the shorter list.
+   *
+   * @param other the other elements
+   * @param combiner combines the elements at one position
+   * @param <U> type of the other elements
+   * @param <R> type of the combined elements
+   * @return the combined elements, in order
+   * @throws NullPointerException if the combiner returns {@code null}
+   * @since 6
+   */
+  public <U, R> NonEmptyList<R> zip(
+      NonEmptyList<? extends U> other, BiFunction<? super T, ? super U, ? extends R> combiner) {
+    Objects.requireNonNull(other, "other");
+    Objects.requireNonNull(combiner, "combiner");
+    var length = Math.min(tail.size(), other.tail().size());
+    var rest = new ArrayList<R>(length);
+    for (var index = 0; index < length; index++) {
+      rest.add(combiner.apply(tail.get(index), other.tail().get(index)));
+    }
+    return new NonEmptyList<>(combiner.apply(head, other.head()), rest);
+  }
+
+  /**
+   * Groups the elements by a key. Every group has an element, so no group is empty.
+   *
+   * @param classifier gives the key of an element
+   * @param <K> type of the keys
+   * @return an unmodifiable map whose keys follow the order of their first element, and whose
+   *     groups keep the order of the list
+   * @throws NullPointerException if the classifier returns {@code null}
+   * @since 6
+   */
+  public <K> Map<K, NonEmptyList<T>> groupBy(Function<? super T, ? extends K> classifier) {
+    Objects.requireNonNull(classifier, "classifier");
+    var groups = new LinkedHashMap<K, List<T>>();
+    for (T element : this) {
+      K key = Objects.requireNonNull(classifier.apply(element), "key");
+      groups.computeIfAbsent(key, unused -> new ArrayList<>()).add(element);
+    }
+    var lists = new LinkedHashMap<K, NonEmptyList<T>>();
+    groups.forEach((key, elements) -> lists.put(key, fromNonEmpty(elements)));
+    return Collections.unmodifiableMap(lists);
+  }
+
+  /**
    * Appends another list.
    *
    * @param other the elements to append
@@ -214,6 +288,11 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   @Override
   public Iterator<T> iterator() {
     return toList().iterator();
+  }
+
+  // Builds a list from elements that are known to include at least one.
+  private static <T> NonEmptyList<T> fromNonEmpty(List<T> elements) {
+    return new NonEmptyList<>(elements.getFirst(), elements.subList(HEAD_SIZE, elements.size()));
   }
 
   // A list is immutable, so reading it at a wider type is safe.
