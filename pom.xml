@@ -70,6 +70,9 @@
     <jaxrs.version>4.0.0</jaxrs.version>
     <jersey.version>4.0.3</jersey.version>
     <kotlin.version>2.5.0</kotlin.version>
+    <!-- The oldest Kotlin that can use result-kotlin; the compiler above may be newer. -->
+    <kotlin.compatible.version>2.3</kotlin.compatible.version>
+    <kotlin-stdlib.version>${kotlin.version}</kotlin-stdlib.version>
     <ktfmt.version>0.64</ktfmt.version>
     <dokka.version>2.3.1</dokka.version>
     <validation.version>3.1.1</validation.version>
@@ -231,7 +234,7 @@
       <dependency>
         <groupId>org.jetbrains.kotlin</groupId>
         <artifactId>kotlin-stdlib</artifactId>
-        <version>${kotlin.version}</version>
+        <version>${kotlin-stdlib.version}</version>
       </dependency>
       <dependency>
         <groupId>io.vavr</groupId>
