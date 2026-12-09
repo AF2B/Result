@@ -36,6 +36,9 @@
         <version>${kotlin.version}</version>
         <configuration>
           <jvmTarget>${maven.compiler.release}</jvmTarget>
+          <!-- Compiled for an older Kotlin, so that projects on it can read the module. -->
+          <languageVersion>${kotlin.compatible.version}</languageVersion>
+          <apiVersion>${kotlin.compatible.version}</apiVersion>
           <!-- Public declarations need explicit visibility and types; any warning fails. -->
           <args>
             <arg>-Xexplicit-api=strict</arg>
