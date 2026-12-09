@@ -1,0 +1,122 @@
+/**
+ * Kotlin extensions for [Result]: nullable reads, conversions with [kotlin.Result] and the
+ * [binding] block.
+ *
+ * @since 6
+ */
+@file:JvmName("ResultExtensions")
+
+package io.github.af2b.result.kotlin
+
+import io.github.af2b.result.Result
+
+/**
+ * Reads the value, or `null` on an error.
+ *
+ * ```kotlin
+ * Result.ok<Int, String>(1).getOrNull() // 1
+ * Result.err<Int, String>("x").getOrNull() // null
+ * ```
+ *
+ * @return the value of a success, otherwise `null`
+ * @receiver the result
+ */
+public fun <T : Any, E : Any> Result<T, E>.getOrNull(): T? = fold({ value -> value }, { null })
+
+/**
+ * Reads the error, or `null` on a success.
+ *
+ * @return the error of a failure, otherwise `null`
+ * @receiver the result
+ */
+public fun <T : Any, E : Any> Result<T, E>.errorOrNull(): E? = fold({ null }, { error -> error })
+
+/**
+ * Turns a value that may be `null` into a result.
+ *
+ * ```kotlin
+ * user.email.toResult { MissingEmail(user.id) }
+ * ```
+ *
+ * @param onNull builds the error when the value is `null`; not called otherwise
+ * @return a success with the value, or the error of [onNull]
+ * @receiver the value, possibly `null`
+ */
+public fun <T : Any, E : Any> T?.toResult(onNull: () -> E): Result<T, E> =
+  if (this == null) Result.err(onNull()) else Result.ok(this)
+
+/**
+ * Turns a [kotlin.Result] into a result whose error is the exception.
+ *
+ * @return a success with its value, or an error with its exception
+ * @receiver the Kotlin result
+ */
+public fun <T : Any> kotlin.Result<T>.toResult(): Result<T, Throwable> =
+  fold({ value -> Result.ok(value) }, { thrown -> Result.err(thrown) })
+
+/**
+ * Turns a result whose error is an exception into a [kotlin.Result].
+ *
+ * @return a success with its value, or a failure with its exception
+ * @receiver the result
+ */
+public fun <T : Any, E : Throwable> Result<T, E>.toKotlinResult(): kotlin.Result<T> =
+  fold({ value -> kotlin.Result.success(value) }, { thrown -> kotlin.Result.failure(thrown) })
+
+/**
+ * Turns many results into one, stopping at the first error, as [Result.sequence] does.
+ *
+ * @return every value in order, or the first error
+ * @receiver the results
+ */
+public fun <T : Any, E : Any> Iterable<Result<T, E>>.combine(): Result<List<T>, E> =
+  Result.sequence(this)
+
+/**
+ * Runs code that reads results as plain values with [BindingScope.bind], and stops at the first
+ * error, as the `?` operator of Rust does:
+ * ```kotlin
+ * val order: Result<Order, OrderError> = binding {
+ *   val customer = findCustomer(id).bind()
+ *   val items = findItems(customer).bind()
+ *   Order(customer, items)
+ * }
+ * ```
+ *
+ * The block stops by throwing an exception that this function catches, so it must not catch every
+ * [Throwable] itself. It runs at once, in the calling thread.
+ *
+ * @param block the code; its value becomes the value of the success
+ * @return a success with the value of the block, or the first error read by [BindingScope.bind]
+ */
+public fun <T : Any, E : Any> binding(block: BindingScope<E>.() -> T): Result<T, E> {
+  val scope = BindingScope<E>()
+  return try {
+    Result.ok(scope.block())
+  } catch (stopped: BindingStop) {
+    if (stopped.scope !== scope) throw stopped
+    @Suppress("UNCHECKED_CAST") // Only the bind of this scope stops it, with an error of type E.
+    Result.err(stopped.error as E)
+  }
+}
+
+/**
+ * What [binding] gives its block: [bind] reads a result as its value.
+ *
+ * @param E type of the errors
+ */
+public class BindingScope<E : Any> internal constructor() {
+
+  /**
+   * Reads the value of a result, or stops the [binding] block with its error.
+   *
+   * @return the value of a success
+   * @receiver the result
+   */
+  public fun <T : Any> Result<T, E>.bind(): T =
+    fold({ value -> value }, { error -> throw BindingStop(this@BindingScope, error) })
+}
+
+// Carries the error out of the block. No stack trace: it is control flow, not a failure.
+private class BindingStop(val scope: BindingScope<*>, val error: Any) :
+  RuntimeException(null, null, false, false)
