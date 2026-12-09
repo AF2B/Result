@@ -1196,9 +1196,8 @@ public sealed interface Result<T, E> extends Serializable {
   @CanIgnoreReturnValue
   default Result<T, E> peek(Consumer<? super T> observer) {
     Objects.requireNonNull(observer, "observer");
-    switch (this) {
-      case Ok<T, E>(var value) -> observer.accept(value);
-      case Err<T, E> failure -> {}
+    if (this instanceof Ok<T, E>(var value)) {
+      observer.accept(value);
     }
     return this;
   }
@@ -1214,9 +1213,8 @@ public sealed interface Result<T, E> extends Serializable {
   @CanIgnoreReturnValue
   default Result<T, E> peekError(Consumer<? super E> observer) {
     Objects.requireNonNull(observer, "observer");
-    switch (this) {
-      case Ok<T, E> success -> {}
-      case Err<T, E>(var error) -> observer.accept(error);
+    if (this instanceof Err<T, E>(var error)) {
+      observer.accept(error);
     }
     return this;
   }
@@ -1311,10 +1309,7 @@ public sealed interface Result<T, E> extends Serializable {
    * @return the value, or an empty optional on a failure
    */
   default Optional<T> toOptional() {
-    return switch (this) {
-      case Ok<T, E>(var value) -> Optional.of(value);
-      case Err<T, E> failure -> Optional.empty();
-    };
+    return fold(Optional::of, error -> Optional.empty());
   }
 
   /**
@@ -1327,10 +1322,7 @@ public sealed interface Result<T, E> extends Serializable {
    * @since 3
    */
   default Stream<T> stream() {
-    return switch (this) {
-      case Ok<T, E>(var value) -> Stream.of(value);
-      case Err<T, E> failure -> Stream.empty();
-    };
+    return fold(value -> Stream.of(value), error -> Stream.empty());
   }
 
   /**
@@ -1519,11 +1511,9 @@ public sealed interface Result<T, E> extends Serializable {
     return switch (first) {
       case Ok<A, NonEmptyList<E>>(var left) -> second.map(right -> combiner.apply(left, right));
       case Err<A, NonEmptyList<E>>(var leftErrors) ->
-          switch (second) {
-            case Ok<B, NonEmptyList<E>> success -> new Err<>(leftErrors);
-            case Err<B, NonEmptyList<E>>(var rightErrors) ->
-                new Err<>(leftErrors.concat(rightErrors));
-          };
+          second.<Result<R, NonEmptyList<E>>>fold(
+              right -> new Err<>(leftErrors),
+              rightErrors -> new Err<>(leftErrors.concat(rightErrors)));
     };
   }
 
