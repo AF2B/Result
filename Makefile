@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test mutation bench-build bench fuzz-build format lint docs check reproducible native release github-release next-version clean
+.PHONY: help install build test compat mutation bench-build bench fuzz-build format lint docs check reproducible native release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -20,6 +20,16 @@ build: ## compile; any warning fails
 
 test: ## run the tests
 	$(MVN) test
+
+# The oldest version of each library that the modules support. Raising one is a break: see
+# "Versions and compatibility" in the README. Dependabot does not touch these.
+OLDEST := -Dspring.version=7.0.0 -Dspring-boot.version=4.0.0 -Dspringdoc.version=3.0.0 \
+  -Djackson.version=2.20.0 -Djackson3.version=3.0.0 -Dvavr.version=1.0.0 \
+  -Dvalidation.version=3.1.0 -Dhibernate-validator.version=9.0.0.Final \
+  -Djersey.version=4.0.0 -Dkotlin-stdlib.version=2.3.0 -Djqwik.version=1.9.0 -Dassertj.version=3.25.0
+
+compat: ## run the tests against the oldest supported version of each library
+	$(MVN) clean verify $(OLDEST) -Djapicmp.skip
 
 mutation: ## run mutation testing; a surviving mutant fails
 	$(MVN) test-compile org.pitest:pitest-maven:mutationCoverage
