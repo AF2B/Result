@@ -133,12 +133,32 @@
             <groupId>org.jetbrains.dokka</groupId>
             <artifactId>dokka-maven-plugin</artifactId>
             <version>${dokka.version}</version>
+            <configuration>
+              <!-- The Kotlin sources: the source directory of the module holds module-info.java. -->
+              <sourceDirectories>
+                <dir>${project.basedir}/src/main/kotlin</dir>
+              </sourceDirectories>
+            </configuration>
             <executions>
               <execution>
                 <phase>prepare-package</phase>
                 <goals>
                   <goal>javadoc</goal>
                 </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <!-- Its sources hold only module-info.java, which has nothing to document: Dokka writes
+                 the Javadoc jar instead. -->
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-javadoc</id>
+                <configuration>
+                  <skip>true</skip>
+                </configuration>
               </execution>
             </executions>
           </plugin>
