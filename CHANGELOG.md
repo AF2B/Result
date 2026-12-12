@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-spring`: a result returned inside a `ResponseEntity` is answered like a returned result, keeping the status and headers of the entity on a value, instead of failing with `500` or writing the result itself.
 - A `NonEmptySet` or `NonEmptyMap` read with Java serialization owns a copy of its elements: a forged stream could keep a reference to them and empty the collection afterwards.
 - `result-spring` and `result-webflux`: a success keeps the status of the `@ResponseStatus` of its method or controller, such as `201 Created`, instead of `200 OK`.
 

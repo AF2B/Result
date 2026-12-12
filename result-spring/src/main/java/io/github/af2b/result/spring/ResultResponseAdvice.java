@@ -5,6 +5,7 @@ import io.github.af2b.result.Unit;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -47,10 +48,12 @@ public class ResultResponseAdvice implements ResponseBodyAdvice<Object> {
     this.mapper = Objects.requireNonNull(mapper, "mapper");
   }
 
+  // A result may also come as the body of a ResponseEntity: the body itself is checked on write.
   @Override
   public boolean supports(
       MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
-    return Result.class.isAssignableFrom(returnType.getParameterType());
+    Class<?> type = returnType.getParameterType();
+    return Result.class.isAssignableFrom(type) || HttpEntity.class.isAssignableFrom(type);
   }
 
   // The annotation is optional at run time, so its module is not re-exported.
