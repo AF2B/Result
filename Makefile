@@ -7,10 +7,13 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build examples format lint docs check reproducible native release github-release next-version clean
+.PHONY: help fetch-maven install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build examples format lint docs check reproducible native release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
+
+fetch-maven: ## download the Maven of the wrapper, retrying a failed download
+	bash scripts/fetch-maven.sh
 
 install: ## install every module in the local Maven repository
 	$(MVN) clean install

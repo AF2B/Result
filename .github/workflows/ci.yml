@@ -42,6 +42,8 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-check-${{ matrix.java }}-
             maven-${{ runner.os }}-
+      - name: Download Maven, retrying a failed download
+        run: make fetch-maven
       - run: make check
       - name: Require the same jars from two builds
         run: make reproducible
@@ -77,6 +79,8 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-compat-21-
             maven-${{ runner.os }}-
+      - name: Download Maven, retrying a failed download
+        run: make fetch-maven
       - name: Run the tests against the oldest supported libraries
         run: make compat
 
@@ -101,6 +105,8 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-native-25-
             maven-${{ runner.os }}-
+      - name: Download Maven, retrying a failed download
+        run: make fetch-maven
       - run: make native
 
   mutation:
@@ -124,4 +130,6 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-mutation-21-
             maven-${{ runner.os }}-
+      - name: Download Maven, retrying a failed download
+        run: make fetch-maven
       - run: make mutation
