@@ -31,11 +31,14 @@ jobs:
           java-version: ${{ matrix.java }}
       # Unlike the cache of setup-java, which needs every pom.xml unchanged, this one
       # starts from the last repository when a pom.xml changes, so a build downloads only
-      # what changed and does not exhaust the rate limit of Maven Central.
+      # what changed and does not exhaust the rate limit of Maven Central. It keeps the
+      # Maven that the wrapper downloads as well, so a build needs no download to start.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: maven-${{ runner.os }}-check-${{ matrix.java }}-${{ hashFiles('**/pom.xml') }}
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-check-${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: |
             maven-${{ runner.os }}-check-${{ matrix.java }}-
             maven-${{ runner.os }}-
@@ -67,8 +70,10 @@ jobs:
       # The Maven cache of the check job.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: maven-${{ runner.os }}-compat-21-${{ hashFiles('**/pom.xml') }}
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-compat-21-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: |
             maven-${{ runner.os }}-compat-21-
             maven-${{ runner.os }}-
@@ -89,8 +94,10 @@ jobs:
       # The Maven cache of the check job.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: maven-${{ runner.os }}-native-25-${{ hashFiles('**/pom.xml') }}
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-native-25-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: |
             maven-${{ runner.os }}-native-25-
             maven-${{ runner.os }}-
@@ -110,8 +117,10 @@ jobs:
       # The Maven cache of the check job.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: maven-${{ runner.os }}-mutation-21-${{ hashFiles('**/pom.xml') }}
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-mutation-21-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: |
             maven-${{ runner.os }}-mutation-21-
             maven-${{ runner.os }}-
