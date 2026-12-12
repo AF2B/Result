@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test compat mutation bench-build bench fuzz-build format lint docs check reproducible native release github-release next-version clean
+.PHONY: help install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build format lint docs check reproducible native release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -41,6 +41,12 @@ bench-build: ## build the JMH benchmarks against the current code
 # Short runs: enough to compare, not to publish numbers. BENCH_ARGS adds JMH options.
 bench: bench-build ## run the JMH benchmarks with the allocation profiler (minutes)
 	java -jar benchmarks/target/benchmarks.jar -prof gc -wi 2 -i 3 -w 1s -r 1s $(BENCH_ARGS)
+
+bench-alloc: bench-build ## fail when an operation allocates more bytes than the baseline
+	bash scripts/check-allocation.sh
+
+bench-baseline: bench-build ## rewrite the allocation baseline from a run on this JDK
+	bash scripts/check-allocation.sh --update
 
 fuzz-build: ## build the fuzz targets against the current code and run them on their seeds
 	$(MVN) install -DskipTests

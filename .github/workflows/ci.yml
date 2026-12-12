@@ -35,6 +35,10 @@ jobs:
         run: make reproducible
       - name: Keep the benchmarks compiling
         run: make bench-build
+      # Bytes per operation depend on the JDK: the baseline is taken with the latest LTS.
+      - name: Fail when an operation allocates more than the baseline
+        if: matrix.java == '25'
+        run: bash scripts/check-allocation.sh
       - name: Keep the fuzz targets compiling and passing on their seeds
         run: make fuzz-build
 
