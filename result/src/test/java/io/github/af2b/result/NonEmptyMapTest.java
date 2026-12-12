@@ -80,6 +80,20 @@ class NonEmptyMapTest {
   }
 
   @Test
+  void keepsTheEntriesThatMatch() {
+    var prices = prices().put("gold", 1500);
+    var expensive = prices.filter((plan, price) -> price > 500).orElseThrow();
+    assertEquals(List.of("premium", "gold"), List.copyOf(expensive.keys().toSet()));
+    assertEquals(Optional.of(900), expensive.get("premium"));
+    assertEquals(
+        NonEmptyMap.of("basic", 300),
+        prices.filter((plan, price) -> plan.equals("basic")).orElseThrow());
+    assertEquals(prices, prices.filter((plan, price) -> true).orElseThrow());
+    assertEquals(Optional.empty(), prices.filter((plan, price) -> false));
+    assertThrows(NullPointerException.class, () -> prices.filter(null));
+  }
+
+  @Test
   void comparesAsAMap() {
     assertEquals(prices(), prices());
     assertEquals(prices().hashCode(), Map.of("basic", 300, "premium", 900).hashCode());

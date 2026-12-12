@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -148,6 +149,24 @@ public final class NonEmptyMap<K, V> implements Serializable {
     entries.forEach(
         (key, value) -> mapped.put(key, Objects.requireNonNull(mapper.apply(value), "mapped")));
     return new NonEmptyMap<>(mapped);
+  }
+
+  /**
+   * Keeps the entries that match a predicate, in order.
+   *
+   * @param predicate tells which entries to keep, from the key and the value
+   * @return the entries kept, or an empty optional when none matches
+   * @since 8
+   */
+  public Optional<NonEmptyMap<K, V>> filter(BiPredicate<? super K, ? super V> predicate) {
+    Objects.requireNonNull(predicate, "predicate");
+    var kept = new LinkedHashMap<K, V>();
+    entries.forEach((key, value) -> {
+      if (predicate.test(key, value)) {
+        kept.put(key, value);
+      }
+    });
+    return kept.isEmpty() ? Optional.empty() : Optional.of(new NonEmptyMap<>(kept));
   }
 
   /**
