@@ -14,14 +14,14 @@ Maven:
 <dependency>
   <groupId>io.github.af2b</groupId>
   <artifactId>result</artifactId>
-  <version>5</version>
+  <version>6</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("io.github.af2b:result:5")
+implementation("io.github.af2b:result:6")
 ```
 
 Every artifact has the same version and the group `io.github.af2b`:
@@ -37,7 +37,13 @@ Every artifact has the same version and the group `io.github.af2b`:
 | `result-webflux` | Spring WebFlux responses, the same as Spring MVC | `io.github.af2b.result.webflux` | 6 |
 | `result-spring-boot` | Spring Boot auto-configuration of the Spring MVC or WebFlux module, and springdoc schemas | `io.github.af2b.result.spring.boot` | 6 |
 | `result-jaxrs` | Jakarta REST responses, for Jersey, RESTEasy or Quarkus | `io.github.af2b.result.jaxrs` | 6 |
-| `result-kotlin` | Kotlin extensions: nullable reads, `kotlin.Result` and a `binding` block | `io.github.af2b.result.kotlin` | 6 |
+| `result-kotlin` | Kotlin extensions: nullable reads, `kotlin.Result`, a `binding` block and coroutines | `io.github.af2b.result.kotlin` | 6 |
+| `result-spring-tx` | Spring transactions rolled back when a method returns an error | `io.github.af2b.result.spring.tx` | 7 |
+| `result-resilience4j` | Resilience4j retries and circuit breakers driven by errors | `io.github.af2b.result.resilience4j` | 7 |
+| `result-grpc` | gRPC calls answered from a result, failed calls read as one | `io.github.af2b.result.grpc` | 7 |
+| `result-graphql` | GraphQL Java fields answered from a result, for Spring for GraphQL too | `io.github.af2b.result.graphql` | 7 |
+| `result-micrometer` | Micrometer counters of successes and errors by error type | `io.github.af2b.result.micrometer` | 7 |
+| `result-errorprone` | Error Prone checks that catch misuses at compile time | `io.github.af2b.result.errorprone` (automatic) | 7 |
 | `result-validation` | Jakarta Validation violations as a result | `io.github.af2b.result.validation` | 4 |
 | `result-vavr` | conversions to and from the `Either`, `Try` and `Validation` of Vavr | `io.github.af2b.result.vavr` | 4 |
 
@@ -89,6 +95,9 @@ static Result<Ages, NonEmptyList<AgeError>> parseThree(String a, String b, Strin
 ```
 
 ## Recipes
+
+The guides in [`docs/`](docs/README.md) show how the parts work together: designing errors, asynchronous steps and moving from exceptions.
+
 
 Keep the valid lines and drop the others:
 
@@ -166,6 +175,38 @@ static void printAge(Map<String, String> settings) {
   Result.ofNullable(settings.get("age"), () -> "no age")
       .flatMap(text -> parseAge(text).mapError(Object::toString))
       .ifOkOrElse(age -> System.out.println("age " + age), System.err::println);
+}
+```
+
+Say where an error happened, without an exception and its stack trace:
+
+```java
+static Result<Integer, ErrorContext<AgeError>> readAge(Map<String, String> form) {
+  return parseAge(form.getOrDefault("age", ""))
+      .context("reading the age")
+      .mapError(error -> error.within("signing up"));
+}
+```
+
+`describe()` gives `signing up: reading the age: NotANumber[text=]`, and `error()` keeps the error to match on.
+
+Stop at the first error of steps that run concurrently, and cancel the others:
+
+```java
+static CompletionStage<Result<List<Integer>, AgeError>> parseAllOrFirstError(
+    List<String> lines, Executor executor) {
+  return ResultStages.traverseFailFast(
+      lines, line -> CompletableFuture.supplyAsync(() -> parseAge(line), executor));
+}
+```
+
+Cancelling a stage frees what waits on it; it does not interrupt the code that computes it.
+
+Hold at least one element, with `NonEmptySet` and `NonEmptyMap` next to `NonEmptyList`:
+
+```java
+static Optional<NonEmptySet<String>> plans(List<String> lines) {
+  return NonEmptySet.from(lines);
 }
 ```
 
@@ -287,6 +328,15 @@ val parsed: Result<Int, String> = text.toIntOrNull().toResult { "not a number: $
 
 `bind` reads the value of a result or leaves the `binding` block with its error. `toKotlinResult` and `toResult` convert to and from `kotlin.Result`, and `combine` turns a list of results into one.
 
+With coroutines, `suspendBinding` lets the block call suspending functions, and `combine` on a `Flow` of results collects the values and stops the flow at the first error. The `Flow` extension needs `kotlinx-coroutines-core`, which the module does not bring.
+
+```kotlin
+suspend fun order(id: OrderId): Result<Order, OrderError> = suspendBinding {
+  val customer = fetchCustomer(id).bind()
+  Order(customer, fetchItems(customer).bind())
+}
+```
+
 ## Jakarta Validation
 
 Add `result-validation` to get the violations of a bean as a result, sorted by property path so the same bean always gives the same list:
@@ -314,6 +364,89 @@ static Either<AgeError, Integer> parseAgeForVavr(String text) {
 static Result<Integer, Throwable> fromVavr(Try<Integer> attempt) {
   return VavrResults.fromTry(attempt);
 }
+```
+
+## Transactions
+
+Spring rolls a transaction back when a method throws, not when it returns an error. Add `result-spring-tx`, and a `@Transactional` method that returns an error rolls back too:
+
+```java
+@Bean
+static ResultRollbackAdvisor resultRollbackAdvisor(TransactionAttributeSource attributes) {
+  return new ResultRollbackAdvisor(attributes);
+}
+```
+
+With `result-spring-boot`, the advisor is configured by itself. Without annotations, `ResultTransactions.execute(transactions, () -> step())` runs a step in a transaction that an error rolls back.
+
+## Resilience4j
+
+`result-resilience4j` retries a step and opens a circuit breaker on the errors it returns, as on the exceptions it throws:
+
+```java
+static RetryConfig retryNotANumber() {
+  return ResultRetries.<Integer, AgeError>retryingErrors(
+      RetryConfig.custom().maxAttempts(3).build(), error -> error instanceof NotANumber);
+}
+```
+
+`ResultCircuitBreakers.recordingErrors` does the same for a `CircuitBreakerConfig`. Each needs its own Resilience4j artifact, which the module does not bring.
+
+## gRPC
+
+`result-grpc` answers a unary call from a result, and reads a failed call as a `Status`:
+
+```java
+static void answerAge(String text, StreamObserver<Integer> answer) {
+  GrpcResults.complete(answer, parseAge(text), error -> Status.INVALID_ARGUMENT);
+}
+```
+
+An error never maps to `OK`: the call would succeed without a value.
+
+## GraphQL
+
+`result-graphql` answers a field of GraphQL Java from a result. An error leaves the field `null` and adds an entry to the `errors` of the response, at the path of the field. Spring for GraphQL accepts the same return value from a controller:
+
+```java
+static DataFetcherResult<Integer> ageField(DataFetchingEnvironment environment) {
+  return GraphQLResults.toFetcherResult(
+      environment, parseAge(environment.getArgument("age")), error -> "invalid age");
+}
+```
+
+The message reaches the client: keep internal and personal details out of it.
+
+## Micrometer
+
+`result-micrometer` counts the outcomes of a step, tagged `outcome` and `error`:
+
+```java
+static Result<Integer, AgeError> countedAge(MeterRegistry registry, String text) {
+  return ResultMeter.<AgeError>of(registry, "age.parse").record(parseAge(text));
+}
+```
+
+The error tag is the name of an enum constant or the simple name of the error class, such as `NotANumber`. Every value becomes a time series: name errors from a small, fixed set.
+
+## Error Prone
+
+`result-errorprone` adds checks to the compiler with [Error Prone](https://errorprone.info):
+
+| Check | Severity | Finds |
+|---|---|---|
+| `ResultOfVoid` | error | `Result<Void, E>`, which can never succeed; use `Unit` |
+| `NestedResult` | warning | `map` with a function that returns a result; use `flatMap` |
+| `ResultSwitchDefault` | warning | a `default` branch in a `switch` over a result, which hides a missing case |
+
+Add it to the annotation processor path, next to Error Prone:
+
+```xml
+<path>
+  <groupId>io.github.af2b</groupId>
+  <artifactId>result-errorprone</artifactId>
+  <version>7</version>
+</path>
 ```
 
 ## Tests
@@ -382,6 +515,8 @@ Every Java example of this file is compiled by `make check`.
 
 A result costs what an `Either` costs. Rejecting with an exception costs about 130 times more, most of it to fill the stack trace. The numbers vary with the machine; run the benchmark on yours before relying on them.
 
+Time varies with the machine; the bytes an operation allocates do not. CI runs `make bench-alloc` on JDK 25 and fails when an operation of `ResultBenchmark` allocates more than its baseline.
+
 ## Versions and compatibility
 
 Versions are whole numbers: v1, v2, v3. Every artifact of a release has the same number, and the Maven version is that number without the `v`, such as `4`.
@@ -410,6 +545,11 @@ Each module supports these versions of its libraries and newer ones in the same 
 | Kotlin | 2.3 |
 | jqwik | 1.9.0 |
 | AssertJ | 3.25.0 |
+| kotlinx-coroutines | 1.8.0 |
+| Resilience4j | 2.0.0 |
+| gRPC | 1.60.0 |
+| GraphQL Java | 22.0 |
+| Micrometer | 1.13.0 |
 
 The policy does not cover packages that a module does not export, the text of `toString` and of exception messages, or the tests and benchmarks.
 
@@ -432,13 +572,16 @@ Requirements: JDK 21 or newer and `make`. The Maven Wrapper downloads the pinned
 | `make mutation` | runs mutation testing; a surviving mutant fails |
 | `make compat` | runs the tests against the oldest supported version of each library |
 | `make bench` | runs the JMH benchmarks with the allocation profiler; `BENCH_ARGS=ComparisonBenchmark` runs only the comparison below |
+| `make bench-alloc` | fails when an operation allocates more bytes than `benchmarks/allocation-baseline.json`, taken with JDK 25 |
+| `make bench-baseline` | rewrites the allocation baseline from a run on this JDK, when a rise is meant |
 | `make fuzz-build` | builds the Jazzer fuzz targets of `fuzz/` and runs them on their seeds; ClusterFuzzLite fuzzes them in CI |
+| `make examples` | builds the example application of `examples/` and runs its tests |
 | `make format` | formats the code with google-java-format, and the Kotlin code with ktfmt |
 | `make lint` | fails on unformatted code |
 | `make docs` | builds the Javadoc; any warning fails |
 | `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, compiles the README examples and uses the jars as a consumer |
 | `make reproducible` | builds every jar twice and fails unless both builds are identical |
-| `make native` | runs both JSON modules in a GraalVM native image; needs `native-image` |
+| `make native` | runs the JSON, Resilience4j, gRPC and Micrometer modules in a GraalVM native image; needs `native-image` |
 | `make install` | installs every module in the local Maven repository |
 | `make release TAG=v1` | uploads to Maven Central |
 | `make github-release TAG=v1` | publishes the GitHub release with the notes of `CHANGELOG.md` |
