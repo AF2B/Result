@@ -95,6 +95,6 @@ class WebFluxSnippetsTest {
             ServerCodecConfigurer.create(),
             new RequestedContentTypeResolverBuilder().build(),
             ReactiveAdapterRegistry.getSharedInstance());
-    assertEquals(0, handler.getOrder());
+    assertEquals(-1, handler.getOrder());
   }
 }
