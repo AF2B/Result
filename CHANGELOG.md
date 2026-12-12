@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 - `ResultStages.sequenceFailFast` and `traverseFailFast` cancel the stages left when the stage they give is cancelled or completed early, as by `orTimeout`, instead of letting them run on unobserved.
 - `result-jackson3`: a `Result` or a `NonEmptyMap` written with a type id, by `@JsonTypeInfo` or by default typing, is written and read back instead of failing with "Type id handling not implemented"; a type id naming `Ok` or `Err` admits only the field of that case.
+- `Result.traverseAsync` cancels the stages it already started when the function throws or gives `null` for a later item, as `ResultStages.traverseFailFast` does, instead of leaving them to run on unobserved.
 - `result-spring`: a result returned inside a `ResponseEntity` is answered like a returned result, keeping the status and headers of the entity on a value, instead of failing with `500` or writing the result itself.
 - `result-webflux`: a result returned inside a `ResponseEntity`, or a `Mono` of one, is answered like a returned result, keeping the status and headers of the entity on a value, instead of writing the result itself.
 - A `NonEmptySet` or `NonEmptyMap` read with Java serialization owns a copy of its elements: a forged stream could keep a reference to them and empty the collection afterwards.

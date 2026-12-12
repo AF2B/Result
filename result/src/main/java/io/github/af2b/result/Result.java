@@ -984,7 +984,8 @@ public sealed interface Result<T, E> extends Serializable {
    * @param <E> type of the error
    * @return a stage that completes with every value in an unmodifiable list, or the first error in
    *     the order of the items
-   * @throws NullPointerException if the function returns {@code null} instead of a stage
+   * @throws NullPointerException if the function returns {@code null} instead of a stage; the
+   *     stages started before are cancelled, as they are when the function throws
    * @since 4
    */
   static <A, B, E> CompletionStage<Result<List<B>, E>> traverseAsync(
@@ -994,8 +995,14 @@ public sealed interface Result<T, E> extends Serializable {
     Objects.requireNonNull(items, "items");
     Objects.requireNonNull(transform, "transform");
     var stages = new ArrayList<CompletionStage<? extends Result<? extends B, ? extends E>>>();
-    for (A item : items) {
-      stages.add(Objects.requireNonNull(transform.apply(item), "stage"));
+    try {
+      for (A item : items) {
+        stages.add(Objects.requireNonNull(transform.apply(item), "stage"));
+      }
+    } catch (RuntimeException failed) {
+      // The steps already started would run on unobserved: stop them before giving up.
+      stages.forEach(stage -> stage.toCompletableFuture().cancel(true));
+      throw failed;
     }
     return sequenceAsync(stages);
   }
