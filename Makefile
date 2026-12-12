@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build format lint docs check reproducible native release github-release next-version clean
+.PHONY: help install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build examples format lint docs check reproducible native release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -51,6 +51,10 @@ bench-baseline: bench-build ## rewrite the allocation baseline from a run on thi
 fuzz-build: ## build the fuzz targets against the current code and run them on their seeds
 	$(MVN) install -DskipTests
 	$(MVN) -f fuzz/pom.xml clean verify
+
+examples: ## build the example application against the current code and run its tests
+	$(MVN) install -DskipTests
+	$(MVN) -f examples/pom.xml clean verify
 
 format: ## format the code
 	$(MVN) spotless:apply
@@ -96,4 +100,5 @@ next-version: ## move to the version after a released tag (TAG=v1)
 clean: ## remove build output
 	$(MVN) clean
 	$(MVN) -f benchmarks/pom.xml clean
+	$(MVN) -f examples/pom.xml clean
 	$(MVN) -f fuzz/pom.xml clean

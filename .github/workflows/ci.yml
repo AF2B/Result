@@ -41,6 +41,8 @@ jobs:
         run: bash scripts/check-allocation.sh
       - name: Keep the fuzz targets compiling and passing on their seeds
         run: make fuzz-build
+      - name: Keep the example application compiling and passing
+        run: make examples
 
   compat:
     runs-on: ubuntu-latest
