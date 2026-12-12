@@ -299,13 +299,31 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   }
 
   /**
-   * Iterates over the elements, head first. The iterator does not support removal.
+   * Iterates over the elements, head first, without copying them. The iterator does not support
+   * removal.
    *
    * @return the iterator
    */
   @Override
   public Iterator<T> iterator() {
-    return toList().iterator();
+    return new Iterator<>() {
+      private boolean headRead;
+      private final Iterator<T> rest = tail.iterator();
+
+      @Override
+      public boolean hasNext() {
+        return !headRead || rest.hasNext();
+      }
+
+      @Override
+      public T next() {
+        if (headRead) {
+          return rest.next();
+        }
+        headRead = true;
+        return head;
+      }
+    };
   }
 
   // Builds a list from elements that are known to include at least one.
