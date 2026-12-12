@@ -16,7 +16,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       matrix:
         # The oldest release supported and the latest LTS.
@@ -29,7 +29,16 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
-          cache: maven
+      # Unlike the cache of setup-java, which needs every pom.xml unchanged, this one
+      # starts from the last repository when a pom.xml changes, so a build downloads only
+      # what changed and does not exhaust the rate limit of Maven Central.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-check-${{ matrix.java }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-check-${{ matrix.java }}-
+            maven-${{ runner.os }}-
       - run: make check
       - name: Require the same jars from two builds
         run: make reproducible
@@ -55,7 +64,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+      # The Maven cache of the check job.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-compat-21-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-compat-21-
+            maven-${{ runner.os }}-
       - name: Run the tests against the oldest supported libraries
         run: make compat
 
@@ -70,7 +86,14 @@ jobs:
         with:
           distribution: graalvm
           java-version: "25"
-          cache: maven
+      # The Maven cache of the check job.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-native-25-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-native-25-
+            maven-${{ runner.os }}-
       - run: make native
 
   mutation:
@@ -84,5 +107,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+      # The Maven cache of the check job.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-mutation-21-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-mutation-21-
+            maven-${{ runner.os }}-
       - run: make mutation
