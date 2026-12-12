@@ -31,7 +31,12 @@ public final class NonEmptySet<T> implements Iterable<T>, Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  // Never empty, never modified after construction; a LinkedHashSet keeps the order of addition.
+  /**
+   * The elements, never empty and none {@code null}, in order of addition. Never modified after
+   * construction.
+   *
+   * @serial
+   */
   private final LinkedHashSet<T> elements;
 
   // Only a LinkedHashSet keeps the order, which callers build on purpose.
@@ -199,7 +204,14 @@ public final class NonEmptySet<T> implements Iterable<T>, Serializable {
     return toSet().iterator();
   }
 
-  // A stream could carry an empty set or a null element: reject it as the constructors do.
+  /**
+   * Reads the set and rejects a stream that breaks its rules, as the factories do.
+   *
+   * @param input the stream
+   * @throws IOException if the stream cannot be read
+   * @throws ClassNotFoundException if a class of the stream is missing
+   * @throws InvalidObjectException if the set is empty or holds {@code null}
+   */
   private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
     input.defaultReadObject();
     if (elements == null || elements.isEmpty() || elements.contains(null)) {

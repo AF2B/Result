@@ -26,7 +26,12 @@ public final class NonEmptyMap<K, V> implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  // Never empty, never modified after construction; a LinkedHashMap keeps the order of addition.
+  /**
+   * The entries, never empty, with no {@code null} key or value, in order of addition. Never
+   * modified after construction.
+   *
+   * @serial
+   */
   private final LinkedHashMap<K, V> entries;
 
   // Only a LinkedHashMap keeps the order, which callers build on purpose.
@@ -162,7 +167,14 @@ public final class NonEmptyMap<K, V> implements Serializable {
     return toMap().entrySet().stream();
   }
 
-  // A stream could carry an empty map or a null key or value: reject it as the constructors do.
+  /**
+   * Reads the map and rejects a stream that breaks its rules, as the factories do.
+   *
+   * @param input the stream
+   * @throws IOException if the stream cannot be read
+   * @throws ClassNotFoundException if a class of the stream is missing
+   * @throws InvalidObjectException if the map is empty or holds {@code null}
+   */
   private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
     input.defaultReadObject();
     if (entries == null
