@@ -18,13 +18,14 @@ java_major=$(java -XshowSettings:properties -version 2>&1 \
 readonly java_major
 
 # Five warmup iterations give the JIT time to remove the objects it can on a slow
-# runner as well.
-java -jar benchmarks/target/benchmarks.jar ResultBenchmark -prof gc -f 1 -wi 5 -i 3 -w 1s -r 1s \
+# runner as well. Each fork is a JVM of its own, whose compiler may decide against
+# removing an object: two forks let the least of them stand for the code.
+java -jar benchmarks/target/benchmarks.jar ResultBenchmark -prof gc -f 2 -wi 5 -i 3 -w 1s -r 1s \
   -rf json -rff "$results" > /dev/null
 
 # Bytes per operation of each benchmark, by method name: the least of its
-# iterations, as an iteration that still runs code the JIT has not optimized can
-# only allocate more, never less.
+# iterations in every fork, as an iteration that still runs code the JIT has not
+# optimized can only allocate more, never less.
 measured=$(jq --arg jdk "$java_major" '{jdk: $jdk, bytesPerOperation: (map({
     key: (.benchmark | split(".") | last),
     value: (.secondaryMetrics["gc.alloc.rate.norm"].rawData | flatten | min | . * 10 | round / 10)
