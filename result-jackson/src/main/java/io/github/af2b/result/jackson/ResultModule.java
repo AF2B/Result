@@ -73,7 +73,8 @@ public final class ResultModule extends Module {
     @Override
     public @Nullable JsonDeserializer<?> findBeanDeserializer(
         JavaType type, DeserializationConfig config, BeanDescription description) {
-      if (type.hasRawClass(Result.class)) {
+      // Ok and Err are named by the type ids of @JsonTypeInfo and default typing.
+      if (Result.class.isAssignableFrom(type.getRawClass())) {
         return new ResultDeserializer(type);
       }
       if (type.hasRawClass(NonEmptySet.class)) {
