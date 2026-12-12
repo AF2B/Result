@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -108,6 +109,33 @@ class ResultAsyncTest {
     pending.get(0).complete(Result.ok(1));
 
     assertEquals(Result.ok(List.of(1, 2)), settled(combined));
+  }
+
+  @Test
+  void traverseAsyncCancelsTheStartedStepsWhenAStepFails() {
+    var started = new CompletableFuture<Result<Integer, String>>();
+    var refused =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                Result.traverseAsync(
+                    List.of("1", "2"),
+                    text -> {
+                      if (text.equals("2")) {
+                        throw new IllegalStateException("refused");
+                      }
+                      return started;
+                    }));
+    assertEquals("refused", refused.getMessage());
+    assertTrue(started.isCancelled());
+
+    var startedBeforeNull = new CompletableFuture<Result<Integer, String>>();
+    assertThrows(
+        NullPointerException.class,
+        () ->
+            Result.traverseAsync(
+                List.of("1", "2"), text -> text.equals("1") ? startedBeforeNull : null));
+    assertTrue(startedBeforeNull.isCancelled());
   }
 
   @Test
