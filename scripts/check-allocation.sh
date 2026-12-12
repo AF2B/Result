@@ -17,15 +17,16 @@ java_major=$(java -XshowSettings:properties -version 2>&1 \
   | awk -F' = ' '/java.specification.version/ {print $2}')
 readonly java_major
 
-# Five warmup iterations give the JIT time to remove the objects it can on a slow
-# runner as well. Each fork is a JVM of its own, whose compiler may decide against
-# removing an object: two forks let the least of them stand for the code.
-java -jar benchmarks/target/benchmarks.jar ResultBenchmark -prof gc -f 2 -wi 5 -i 3 -w 1s -r 1s \
-  -rf json -rff "$results" > /dev/null
+# Without escape analysis every object the code creates is allocated: whether the
+# JIT of a machine removes an object depends on its processor and on the timing of
+# its compilations, which made the same code measure differently on two runners.
+readonly jvm_args="-XX:-DoEscapeAnalysis"
+
+java -jar benchmarks/target/benchmarks.jar ResultBenchmark -prof gc -f 1 -wi 3 -i 3 -w 1s -r 1s \
+  -jvmArgsAppend "$jvm_args" -rf json -rff "$results" > /dev/null
 
 # Bytes per operation of each benchmark, by method name: the least of its
-# iterations in every fork, as an iteration that still runs code the JIT has not
-# optimized can only allocate more, never less.
+# iterations, as the interpreter can allocate objects that compiled code does not.
 measured=$(jq --arg jdk "$java_major" '{jdk: $jdk, bytesPerOperation: (map({
     key: (.benchmark | split(".") | last),
     value: (.secondaryMetrics["gc.alloc.rate.norm"].rawData | flatten | min | . * 10 | round / 10)

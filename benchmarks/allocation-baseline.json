@@ -1,12 +1,12 @@
 {
   "jdk": "25",
   "bytesPerOperation": {
-    "collectStreamFailingEarly": 1776,
+    "collectStreamFailingEarly": 1896,
     "flatMapFailure": 0,
     "mapFailure": 0,
     "mapSuccess": 16,
-    "sequenceAllMixed": 1608,
-    "sequenceStreamFailingEarly": 288,
-    "sequenceSuccesses": 2280
+    "sequenceAllMixed": 1720,
+    "sequenceStreamFailingEarly": 336,
+    "sequenceSuccesses": 2304
   }
 }
