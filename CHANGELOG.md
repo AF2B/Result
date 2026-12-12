@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `ResultStages.sequenceFailFast` and `traverseFailFast` cancel the stages left when the stage they give is cancelled or completed early, as by `orTimeout`, instead of letting them run on unobserved.
 - `result-jackson3`: a `Result` or a `NonEmptyMap` written with a type id, by `@JsonTypeInfo` or by default typing, is written and read back instead of failing with "Type id handling not implemented"; a type id naming `Ok` or `Err` admits only the field of that case.
 - `result-errorprone`: `ResultSwitchDefault` reports a branch whose pattern matches every result without a guard, such as `case Result<?, ?> any` or `case Object any`, which hides a missing case as a `default` does.
+- `result-assertj`: `hasValue` and `hasError` compare arrays element by element, as AssertJ does, so a `Result<byte[], E>` passes against an equal array instead of failing on identity.
 - `result-spring`: a result returned inside a `ResponseEntity` is answered like a returned result, keeping the status and headers of the entity on a value, instead of failing with `500` or writing the result itself.
 - `result-webflux`: a result returned inside a `ResponseEntity`, or a `Mono` of one, is answered like a returned result, keeping the status and headers of the entity on a value, instead of writing the result itself.
 - A `NonEmptySet` or `NonEmptyMap` read with Java serialization owns a copy of its elements: a forged stream could keep a reference to them and empty the collection afterwards.
