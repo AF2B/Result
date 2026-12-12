@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+### Added
+
+- `NonEmptyList.of(head, tail...)` and `NonEmptySet.of(first, rest...)` build a collection of several elements in one call.
+
 ### Fixed
 
 - A `NonEmptySet` or `NonEmptyMap` read with Java serialization owns a copy of its elements: a forged stream could keep a reference to them and empty the collection afterwards.

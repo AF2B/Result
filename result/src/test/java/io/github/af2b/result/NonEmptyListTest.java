@@ -17,6 +17,15 @@ class NonEmptyListTest {
   private static final NonEmptyList<Integer> THREE = new NonEmptyList<>(1, List.of(2, 3));
 
   @Test
+  void ofTakesTheElementsInOrder() {
+    assertEquals(THREE, NonEmptyList.of(1, 2, 3));
+    assertEquals(SINGLE, NonEmptyList.of(1, new Integer[0]));
+    assertThrows(NullPointerException.class, () -> NonEmptyList.of(1, 2, null));
+    assertThrows(NullPointerException.class, () -> NonEmptyList.of(null, 2));
+    assertThrows(NullPointerException.class, () -> NonEmptyList.of(1, (Integer[]) null));
+  }
+
+  @Test
   void flatMapJoinsTheListsInOrder() {
     assertEquals(
         new NonEmptyList<>(1, List.of(10, 2, 20, 3, 30)),

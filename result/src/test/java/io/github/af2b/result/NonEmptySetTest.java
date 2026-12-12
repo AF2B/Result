@@ -22,6 +22,17 @@ class NonEmptySetTest {
   }
 
   @Test
+  void ofTakesTheElementsInOrderOnce() {
+    var words = NonEmptySet.of("b", "a", "b");
+    assertEquals(set("b", "a"), words);
+    assertEquals(List.of("b", "a"), List.copyOf(words.toSet()));
+    assertEquals(NonEmptySet.of("b"), NonEmptySet.of("b", new String[0]));
+    assertThrows(NullPointerException.class, () -> NonEmptySet.of("a", "b", null));
+    assertThrows(NullPointerException.class, () -> NonEmptySet.of(null, "b"));
+    assertThrows(NullPointerException.class, () -> NonEmptySet.of("a", (String[]) null));
+  }
+
+  @Test
   void keepsTheFirstOfEqualElementsInOrder() {
     var codes = set("INC", "EXC", "INC", "ALT");
     assertEquals(List.of("INC", "EXC", "ALT"), List.copyOf(codes.toSet()));
