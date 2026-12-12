@@ -58,7 +58,7 @@ docs: ## build the Javadoc; any warning fails
 # Everything Maven Central receives is built too, only the signature is skipped. The
 # class path of each module is written for the scripts that use the jars.
 CLASSPATH_FILES := dependency:build-classpath -Dmdep.outputFile=target/classpath.txt \
-  -Dmdep.includeScope=compile
+  -DincludeScope=compile
 
 check: ## everything the CI checks
 	$(MVN) -P release clean verify $(CLASSPATH_FILES) -Dgpg.skip

@@ -287,8 +287,6 @@ val parsed: Result<Int, String> = text.toIntOrNull().toResult { "not a number: $
 
 `bind` reads the value of a result or leaves the `binding` block with its error. `toKotlinResult` and `toResult` convert to and from `kotlin.Result`, and `combine` turns a list of results into one.
 
-The jar names the automatic module `io.github.af2b.result.kotlin`. On the module path, require `kotlin.stdlib` next to it, as Kotlin projects do.
-
 ## Jakarta Validation
 
 Add `result-validation` to get the violations of a bean as a result, sorted by property path so the same bean always gives the same list:

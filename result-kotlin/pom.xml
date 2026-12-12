@@ -27,7 +27,6 @@
   </dependencies>
 
   <build>
-    <sourceDirectory>src/main/kotlin</sourceDirectory>
     <testSourceDirectory>src/test/kotlin</testSourceDirectory>
     <plugins>
       <plugin>
@@ -48,9 +47,18 @@
         <executions>
           <execution>
             <id>compile</id>
+            <!-- Before javac, which compiles module-info.java over the Kotlin classes. -->
+            <phase>process-sources</phase>
             <goals>
               <goal>compile</goal>
             </goals>
+            <configuration>
+              <!-- Kotlin reads module-info.java too, to check the module it compiles. -->
+              <sourceDirs>
+                <sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
+                <sourceDir>${project.basedir}/src/main/java</sourceDir>
+              </sourceDirs>
+            </configuration>
           </execution>
           <execution>
             <id>test-compile</id>
@@ -66,16 +74,20 @@
         </executions>
       </plugin>
       <plugin>
-        <!-- Kotlin has no module-info here: the jar names its module. -->
+        <!-- javac compiles only module-info.java, over the classes Kotlin wrote before it. -->
         <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-jar-plugin</artifactId>
-        <configuration>
-          <archive>
-            <manifestEntries>
-              <Automatic-Module-Name>io.github.af2b.result.kotlin</Automatic-Module-Name>
-            </manifestEntries>
-          </archive>
-        </configuration>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-compile</id>
+            <configuration>
+              <compilerArgs combine.children="append">
+                <arg>--patch-module</arg>
+                <arg>io.github.af2b.result.kotlin=${project.build.outputDirectory}</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>com.diffplug.spotless</groupId>

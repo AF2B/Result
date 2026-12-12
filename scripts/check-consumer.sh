@@ -166,15 +166,12 @@ readonly extras_path
 check_output "the other modules on the module path" "$expected_extras" \
   "$("$java" --module-path "$extras_path:$work/extras/module" -m demo/demo.Main)"
 
-# The web and Kotlin modules too; Kotlin names its module in the manifest of its jar.
+# The web and Kotlin modules too.
 cat > "$work/web/src/module-info.java" <<'JAVA'
 module demo {
   requires io.github.af2b.result.jaxrs;
   requires io.github.af2b.result.kotlin;
   requires io.github.af2b.result.spring.boot;
-  // result-kotlin names its module in its manifest, and an automatic module cannot require the
-  // Kotlin standard library: Kotlin projects require it themselves.
-  requires kotlin.stdlib;
   requires io.github.af2b.result.webflux;
 }
 JAVA
@@ -211,11 +208,9 @@ public final class Main {
 JAVA
 
 web_path="$core"
-for module in result-webflux result-spring-boot result-kotlin; do
+for module in result-webflux result-spring-boot result-jaxrs result-kotlin; do
   web_path+=":$(module_jar "$module"):$(runtime_path "$module")"
 done
-# The server brings everything but the API, so only the API goes on the path.
-web_path+=":$(module_jar result-jaxrs):$(runtime_path result-jaxrs | tr ':' '\n' | grep jakarta.ws.rs-api)"
 readonly web_path
 
 "$javac" -Xlint:all,-requires-automatic -Werror --release 21 --module-path "$web_path" \

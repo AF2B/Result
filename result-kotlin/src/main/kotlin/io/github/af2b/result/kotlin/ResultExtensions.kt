@@ -21,7 +21,11 @@ import io.github.af2b.result.Result
  * @return the value of a success, otherwise `null`
  * @receiver the result
  */
-public fun <T : Any, E : Any> Result<T, E>.getOrNull(): T? = fold({ value -> value }, { null })
+public fun <T : Any, E : Any> Result<T, E>.getOrNull(): T? =
+  when (this) {
+    is Result.Ok<T, E> -> value()
+    is Result.Err<T, E> -> null
+  }
 
 /**
  * Reads the error, or `null` on a success.
@@ -29,7 +33,11 @@ public fun <T : Any, E : Any> Result<T, E>.getOrNull(): T? = fold({ value -> val
  * @return the error of a failure, otherwise `null`
  * @receiver the result
  */
-public fun <T : Any, E : Any> Result<T, E>.errorOrNull(): E? = fold({ null }, { error -> error })
+public fun <T : Any, E : Any> Result<T, E>.errorOrNull(): E? =
+  when (this) {
+    is Result.Ok<T, E> -> null
+    is Result.Err<T, E> -> error()
+  }
 
 /**
  * Turns a value that may be `null` into a result.
