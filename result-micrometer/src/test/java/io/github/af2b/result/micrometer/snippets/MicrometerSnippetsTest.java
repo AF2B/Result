@@ -1,0 +1,42 @@
+package io.github.af2b.result.micrometer.snippets;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.af2b.result.Result;
+import io.github.af2b.result.micrometer.ResultMeter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.Test;
+
+// The examples of the Javadoc, which shows the regions between "@start" and "@end".
+class MicrometerSnippetsTest {
+
+  sealed interface CloseError {
+    record Late() implements CloseError {}
+
+    record Discrepancy() implements CloseError {}
+  }
+
+  private static Result<String, CloseError> closeInvoice() {
+    return Result.err(new CloseError.Late());
+  }
+
+  @Test
+  void meter() {
+    MeterRegistry registry = new SimpleMeterRegistry();
+    // @start region="meter"
+    ResultMeter<CloseError> closings = ResultMeter.of(registry, "billing.invoice.close");
+    Result<String, CloseError> invoice = closings.record(closeInvoice());
+    // billing.invoice.close{outcome=error, error=Late} = 1
+    // @end
+    assertEquals(
+        1,
+        registry
+            .get("billing.invoice.close")
+            .tag("outcome", "error")
+            .tag("error", "Late")
+            .counter()
+            .count());
+    assertEquals(Result.err(new CloseError.Late()), invoice);
+  }
+}

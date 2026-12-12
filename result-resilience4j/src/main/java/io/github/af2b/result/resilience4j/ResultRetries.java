@@ -1,0 +1,49 @@
+package io.github.af2b.result.resilience4j;
+
+import io.github.af2b.result.Result;
+import io.github.resilience4j.retry.RetryConfig;
+import java.util.Objects;
+import java.util.function.Predicate;
+
+/**
+ * Retry configurations that retry a step while it returns an error. Once the attempts run out, the
+ * retry gives the last result, the error included, unless the configuration asks it to fail
+ * instead:
+ *
+ * {@snippet class=io.github.af2b.result.resilience4j.snippets.ResilienceSnippetsTest region=retry}
+ *
+ * @since 7
+ */
+public final class ResultRetries {
+
+  private ResultRetries() {}
+
+  /**
+   * Retries a step while it returns any error.
+   *
+   * @param base the settings to keep, such as the number of attempts and the wait between them
+   * @return the configuration
+   */
+  public static RetryConfig retryingErrors(RetryConfig base) {
+    return ResultRetries.<Object, Object>retryingErrors(base, error -> true);
+  }
+
+  /**
+   * Retries a step while it returns an error that may pass on a new attempt, such as a timeout;
+   * other errors are given at once.
+   *
+   * @param base the settings to keep, such as the number of attempts and the wait between them
+   * @param retryable tells which errors to retry
+   * @param <T> type of the values
+   * @param <E> type of the errors
+   * @return the configuration
+   */
+  public static <T, E> RetryConfig retryingErrors(
+      RetryConfig base, Predicate<? super E> retryable) {
+    Objects.requireNonNull(base, "base");
+    Objects.requireNonNull(retryable, "retryable");
+    return RetryConfig.<Result<T, E>>from(base)
+        .retryOnResult(ResultPredicates.<T, E>isError(retryable))
+        .build();
+  }
+}
