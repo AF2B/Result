@@ -3,10 +3,13 @@ package io.github.af2b.result.assertj;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.af2b.result.Result;
 import java.util.ArrayList;
 import java.util.List;
+import org.assertj.core.presentation.Representation;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class ResultAssertTest {
@@ -74,6 +77,58 @@ class ResultAssertTest {
     assertThrows(AssertionError.class, () -> onFailure.hasValueSatisfying(seen::add));
 
     assertEquals(List.of(VALUE, FAILURE), seen);
+  }
+
+  @Test
+  void movesOnToTheMatchingSide() {
+    ResultAssert.assertThat(success).extractingValue().isEqualTo(VALUE);
+    ResultAssert.assertThat(failure)
+        .extractingError()
+        .isInstanceOf(String.class)
+        .isEqualTo(FAILURE);
+
+    AssertionError notOk =
+        assertThrows(
+            AssertionError.class, () -> ResultAssert.assertThat(failure).extractingValue());
+    AssertionError notErr =
+        assertThrows(
+            AssertionError.class, () -> ResultAssert.assertThat(success).extractingError());
+    AssertionError otherError =
+        assertThrows(
+            AssertionError.class,
+            () -> ResultAssert.assertThat(failure).extractingError().isEqualTo(OTHER_FAILURE));
+
+    assertEquals(
+        String.format("%nExpecting a success but was:%n  Err[error=failure]"), notOk.getMessage());
+    assertEquals(
+        String.format("%nExpecting a failure but was:%n  Ok[value=7]"), notErr.getMessage());
+    assertTrue(otherError.getMessage().contains("\"failure\""), otherError.getMessage());
+  }
+
+  @Test
+  void showsTheSideAsTheResultAssertionsDo() {
+    var bracketed =
+        new Representation() {
+          @Override
+          public String toStringOf(@Nullable Object object) {
+            return "<" + object + ">";
+          }
+
+          @Override
+          public String unambiguousToStringOf(@Nullable Object object) {
+            return toStringOf(object);
+          }
+        };
+    AssertionError otherValue =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                ResultAssert.assertThat(success)
+                    .withRepresentation(bracketed)
+                    .extractingValue()
+                    .isEqualTo(OTHER_VALUE));
+
+    assertTrue(otherValue.getMessage().contains("<7>"), otherValue.getMessage());
   }
 
   @Test

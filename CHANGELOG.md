@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `result-jqwik`: `ResultArbitraries.nonEmptySets` and `nonEmptyMaps`, and `@ForAll` parameters of type `NonEmptySet` and `NonEmptyMap`.
 - `result-jackson` and `result-jackson3`: `ResultModule` reads a `NonEmptySet` from a JSON array and writes and reads a `NonEmptyMap` as a JSON object, rejecting an empty or `null`-holding one.
 - `NonEmptyMap.filter` keeps the entries that match a predicate on the key and the value, or gives an empty optional when none matches.
+- `result-assertj`: `ResultAssert.extractingValue` and `extractingError` check the case of the result, then go on with the AssertJ assertions on its value or error.
 
 ### Changed
 

@@ -461,6 +461,7 @@ static void checkParseAge() {
   assertThat(parseAge("42")).isOk().hasValue(42);
   assertThat(parseAge("-1")).hasError(new Negative(-1));
   assertThat(parseAge("x")).hasErrorSatisfying(error -> assertThat(error).isInstanceOf(NotANumber.class));
+  assertThat(parseAge("x")).extractingError().isInstanceOf(NotANumber.class);
 }
 ```
 
