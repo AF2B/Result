@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.af2b.result.NonEmptyList;
+import io.github.af2b.result.NonEmptyMap;
+import io.github.af2b.result.NonEmptySet;
 import io.github.af2b.result.Result;
 import java.util.List;
 import java.util.Set;
@@ -64,10 +66,45 @@ class ResultArbitrariesTest {
   }
 
   @Example
+  void nonEmptySetsTakeTheirElementsFromTheArbitrary() {
+    Arbitrary<NonEmptySet<Integer>> sets =
+        ResultArbitraries.nonEmptySets(Arbitraries.integers().between(1, 3));
+    assertTrue(
+        sets.sampleStream()
+            .limit(SAMPLES)
+            .allMatch(set -> set.stream().allMatch(element -> element >= 1 && element <= 3)));
+    assertTrue(sets.sampleStream().limit(SAMPLES).anyMatch(set -> set.size() > 1));
+  }
+
+  @Example
+  void nonEmptyMapsTakeTheirEntriesFromTheArbitraries() {
+    Arbitrary<NonEmptyMap<Integer, String>> maps =
+        ResultArbitraries.nonEmptyMaps(
+            Arbitraries.integers().between(1, 3), Arbitraries.just(ERROR));
+    assertTrue(
+        maps.sampleStream()
+            .limit(SAMPLES)
+            .allMatch(map ->
+                map.stream()
+                    .allMatch(entry ->
+                        entry.getKey() >= 1
+                            && entry.getKey() <= 3
+                            && entry.getValue().equals(ERROR))));
+    assertTrue(maps.sampleStream().limit(SAMPLES).anyMatch(map -> map.size() > 1));
+  }
+
+  @Example
   void rejectsNull() {
     assertThrows(NullPointerException.class, () -> ResultArbitraries.oks(null));
     assertThrows(NullPointerException.class, () -> ResultArbitraries.errs(null));
     assertThrows(NullPointerException.class, () -> ResultArbitraries.nonEmptyLists(null));
+    assertThrows(NullPointerException.class, () -> ResultArbitraries.nonEmptySets(null));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultArbitraries.nonEmptyMaps(null, Arbitraries.just(ERROR)));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultArbitraries.nonEmptyMaps(Arbitraries.integers(), null));
   }
 
   @Property
@@ -83,11 +120,35 @@ class ResultArbitrariesTest {
     assertTrue(list.stream().allMatch(element -> element >= 1 && element <= 9));
   }
 
+  @Property
+  void generatesNonEmptySetParameters(
+      @ForAll NonEmptySet<@IntRange(min = 1, max = 9) Integer> set) {
+    assertFalse(set.toSet().isEmpty());
+    assertTrue(set.stream().allMatch(element -> element >= 1 && element <= 9));
+  }
+
+  @Property
+  void generatesNonEmptyMapParameters(
+      @ForAll
+          NonEmptyMap<@IntRange(min = 1, max = 9) Integer, @IntRange(min = 10, max = 19) Integer>
+              map) {
+    assertFalse(map.toMap().isEmpty());
+    assertTrue(
+        map.stream()
+            .allMatch(entry ->
+                entry.getKey() >= 1
+                    && entry.getKey() <= 9
+                    && entry.getValue() >= 10
+                    && entry.getValue() <= 19));
+  }
+
   @Example
   void providerAnswersOnlyForItsTypes() {
     var provider = new ResultArbitraryProvider();
     assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(Result.class)));
     assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(NonEmptyList.class)));
+    assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(NonEmptySet.class)));
+    assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(NonEmptyMap.class)));
     assertFalse(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(List.class)));
   }
 }

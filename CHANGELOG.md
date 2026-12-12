@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Added
 
 - `NonEmptyList.of(head, tail...)` and `NonEmptySet.of(first, rest...)` build a collection of several elements in one call.
+- `result-jqwik`: `ResultArbitraries.nonEmptySets` and `nonEmptyMaps`, and `@ForAll` parameters of type `NonEmptySet` and `NonEmptyMap`.
 
 ### Changed
 

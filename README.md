@@ -464,7 +464,7 @@ static void checkParseAge() {
 
 A failed check prints the whole result, so it shows the error that was not expected.
 
-Add `result-jqwik` in the test scope, and jqwik generates `@ForAll` parameters of type `Result` and `NonEmptyList` from the arbitraries of their type arguments. `ResultArbitraries` builds them explicitly, for `@Provide` methods:
+Add `result-jqwik` in the test scope, and jqwik generates `@ForAll` parameters of type `Result`, `NonEmptyList`, `NonEmptySet` and `NonEmptyMap` from the arbitraries of their type arguments. `ResultArbitraries` builds them explicitly, for `@Provide` methods:
 
 ```java
 @Property

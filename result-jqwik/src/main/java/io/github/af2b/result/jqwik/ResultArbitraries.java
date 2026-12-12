@@ -1,6 +1,8 @@
 package io.github.af2b.result.jqwik;
 
 import io.github.af2b.result.NonEmptyList;
+import io.github.af2b.result.NonEmptyMap;
+import io.github.af2b.result.NonEmptySet;
 import io.github.af2b.result.Result;
 import java.util.Objects;
 import net.jqwik.api.Arbitraries;
@@ -67,5 +69,37 @@ public final class ResultArbitraries {
   public static <T> Arbitrary<NonEmptyList<T>> nonEmptyLists(Arbitrary<T> elements) {
     Objects.requireNonNull(elements, "elements");
     return Combinators.combine(elements, elements.list()).as(NonEmptyList::new);
+  }
+
+  /**
+   * Generates non-empty sets.
+   *
+   * @param elements generates the elements, at least one of them distinct
+   * @param <T> type of the elements
+   * @return the arbitrary, which shrinks towards a single element
+   * @since 8
+   */
+  public static <T> Arbitrary<NonEmptySet<T>> nonEmptySets(Arbitrary<T> elements) {
+    Objects.requireNonNull(elements, "elements");
+    return elements.set().ofMinSize(1).map(set -> NonEmptySet.from(set).orElseThrow());
+  }
+
+  /**
+   * Generates non-empty maps.
+   *
+   * @param keys generates the keys
+   * @param values generates the values
+   * @param <K> type of the keys
+   * @param <V> type of the values
+   * @return the arbitrary, which shrinks towards a single entry
+   * @since 8
+   */
+  public static <K, V> Arbitrary<NonEmptyMap<K, V>> nonEmptyMaps(
+      Arbitrary<K> keys, Arbitrary<V> values) {
+    Objects.requireNonNull(keys, "keys");
+    Objects.requireNonNull(values, "values");
+    return Arbitraries.maps(keys, values)
+        .ofMinSize(1)
+        .map(map -> NonEmptyMap.from(map).orElseThrow());
   }
 }
