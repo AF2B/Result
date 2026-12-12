@@ -102,9 +102,7 @@ public fun <T : Any, E : Any> binding(block: BindingScope<E>.() -> T): Result<T,
   return try {
     Result.ok(scope.block())
   } catch (stopped: BindingStop) {
-    if (stopped.scope !== scope) throw stopped
-    @Suppress("UNCHECKED_CAST") // Only the bind of this scope stops it, with an error of type E.
-    Result.err(stopped.error as E)
+    scope.errorOf(stopped)
   }
 }
 
@@ -123,8 +121,15 @@ public class BindingScope<E : Any> internal constructor() {
    */
   public fun <T : Any> Result<T, E>.bind(): T =
     fold({ value -> value }, { error -> throw BindingStop(this@BindingScope, error) })
+
+  // The error that stopped this scope; a stop of another scope goes on to that scope.
+  internal fun <T : Any> errorOf(stopped: BindingStop): Result<T, E> {
+    if (stopped.scope !== this) throw stopped
+    @Suppress("UNCHECKED_CAST") // Only the bind of this scope stops it, with an error of type E.
+    return Result.err(stopped.error as E)
+  }
 }
 
 // Carries the error out of the block. No stack trace: it is control flow, not a failure.
-private class BindingStop(val scope: BindingScope<*>, val error: Any) :
+internal class BindingStop(val scope: BindingScope<*>, val error: Any) :
   RuntimeException(null, null, false, false)

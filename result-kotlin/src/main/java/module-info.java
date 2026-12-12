@@ -7,6 +7,7 @@
 module io.github.af2b.result.kotlin {
   requires transitive io.github.af2b.result;
   requires transitive kotlin.stdlib;
+  requires static kotlinx.coroutines.core;
 
   exports io.github.af2b.result.kotlin;
 }
