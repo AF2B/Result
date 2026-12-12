@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -77,6 +79,12 @@ class ResultResponseAdviceTest {
     @DeleteMapping("/orders/{id}")
     Result<Unit, OrderError> cancel(@PathVariable("id") int id) {
       return find(id).map(order -> Unit.INSTANCE);
+    }
+
+    @PutMapping("/orders/{id}")
+    @ResponseStatus(HttpStatus.CREATED)
+    Result<Order, OrderError> replace(@PathVariable("id") int id) {
+      return find(id);
     }
 
     @PostMapping("/orders/{id}")
@@ -155,6 +163,12 @@ class ResultResponseAdviceTest {
     var opaque =
         defaults.perform(get("/opaque")).andExpect(status().isInternalServerError()).andReturn();
     assertFalse(opaque.getResponse().getContentAsString().contains("internal detail"));
+  }
+
+  @Test
+  void answersTheValueWithTheStatusOfTheMethod() throws Exception {
+    mapped().perform(put("/orders/1")).andExpect(status().isCreated()).andExpect(body(ORDER_JSON));
+    mapped().perform(put("/orders/9")).andExpect(status().isNotFound());
   }
 
   @Test

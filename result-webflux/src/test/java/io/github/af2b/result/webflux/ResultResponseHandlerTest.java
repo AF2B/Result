@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.HandlerResult;
@@ -88,6 +89,12 @@ class ResultResponseHandlerTest {
     @DeleteMapping("/orders/{id}")
     Mono<Result<Unit, OrderError>> cancel(@PathVariable("id") int id) {
       return Mono.just(find(id).map(order -> Unit.INSTANCE));
+    }
+
+    @PutMapping("/orders/{id}")
+    @ResponseStatus(HttpStatus.CREATED)
+    Mono<Result<Order, OrderError>> replace(@PathVariable("id") int id) {
+      return Mono.just(find(id));
     }
 
     @PostMapping("/orders/{id}/copies")
@@ -176,6 +183,19 @@ class ResultResponseHandlerTest {
   void answersTheErrorAsAProblemDetail() {
     expectProblem("/orders/" + MISSING, HttpStatus.NOT_FOUND, "No order 3.");
     expectProblem("/later/orders/" + CLOSED, HttpStatus.CONFLICT, "The order is closed.");
+  }
+
+  @Test
+  void answersTheValueWithTheStatusOfTheMethod() {
+    client
+        .put()
+        .uri("/orders/1")
+        .exchange()
+        .expectStatus()
+        .isCreated()
+        .expectBody(String.class)
+        .isEqualTo(ORDER_JSON);
+    client.put().uri("/orders/" + MISSING).exchange().expectStatus().isNotFound();
   }
 
   @Test
