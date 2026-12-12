@@ -179,7 +179,8 @@ public final class ResultStages {
    * @param <E> type of the error
    * @return a stage that completes with every value in the order of the stages, or with the first
    *     error to complete; it fails when a stage fails or completes with {@code null}, and the
-   *     other stages are cancelled then too
+   *     other stages are cancelled then too. Cancelling this stage, or completing it early, as
+   *     {@code orTimeout} does, cancels the stages left as well
    * @since 7
    */
   // The callbacks only complete the answer, which carries every outcome: their own futures add
@@ -193,8 +194,11 @@ public final class ResultStages {
       futures.add(Objects.requireNonNull(stage, "stage").toCompletableFuture());
     }
     var answer = new CompletableFuture<Result<List<T>, E>>();
+    // Once the answer is settled, by an error, a failure, a cancel or a timeout of the caller, the
+    // stages left are of no use: cancelling a completed stage does nothing.
+    answer.whenComplete((result, failure) -> cancelAll(futures));
     for (var future : futures) {
-      future.whenComplete(stopAtFirstError(answer, futures));
+      future.whenComplete(stopAtFirstError(answer));
     }
     CompletableFuture.allOf(futures.toArray(CompletableFuture<?>[]::new))
         .thenRun(
@@ -236,26 +240,21 @@ public final class ResultStages {
     return sequenceFailFast(stages);
   }
 
-  // Completes the answer with the first error or failure, and cancels the stages left. No pattern
-  // matching: a record pattern next to an if crashes the AlreadyChecked check of Error Prone on
-  // JDK 21.
+  // Completes the answer with the first error or failure; the answer then cancels the stages left.
+  // No pattern matching: a record pattern next to an if crashes the AlreadyChecked check of Error
+  // Prone on JDK 21.
   private static <T, E> BiConsumer<Result<? extends T, ? extends E>, Throwable> stopAtFirstError(
-      CompletableFuture<Result<List<T>, E>> answer, List<? extends CompletableFuture<?>> futures) {
+      CompletableFuture<Result<List<T>, E>> answer) {
     return (result, failure) -> {
       if (failure != null) {
         answer.completeExceptionally(failure);
-        cancelAll(futures);
         return;
       }
       if (result == null) {
         answer.completeExceptionally(new NullPointerException("result"));
-        cancelAll(futures);
         return;
       }
-      result.ifErr(error -> {
-        answer.complete(Result.err(error));
-        cancelAll(futures);
-      });
+      result.ifErr(error -> answer.complete(Result.err(error)));
     };
   }
 
