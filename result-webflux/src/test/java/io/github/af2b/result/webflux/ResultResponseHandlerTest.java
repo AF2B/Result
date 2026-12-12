@@ -25,6 +25,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -42,6 +43,8 @@ class ResultResponseHandlerTest {
   private static final int CLOSED = 2;
   private static final int MISSING = 3;
   private static final String ORDER_JSON = "{\"id\":1,\"item\":\"book\"}";
+  private static final String TRACE_HEADER = "X-Trace";
+  private static final String TRACE = "trace-1";
 
   record Order(int id, String item) {}
 
@@ -106,6 +109,24 @@ class ResultResponseHandlerTest {
     @GetMapping("/plain")
     String plain() {
       return "plain";
+    }
+
+    @PatchMapping("/orders/{id}")
+    ResponseEntity<Result<Order, OrderError>> update(@PathVariable("id") int id) {
+      return ResponseEntity.accepted()
+          .header(TRACE_HEADER, TRACE)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(find(id));
+    }
+
+    @PatchMapping("/later/orders/{id}")
+    Mono<ResponseEntity<Result<Order, OrderError>>> updateLater(@PathVariable("id") int id) {
+      return Mono.fromSupplier(() -> update(id));
+    }
+
+    @GetMapping("/entities/plain")
+    ResponseEntity<String> plainEntity() {
+      return ResponseEntity.accepted().body("plain");
     }
   }
 
@@ -239,13 +260,50 @@ class ResultResponseHandlerTest {
   }
 
   @Test
+  void answersAResultInAResponseEntity() {
+    for (var path : List.of("/orders/", "/later/orders/")) {
+      client
+          .patch()
+          .uri(path + KNOWN)
+          .exchange()
+          .expectStatus()
+          .isAccepted()
+          .expectHeader()
+          .valueEquals(TRACE_HEADER, TRACE)
+          .expectBody(String.class)
+          .isEqualTo(ORDER_JSON);
+      client
+          .patch()
+          .uri(path + MISSING)
+          .exchange()
+          .expectStatus()
+          .isNotFound()
+          .expectHeader()
+          .valueEquals(TRACE_HEADER, TRACE)
+          .expectHeader()
+          .contentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+    client
+        .get()
+        .uri("/entities/plain")
+        .exchange()
+        .expectStatus()
+        .isAccepted()
+        .expectBody(String.class)
+        .isEqualTo("plain");
+  }
+
+  @Test
   void supportsResultsAndSingleValuesOfResults() throws NoSuchMethodException {
     assertTrue(handler.supports(handlerResult("order", Result.ok(1))));
     assertTrue(handler.supports(handlerResult("later", Mono.empty())));
     assertFalse(handler.supports(handlerResult("plain", "plain")));
     assertFalse(handler.supports(handlerResult("many", Flux.empty())));
     assertFalse(handler.supports(handlerResult("names", Mono.empty())));
-    assertEquals(0, handler.getOrder());
+    assertTrue(handler.supports(handlerResult("update", ResponseEntity.ok().build())));
+    assertTrue(handler.supports(handlerResult("updateLater", Mono.empty())));
+    assertFalse(handler.supports(handlerResult("plainEntity", ResponseEntity.ok().build())));
+    assertEquals(-1, handler.getOrder());
   }
 
   // Signatures that the handler must not take: many values, and a single value that is no result.
@@ -267,7 +325,7 @@ class ResultResponseHandlerTest {
           default -> Orders.class;
         };
     var found =
-        method.equals("order") || method.equals("later")
+        List.of("order", "later", "update", "updateLater").contains(method)
             ? declaring.getDeclaredMethod(method, int.class)
             : declaring.getDeclaredMethod(method);
     return new HandlerResult(
