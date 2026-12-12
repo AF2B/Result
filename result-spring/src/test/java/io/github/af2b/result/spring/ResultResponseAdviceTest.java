@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -43,6 +45,8 @@ class ResultResponseAdviceTest {
   private static final int KNOWN = 1;
   private static final String CLOSED_DETAIL = "The order is closed.";
   private static final String ORDER_JSON = "{\"id\":1,\"item\":\"book\"}";
+  private static final String TRACE_HEADER = "X-Trace";
+  private static final String TRACE = "trace-1";
 
   record Order(int id, String item) {}
 
@@ -106,6 +110,16 @@ class ResultResponseAdviceTest {
     String plain() {
       return "plain";
     }
+
+    @PatchMapping("/orders/{id}")
+    ResponseEntity<Result<Order, OrderError>> update(@PathVariable("id") int id) {
+      return ResponseEntity.accepted().header(TRACE_HEADER, TRACE).body(find(id));
+    }
+
+    @GetMapping("/entities/plain")
+    ResponseEntity<String> plainEntity() {
+      return ResponseEntity.accepted().body("plain");
+    }
   }
 
   // Compares the whole body; the matchers of Spring for it need Hamcrest.
@@ -163,6 +177,26 @@ class ResultResponseAdviceTest {
     var opaque =
         defaults.perform(get("/opaque")).andExpect(status().isInternalServerError()).andReturn();
     assertFalse(opaque.getResponse().getContentAsString().contains("internal detail"));
+  }
+
+  @Test
+  void answersAResultInAResponseEntity() throws Exception {
+    mapped()
+        .perform(patch("/orders/1"))
+        .andExpect(status().isAccepted())
+        .andExpect(result -> assertEquals(TRACE, result.getResponse().getHeader(TRACE_HEADER)))
+        .andExpect(body(ORDER_JSON));
+    var missing =
+        mapped()
+            .perform(patch("/orders/9"))
+            .andExpect(status().isNotFound())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andReturn();
+    assertTrue(missing.getResponse().getContentAsString().contains("\"status\":404"));
+    mapped()
+        .perform(get("/entities/plain"))
+        .andExpect(status().isAccepted())
+        .andExpect(body("plain"));
   }
 
   @Test
