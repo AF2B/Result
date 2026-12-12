@@ -66,13 +66,14 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
   /**
    * Checks that the result is a success with the given value.
    *
-   * @param expected the value, compared with {@code equals}
+   * @param expected the value, compared with {@code equals}, or element by element for arrays as
+   *     AssertJ does
    * @return these assertions
    */
   public ResultAssert<T, E> hasValue(T expected) {
     Objects.requireNonNull(expected, "expected");
     T value = valueOrFail();
-    if (!value.equals(expected)) {
+    if (!Objects.deepEquals(value, expected)) {
       throw failure(EXPECTED_VALUE, shown(value), shown(expected));
     }
     return this;
@@ -81,13 +82,14 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
   /**
    * Checks that the result is a failure with the given error.
    *
-   * @param expected the error, compared with {@code equals}
+   * @param expected the error, compared with {@code equals}, or element by element for arrays as
+   *     AssertJ does
    * @return these assertions
    */
   public ResultAssert<T, E> hasError(E expected) {
     Objects.requireNonNull(expected, "expected");
     E error = errorOrFail();
-    if (!error.equals(expected)) {
+    if (!Objects.deepEquals(error, expected)) {
       throw failure(EXPECTED_ERROR, shown(error), shown(expected));
     }
     return this;
