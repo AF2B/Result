@@ -1,6 +1,7 @@
 package io.github.af2b.result.jackson;
 
 import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonMappingException;
@@ -33,7 +34,11 @@ final class NonEmptyMapDeserializer extends StdDeserializer<NonEmptyMap<?, ?>> {
   @Override
   public NonEmptyMap<?, ?> deserialize(JsonParser parser, DeserializationContext context)
       throws IOException {
-    if (!parser.isExpectedStartObjectToken()) {
+    // A type id read as a property of the object leaves the parser on the next field, or at the
+    // end.
+    if (!parser.isExpectedStartObjectToken()
+        && !parser.hasToken(JsonToken.FIELD_NAME)
+        && !parser.hasToken(JsonToken.END_OBJECT)) {
       return context.reportInputMismatch(this, "A NonEmptyMap must be a JSON object");
     }
     Map<?, ?> entries = context.readValue(parser, entriesType);
