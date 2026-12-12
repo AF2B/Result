@@ -42,6 +42,48 @@ class ResultRollbackAdvisorTest {
     }
   }
 
+  /** A command whose result type its implementations choose. */
+  interface Command<R> {
+    R run(int amount);
+  }
+
+  /** Books an amount through the generic command, refusing negative ones. */
+  static class Booking implements Command<Result<Integer, String>> {
+
+    @Transactional
+    @Override
+    public Result<Integer, String> run(int amount) {
+      return amount < 0 ? Result.err("negative: " + amount) : Result.ok(amount);
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @EnableTransactionManagement
+  static class Commands {
+
+    @Bean
+    RecordingTransactions transactionManager() {
+      return new RecordingTransactions();
+    }
+
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    static ResultRollbackAdvisor resultRollbackAdvisor(
+        TransactionAttributeSource transactionAttributeSource) {
+      return new ResultRollbackAdvisor(transactionAttributeSource);
+    }
+
+    @Bean
+    Booking booking() {
+      return new Booking();
+    }
+  }
+
+  // Proxies the class, as Spring Boot does, instead of the interface.
+  @Configuration(proxyBeanMethods = false)
+  @EnableTransactionManagement(proxyTargetClass = true)
+  static class ClassCommands extends Commands {}
+
   @Configuration(proxyBeanMethods = false)
   @EnableTransactionManagement
   static class Transactions {
@@ -106,6 +148,19 @@ class ResultRollbackAdvisorTest {
     try (var context = new AnnotationConfigApplicationContext(Transactions.class)) {
       assertEquals(Result.err("negative: -5"), context.getBean(Ledger.class).book(-5));
       assertEquals(List.of("rollback"), outcomes(context));
+    }
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void rollsBackAnErrorOfAGenericMethod() {
+    for (var configuration : List.of(Commands.class, ClassCommands.class)) {
+      try (var context = new AnnotationConfigApplicationContext(configuration)) {
+        Command<Result<Integer, String>> command = context.getBean(Command.class);
+        assertEquals(Result.err("negative: -5"), command.run(-5));
+        assertEquals(Result.ok(5), command.run(5));
+        assertEquals(List.of("rollback", "commit"), outcomes(context), configuration.getName());
+      }
     }
   }
 
