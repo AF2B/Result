@@ -12,6 +12,7 @@ readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
 readonly expected_json='{"ok":1} {"err":"x"}'
 readonly expected_extras="Right(1) 204 NO_CONTENT 2"
 readonly expected_web="204 NO_CONTENT 404 1 2"
+readonly expected_integrations="1.0 a Ok[value=b] 3 2"
 
 # The jar of a module, without its sources and Javadoc.
 module_jar() {
@@ -51,7 +52,7 @@ readonly core jackson jackson3
 
 mkdir -p "$work/core/src/demo" "$work/core/module" "$work/core/plain" \
   "$work/json/src/demo" "$work/json/module" "$work/extras/src/demo" "$work/extras/module" \
-  "$work/web/src/demo" "$work/web/module"
+  "$work/web/src/demo" "$work/web/module" "$work/integrations/src/demo" "$work/integrations/module"
 
 cat > "$work/core/src/module-info.java" <<'JAVA'
 module demo {
@@ -217,5 +218,68 @@ readonly web_path
   -d "$work/web/module" "$work/web/src/module-info.java" "$work/web/src/demo/Main.java"
 check_output "the web and Kotlin modules on the module path" "$expected_web" \
   "$("$java" --module-path "$web_path:$work/web/module" -m demo/demo.Main)"
+
+# The integration modules too. Resilience4j is optional: the consumer requires the parts it uses.
+cat > "$work/integrations/src/module-info.java" <<'JAVA'
+module demo {
+  requires io.github.af2b.result.graphql;
+  requires io.github.af2b.result.grpc;
+  requires io.github.af2b.result.micrometer;
+  requires io.github.af2b.result.resilience4j;
+  requires io.github.af2b.result.spring.tx;
+  requires io.github.resilience4j.circuitbreaker;
+  requires io.github.resilience4j.retry;
+}
+JAVA
+
+cat > "$work/integrations/src/demo/Main.java" <<'JAVA'
+package demo;
+
+import io.github.af2b.result.Result;
+import io.github.af2b.result.graphql.GraphQLResults;
+import io.github.af2b.result.grpc.GrpcResults;
+import io.github.af2b.result.micrometer.ResultMeter;
+import io.github.af2b.result.resilience4j.ResultCircuitBreakers;
+import io.github.af2b.result.resilience4j.ResultRetries;
+import io.github.af2b.result.spring.tx.ResultTransactions;
+import io.github.resilience4j.retry.RetryConfig;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
+public final class Main {
+  private Main() {}
+
+  public static void main(String[] arguments) {
+    // Loaded, not run: the classes resolve against their libraries on the module path.
+    Class<?>[] loaded = {ResultCircuitBreakers.class, ResultTransactions.class};
+    var registry = new SimpleMeterRegistry();
+    ResultMeter.<String>of(registry, "demo").record(Result.err("x"));
+    var fetched =
+        GraphQLResults.toFetcherResult(
+            Result.<String, String>ok("a"), error -> { throw new AssertionError(error); });
+    System.out.println(
+        registry.get("demo").counter().count()
+            + " "
+            + fetched.getData()
+            + " "
+            + GrpcResults.attempt(() -> "b")
+            + " "
+            + ResultRetries.retryingErrors(RetryConfig.ofDefaults()).getMaxAttempts()
+            + " "
+            + loaded.length);
+  }
+}
+JAVA
+
+integrations_path="$core"
+for module in result-spring-tx result-resilience4j result-grpc result-graphql result-micrometer; do
+  integrations_path+=":$(module_jar "$module"):$(runtime_path "$module")"
+done
+readonly integrations_path
+
+"$javac" -Xlint:all,-requires-automatic -Werror --release 21 --module-path "$integrations_path" \
+  -d "$work/integrations/module" "$work/integrations/src/module-info.java" \
+  "$work/integrations/src/demo/Main.java"
+check_output "the integration modules on the module path" "$expected_integrations" \
+  "$("$java" --module-path "$integrations_path:$work/integrations/module" -m demo/demo.Main)"
 
 echo "The jars work on the module path and on the class path."
