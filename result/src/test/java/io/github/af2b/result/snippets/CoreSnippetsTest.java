@@ -2,10 +2,15 @@ package io.github.af2b.result.snippets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.NonEmptyList;
+import io.github.af2b.result.NonEmptyMap;
+import io.github.af2b.result.NonEmptySet;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.ResultStages;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import org.junit.jupiter.api.Test;
@@ -93,5 +98,49 @@ class CoreSnippetsTest {
         ResultStages.compose(fetchAge("ana"), age -> fetchBadge(age));
     // @end
     assertEquals(Result.ok("adult"), badge.toCompletableFuture().get());
+  }
+
+  @Test
+  void nonEmptySet() {
+    // @start region="nonEmptySet"
+    Optional<NonEmptySet<String>> codes = NonEmptySet.from(List.of("INC", "EXC", "INC"));
+    // Optional[NonEmptySet[INC, EXC]]: duplicates are kept once, in order.
+    // @end
+    assertEquals(List.of("INC", "EXC"), List.copyOf(codes.orElseThrow().toSet()));
+  }
+
+  @Test
+  void nonEmptyMap() {
+    // @start region="nonEmptyMap"
+    Optional<NonEmptyMap<String, Integer>> prices = NonEmptyMap.from(Map.of("basic", 300));
+    Optional<Integer> basic = prices.orElseThrow().get("basic"); // Optional[300]
+    // @end
+    assertEquals(Optional.of(300), basic);
+  }
+
+  record NotFound(int id) {}
+
+  @Test
+  void context() {
+    // @start region="context"
+    Result<String, ErrorContext<NotFound>> order =
+        Result.<String, NotFound>err(new NotFound(42))
+            .context("loading order 42")
+            .mapError(error -> error.within("handling request"));
+    // describe(): "handling request: loading order 42: NotFound[id=42]"
+    // @end
+    assertEquals(
+        "handling request: loading order 42: NotFound[id=42]",
+        order.errorOptional().orElseThrow().describe());
+  }
+
+  @Test
+  void failFast() throws Exception {
+    // @start region="failFast"
+    CompletionStage<Result<List<Integer>, String>> ages =
+        ResultStages.traverseFailFast(List.of("ana", "bob"), person -> fetchAge(person));
+    // The first error to complete answers; the other fetches are cancelled.
+    // @end
+    assertEquals(Result.err("not a number: x"), ages.toCompletableFuture().get());
   }
 }

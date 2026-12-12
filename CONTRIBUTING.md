@@ -24,7 +24,7 @@ make mutation
 
 `make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, compiles the examples of `README.md` and uses the jars as a consumer would. `make reproducible`, `make native` and `make fuzz-build` run in CI too, along with CodeQL and a ClusterFuzzLite run on every pull request.
 
-A change that claims to be faster or to allocate less comes with numbers from `make bench`.
+A change that claims to be faster or to allocate less comes with numbers from `make bench`. A change that allocates more on purpose runs `make bench-baseline` and says why in its description; otherwise `make bench-alloc` fails in CI.
 
 ## Modules
 

@@ -4,6 +4,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+### Added
+
+- `result-spring-tx`: a `@Transactional` method that returns an error rolls back, through `ResultRollbackAdvisor`; `ResultTransactions.execute` does the same without annotations. `result-spring-boot` configures the advisor.
+- `result-resilience4j`: `ResultRetries` retries a step on chosen errors and `ResultCircuitBreakers` counts them as failures.
+- `result-grpc`: `GrpcResults.complete` answers a unary call from a result and `attempt` reads a failed call as a `Status`.
+- `result-graphql`: `GraphQLResults.toFetcherResult` answers a field of GraphQL Java, or of Spring for GraphQL, from a result.
+- `result-micrometer`: `ResultMeter` counts successes and errors by error type.
+- `result-errorprone`: the Error Prone checks `ResultOfVoid`, `NestedResult` and `ResultSwitchDefault`.
+- `result-kotlin`: `suspendBinding` for suspending code, and `combine` on a `Flow` of results.
+- `NonEmptySet` and `NonEmptyMap`, which hold at least one element in order of addition.
+- `Result.context` and `ErrorContext`, which record the steps that were running when an error happened.
+- `ResultStages.sequenceFailFast` and `traverseFailFast`, which answer the first error to complete and cancel the other stages.
+- An example application in `examples/` closes a pre-invoice with retries, metrics and error context; `make examples` runs it.
+- `make bench-alloc` and a CI step fail when an operation allocates more bytes than its baseline.
+- `make native` also runs the Resilience4j, gRPC and Micrometer modules in a native image.
+
+### Fixed
+
+- `result-kotlin` ships a module descriptor: on the module path it is a named module that brings the Kotlin standard library, instead of an automatic module.
+- The class paths written for the scripts no longer hold test dependencies.
+- The README installs the latest published version.
+
 ## [6] - 2026-12-09
 
 ### Added

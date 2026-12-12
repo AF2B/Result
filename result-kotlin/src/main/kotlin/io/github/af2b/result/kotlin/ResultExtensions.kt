@@ -21,7 +21,11 @@ import io.github.af2b.result.Result
  * @return the value of a success, otherwise `null`
  * @receiver the result
  */
-public fun <T : Any, E : Any> Result<T, E>.getOrNull(): T? = fold({ value -> value }, { null })
+public fun <T : Any, E : Any> Result<T, E>.getOrNull(): T? =
+  when (this) {
+    is Result.Ok<T, E> -> value()
+    is Result.Err<T, E> -> null
+  }
 
 /**
  * Reads the error, or `null` on a success.
@@ -29,7 +33,11 @@ public fun <T : Any, E : Any> Result<T, E>.getOrNull(): T? = fold({ value -> val
  * @return the error of a failure, otherwise `null`
  * @receiver the result
  */
-public fun <T : Any, E : Any> Result<T, E>.errorOrNull(): E? = fold({ null }, { error -> error })
+public fun <T : Any, E : Any> Result<T, E>.errorOrNull(): E? =
+  when (this) {
+    is Result.Ok<T, E> -> null
+    is Result.Err<T, E> -> error()
+  }
 
 /**
  * Turns a value that may be `null` into a result.
@@ -94,9 +102,7 @@ public fun <T : Any, E : Any> binding(block: BindingScope<E>.() -> T): Result<T,
   return try {
     Result.ok(scope.block())
   } catch (stopped: BindingStop) {
-    if (stopped.scope !== scope) throw stopped
-    @Suppress("UNCHECKED_CAST") // Only the bind of this scope stops it, with an error of type E.
-    Result.err(stopped.error as E)
+    scope.errorOf(stopped)
   }
 }
 
@@ -115,8 +121,15 @@ public class BindingScope<E : Any> internal constructor() {
    */
   public fun <T : Any> Result<T, E>.bind(): T =
     fold({ value -> value }, { error -> throw BindingStop(this@BindingScope, error) })
+
+  // The error that stopped this scope; a stop of another scope goes on to that scope.
+  internal fun <T : Any> errorOf(stopped: BindingStop): Result<T, E> {
+    if (stopped.scope !== this) throw stopped
+    @Suppress("UNCHECKED_CAST") // Only the bind of this scope stops it, with an error of type E.
+    return Result.err(stopped.error as E)
+  }
 }
 
 // Carries the error out of the block. No stack trace: it is control flow, not a failure.
-private class BindingStop(val scope: BindingScope<*>, val error: Any) :
+internal class BindingStop(val scope: BindingScope<*>, val error: Any) :
   RuntimeException(null, null, false, false)

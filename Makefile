@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help install build test compat mutation bench-build bench fuzz-build format lint docs check reproducible native release github-release next-version clean
+.PHONY: help install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build examples format lint docs check reproducible native release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -26,7 +26,9 @@ test: ## run the tests
 OLDEST := -Dspring.version=7.0.0 -Dspring-boot.version=4.0.0 -Dspringdoc.version=3.0.0 \
   -Djackson.version=2.20.0 -Djackson3.version=3.0.0 -Dvavr.version=1.0.0 \
   -Dvalidation.version=3.1.0 -Dhibernate-validator.version=9.0.0.Final \
-  -Djersey.version=4.0.0 -Dkotlin-stdlib.version=2.3.0 -Djqwik.version=1.9.0 -Dassertj.version=3.25.0
+  -Djersey.version=4.0.0 -Dkotlin-stdlib.version=2.3.0 -Djqwik.version=1.9.0 -Dassertj.version=3.25.0 \
+  -Dcoroutines.version=1.8.0 -Dresilience4j.version=2.0.0 -Dgrpc.version=1.60.0 \
+  -Dgraphql-java.version=22.0 -Dmicrometer.version=1.13.0
 
 compat: ## run the tests against the oldest supported version of each library
 	$(MVN) clean verify $(OLDEST) -Djapicmp.skip
@@ -42,9 +44,19 @@ bench-build: ## build the JMH benchmarks against the current code
 bench: bench-build ## run the JMH benchmarks with the allocation profiler (minutes)
 	java -jar benchmarks/target/benchmarks.jar -prof gc -wi 2 -i 3 -w 1s -r 1s $(BENCH_ARGS)
 
+bench-alloc: bench-build ## fail when an operation allocates more bytes than the baseline
+	bash scripts/check-allocation.sh
+
+bench-baseline: bench-build ## rewrite the allocation baseline from a run on this JDK
+	bash scripts/check-allocation.sh --update
+
 fuzz-build: ## build the fuzz targets against the current code and run them on their seeds
 	$(MVN) install -DskipTests
 	$(MVN) -f fuzz/pom.xml clean verify
+
+examples: ## build the example application against the current code and run its tests
+	$(MVN) install -DskipTests
+	$(MVN) -f examples/pom.xml clean verify
 
 format: ## format the code
 	$(MVN) spotless:apply
@@ -58,7 +70,7 @@ docs: ## build the Javadoc; any warning fails
 # Everything Maven Central receives is built too, only the signature is skipped. The
 # class path of each module is written for the scripts that use the jars.
 CLASSPATH_FILES := dependency:build-classpath -Dmdep.outputFile=target/classpath.txt \
-  -Dmdep.includeScope=compile
+  -DincludeScope=compile
 
 check: ## everything the CI checks
 	$(MVN) -P release clean verify $(CLASSPATH_FILES) -Dgpg.skip
@@ -68,7 +80,7 @@ check: ## everything the CI checks
 reproducible: ## build every jar twice and fail unless both builds are identical
 	bash scripts/check-reproducible.sh
 
-native: ## run the JSON modules in a GraalVM native image; needs native-image
+native: ## run the modules in a GraalVM native image; needs native-image
 	$(MVN) clean package $(CLASSPATH_FILES) -DskipTests
 	bash scripts/check-native.sh
 
@@ -90,4 +102,5 @@ next-version: ## move to the version after a released tag (TAG=v1)
 clean: ## remove build output
 	$(MVN) clean
 	$(MVN) -f benchmarks/pom.xml clean
+	$(MVN) -f examples/pom.xml clean
 	$(MVN) -f fuzz/pom.xml clean

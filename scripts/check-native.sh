@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Builds a GraalVM native image that writes and reads results with both JSON
-# modules, then runs it: the library holds no reflection a native image cannot
-# see. Run after "make native" has packaged the modules and written their class
+# modules and drives the Resilience4j, gRPC and Micrometer modules, then runs it:
+# the library holds no reflection a native image cannot see. Run after "make native" has packaged the modules and written their class
 # paths; needs native-image on the PATH.
 set -euo pipefail
 
 readonly work="target/native-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
-readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x]'
+readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]]'
+readonly modules=(result result-jackson result-jackson3 result-resilience4j result-grpc result-micrometer)
 
 if ! command -v native-image > /dev/null; then
   echo "native-image is not on the PATH: install GraalVM first." >&2
@@ -35,11 +36,15 @@ module_jar() {
 runtime_path() {
   local module=$1
   tr ':' '\n' < "$module/target/classpath.txt" \
-    | grep -v -e jspecify -e error_prone -e /target/ -e io/github/af2b | paste -sd:
+    | { grep -v -e jspecify -e error_prone -e /target/ -e io/github/af2b || true; } | paste -sd:
 }
 
-classpath="$(module_jar result):$(module_jar result-jackson):$(module_jar result-jackson3)"
-classpath+=":$(runtime_path result-jackson):$(runtime_path result-jackson3)"
+classpath=""
+for module in "${modules[@]}"; do
+  classpath+="${classpath:+:}$(module_jar "$module")"
+  dependencies=$(runtime_path "$module")
+  classpath+="${dependencies:+:$dependencies}"
+done
 readonly classpath
 
 mkdir -p "$work/src/demo" "$work/classes"
@@ -49,6 +54,17 @@ package demo;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.af2b.result.Result;
+import io.github.af2b.result.ResultStages;
+import io.github.af2b.result.grpc.GrpcResults;
+import io.github.af2b.result.micrometer.ResultMeter;
+import io.github.af2b.result.resilience4j.ResultRetries;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryConfig;
+import io.grpc.Status;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import tools.jackson.databind.json.JsonMapper;
 
 public final class Main {
@@ -66,7 +82,46 @@ public final class Main {
     Result<Integer, String> read3 =
         jackson3.readValue(
             written3, new tools.jackson.core.type.TypeReference<Result<Integer, String>>() {});
-    System.out.println(written2 + " " + written3 + " " + read2 + " " + read3);
+    System.out.println(
+        String.join(
+            " ",
+            written2,
+            written3,
+            read2.toString(),
+            read3.toString(),
+            retried().toString(),
+            String.valueOf(counted()),
+            failedCall(),
+            Result.<Integer, String>err("x").context("loading").errorOptional().orElseThrow().describe(),
+            ResultStages.sequenceFailFast(
+                    List.of(CompletableFuture.completedFuture(Result.<Integer, String>ok(1))))
+                .toCompletableFuture()
+                .join()
+                .toString()));
+  }
+
+  private static Result<Integer, String> retried() {
+    var config = RetryConfig.custom().maxAttempts(2).waitDuration(Duration.ZERO).build();
+    var retry = Retry.of("quotes", ResultRetries.retryingErrors(config));
+    int[] calls = {0};
+    java.util.function.Supplier<Result<Integer, String>> quote =
+        () -> ++calls[0] == 1 ? Result.err("busy") : Result.ok(2);
+    return Retry.decorateSupplier(retry, quote).get();
+  }
+
+  private static double counted() {
+    var registry = new SimpleMeterRegistry();
+    ResultMeter.<String>of(registry, "demo").record(Result.err("x"));
+    return registry.get("demo").tag("error", "String").counter().count();
+  }
+
+  private static String failedCall() {
+    Result<String, Status> call =
+        GrpcResults.attempt(
+            () -> {
+              throw Status.UNAVAILABLE.asRuntimeException();
+            });
+    return call.errorOptional().orElseThrow().getCode().name();
   }
 }
 JAVA
@@ -82,4 +137,4 @@ if [[ $actual != "$expected" ]]; then
   exit 1
 fi
 
-echo "Both JSON modules work in a native image."
+echo "The JSON, Resilience4j, gRPC and Micrometer modules work in a native image."
