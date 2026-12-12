@@ -66,6 +66,28 @@ class ResultAssertTest {
   }
 
   @Test
+  void comparesArraysElementByElement() {
+    var bytes = Result.<byte[], int[]>ok(new byte[] {1, 2});
+    var codes = Result.<byte[], int[]>err(new int[] {3, 4});
+
+    ResultAssert.assertThat(bytes).hasValue(new byte[] {1, 2});
+    ResultAssert.assertThat(codes).hasError(new int[] {3, 4});
+    AssertionError value =
+        assertThrows(
+            AssertionError.class, () -> ResultAssert.assertThat(bytes).hasValue(new byte[] {1}));
+    AssertionError error =
+        assertThrows(
+            AssertionError.class, () -> ResultAssert.assertThat(codes).hasError(new int[] {3}));
+
+    assertEquals(
+        String.format("%nExpecting the value:%n  [1, 2]%nto be:%n  [1]%nbut it was not"),
+        value.getMessage());
+    assertEquals(
+        String.format("%nExpecting the error:%n  [3, 4]%nto be:%n  [3]%nbut it was not"),
+        error.getMessage());
+  }
+
+  @Test
   void runsTheRequirementsOnTheMatchingSideOnly() {
     var seen = new ArrayList<Object>();
     ResultAssert<Integer, String> onSuccess = ResultAssert.assertThat(success);
