@@ -85,16 +85,15 @@ public final class ResultMeter<E> {
    */
   public <T, F extends E> Result<T, F> record(Result<T, F> result) {
     Objects.requireNonNull(result, "result");
-    var counter = Counter.builder(name);
-    switch (result) {
-      case Result.Ok<T, F> success -> counter.tag(OUTCOME_TAG, SUCCESS).tag(ERROR_TAG, NO_ERROR);
-      // A type pattern: javac 21 crashes on a record pattern whose error type is a type variable.
-      case Result.Err<T, F> failed ->
-          counter
-              .tag(OUTCOME_TAG, FAILURE)
-              .tag(
-                  ERROR_TAG, Objects.requireNonNull(errorType.apply(failed.error()), "error type"));
-    }
+    // A fold, not a switch: javac 21 crashes on a record pattern whose error type is a type
+    // variable, and a type pattern for the success leaves a binding unread.
+    Counter.Builder counter =
+        result.fold(
+            value -> Counter.builder(name).tag(OUTCOME_TAG, SUCCESS).tag(ERROR_TAG, NO_ERROR),
+            error ->
+                Counter.builder(name)
+                    .tag(OUTCOME_TAG, FAILURE)
+                    .tag(ERROR_TAG, Objects.requireNonNull(errorType.apply(error), "error type")));
     counter.register(registry).increment();
     return result;
   }

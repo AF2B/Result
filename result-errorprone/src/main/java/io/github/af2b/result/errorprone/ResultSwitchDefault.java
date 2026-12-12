@@ -52,11 +52,10 @@ public final class ResultSwitchDefault extends BugChecker
     return defaultCase(cases).map(this::describeMatch).orElse(Description.NO_MATCH);
   }
 
-  private static Optional<CaseTree> defaultCase(List<? extends CaseTree> cases) {
+  private static Optional<? extends CaseTree> defaultCase(List<? extends CaseTree> cases) {
     return cases.stream()
         .filter(branch ->
             branch.getLabels().stream().anyMatch(label -> label instanceof DefaultCaseLabelTree))
-        .map(CaseTree.class::cast)
         .findFirst();
   }
 }
