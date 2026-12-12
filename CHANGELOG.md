@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [7] - 2026-12-12
+
 ### Added
 
 - `result-spring-tx`: a `@Transactional` method that returns an error rolls back, through `ResultRollbackAdvisor`; `ResultTransactions.execute` does the same without annotations. `result-spring-boot` configures the advisor.
