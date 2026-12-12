@@ -2,18 +2,23 @@ package io.github.af2b.result.spring.boot;
 
 import io.github.af2b.result.Result;
 import io.github.af2b.result.spring.ResultResponseAdvice;
+import io.github.af2b.result.spring.tx.ResultRollbackAdvisor;
 import io.github.af2b.result.webflux.ResultResponseHandler;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Role;
 import org.springframework.core.ReactiveAdapterRegistry;
 import org.springframework.http.codec.ServerCodecConfigurer;
+import org.springframework.transaction.interceptor.TransactionAttributeSource;
 import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
 
 /**
@@ -25,7 +30,9 @@ import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
  *   <li>a {@link ResultResponseAdvice} for Spring MVC;
  *   <li>a {@link ResultResponseHandler} for Spring WebFlux;
  *   <li>with springdoc, the documentation of a method that returns a result shows the schema of its
- *       value, as the response does.
+ *       value, as the response does;
+ *   <li>with {@code result-spring-tx} and transactions, a {@code ResultRollbackAdvisor}: a
+ *       {@code @Transactional} method that returns an error rolls back, since 7.
  * </ul>
  *
  * <p>The errors are described by the {@code ProblemMapper<Object>} bean of the stack when there is
@@ -37,7 +44,8 @@ import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
 @AutoConfiguration(
     afterName = {
       "org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration",
-      "org.springframework.boot.webflux.autoconfigure.WebFluxAutoConfiguration"
+      "org.springframework.boot.webflux.autoconfigure.WebFluxAutoConfiguration",
+      "org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration"
     })
 public class ResultAutoConfiguration {
 
@@ -86,6 +94,21 @@ public class ResultAutoConfiguration {
     @Bean
     InitializingBean resultResponseWrapper() {
       return () -> SpringDocUtils.getConfig().addResponseWrapperToIgnore(Result.class);
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @ConditionalOnClass(name = "io.github.af2b.result.spring.tx.ResultRollbackAdvisor")
+  @ConditionalOnBean(TransactionAttributeSource.class)
+  static class TransactionResults {
+
+    // Registered after the transaction advisor of Spring Boot, so it runs inside the transaction.
+    @Bean
+    @ConditionalOnMissingBean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    static ResultRollbackAdvisor resultRollbackAdvisor(
+        TransactionAttributeSource transactionAttributeSource) {
+      return new ResultRollbackAdvisor(transactionAttributeSource);
     }
   }
 }

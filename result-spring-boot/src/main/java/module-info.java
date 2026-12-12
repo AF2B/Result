@@ -14,6 +14,7 @@ module io.github.af2b.result.spring.boot {
   requires spring.context;
   requires spring.core;
   requires static io.github.af2b.result.spring;
+  requires static io.github.af2b.result.spring.tx;
   requires static io.github.af2b.result.webflux;
   requires static org.springdoc.openapi.common;
   requires static org.jspecify;
