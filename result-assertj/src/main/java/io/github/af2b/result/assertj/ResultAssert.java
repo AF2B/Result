@@ -4,6 +4,7 @@ import io.github.af2b.result.Result;
 import java.util.Objects;
 import java.util.function.Consumer;
 import org.assertj.core.api.AbstractAssert;
+import org.assertj.core.api.ObjectAssert;
 
 /**
  * Assertions on a {@link Result}, in the AssertJ style:
@@ -48,7 +49,7 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
    * @return these assertions
    */
   public ResultAssert<T, E> isOk() {
-    value();
+    valueOrFail();
     return this;
   }
 
@@ -58,7 +59,7 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
    * @return these assertions
    */
   public ResultAssert<T, E> isErr() {
-    error();
+    errorOrFail();
     return this;
   }
 
@@ -70,7 +71,7 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
    */
   public ResultAssert<T, E> hasValue(T expected) {
     Objects.requireNonNull(expected, "expected");
-    T value = value();
+    T value = valueOrFail();
     if (!value.equals(expected)) {
       throw failure(EXPECTED_VALUE, shown(value), shown(expected));
     }
@@ -85,7 +86,7 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
    */
   public ResultAssert<T, E> hasError(E expected) {
     Objects.requireNonNull(expected, "expected");
-    E error = error();
+    E error = errorOrFail();
     if (!error.equals(expected)) {
       throw failure(EXPECTED_ERROR, shown(error), shown(expected));
     }
@@ -100,7 +101,7 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
    */
   public ResultAssert<T, E> hasValueSatisfying(Consumer<? super T> requirements) {
     Objects.requireNonNull(requirements, "requirements");
-    requirements.accept(value());
+    requirements.accept(valueOrFail());
     return this;
   }
 
@@ -112,12 +113,34 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
    */
   public ResultAssert<T, E> hasErrorSatisfying(Consumer<? super E> requirements) {
     Objects.requireNonNull(requirements, "requirements");
-    requirements.accept(error());
+    requirements.accept(errorOrFail());
     return this;
   }
 
+  /**
+   * Checks that the result is a success, then moves on to assertions on its value, which show it as
+   * these assertions do.
+   *
+   * @return the assertions on the value
+   * @since 8
+   */
+  public ObjectAssert<T> extractingValue() {
+    return new ObjectAssert<>(valueOrFail()).withRepresentation(info.representation());
+  }
+
+  /**
+   * Checks that the result is a failure, then moves on to assertions on its error, which show it as
+   * these assertions do.
+   *
+   * @return the assertions on the error
+   * @since 8
+   */
+  public ObjectAssert<E> extractingError() {
+    return new ObjectAssert<>(errorOrFail()).withRepresentation(info.representation());
+  }
+
   // The value of a success; fails the assertion on anything else.
-  private T value() {
+  private T valueOrFail() {
     isNotNull();
     return actual.fold(
         value -> value,
@@ -127,7 +150,7 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
   }
 
   // The error of a failure; fails the assertion on anything else.
-  private E error() {
+  private E errorOrFail() {
     isNotNull();
     return actual.fold(
         value -> {
