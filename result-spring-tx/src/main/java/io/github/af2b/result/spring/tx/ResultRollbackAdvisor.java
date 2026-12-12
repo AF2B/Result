@@ -9,7 +9,9 @@ import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aop.Pointcut;
 import org.springframework.aop.support.AbstractPointcutAdvisor;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.aop.support.StaticMethodMatcherPointcut;
+import org.springframework.core.BridgeMethodResolver;
 import org.springframework.transaction.NoTransactionException;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.interceptor.TransactionAttributeSource;
@@ -24,13 +26,14 @@ import org.springframework.transaction.interceptor.TransactionAttributeSource;
  *
  * {@snippet class=io.github.af2b.result.spring.tx.snippets.TransactionSnippetsTest region=advisor}
  *
- * <p>It applies to methods that return a {@link Result} and have a transaction attribute. It must
- * run inside the transaction, so its order is the lowest, {@code Ordered.LOWEST_PRECEDENCE}; with
- * {@code @EnableTransactionManagement}, declare it after that annotation or give the transactions a
- * higher precedence. When it runs outside the transaction it fails loudly instead of letting the
- * error commit. An error of a method that joins an outer transaction marks the whole transaction
- * for rollback, as an exception does. Methods that return a {@code CompletionStage} are not
- * covered: their transaction ends before the stage completes.
+ * <p>It applies to methods that return a {@link Result} and have a transaction attribute, including
+ * those that implement a generic method, such as {@code R run()} of an interface whose {@code R} is
+ * a result. It must run inside the transaction, so its order is the lowest, {@code
+ * Ordered.LOWEST_PRECEDENCE}; with {@code @EnableTransactionManagement}, declare it after that
+ * annotation or give the transactions a higher precedence. When it runs outside the transaction it
+ * fails loudly instead of letting the error commit. An error of a method that joins an outer
+ * transaction marks the whole transaction for rollback, as an exception does. Methods that return a
+ * {@code CompletionStage} are not covered: their transaction ends before the stage completes.
  *
  * @since 7
  */
@@ -53,9 +56,14 @@ public final class ResultRollbackAdvisor extends AbstractPointcutAdvisor {
   @Override
   public Pointcut getPointcut() {
     return new StaticMethodMatcherPointcut() {
+      // The method called may be that of a generic interface, declared to return Object: the
+      // method of the target, past its bridge, tells whether it returns a result.
       @Override
       public boolean matches(Method method, Class<?> targetClass) {
-        return Result.class.isAssignableFrom(method.getReturnType())
+        Method specific =
+            BridgeMethodResolver.findBridgedMethod(
+                AopUtils.getMostSpecificMethod(method, targetClass));
+        return Result.class.isAssignableFrom(specific.getReturnType())
             && attributes.getTransactionAttribute(method, targetClass) != null;
       }
     };
