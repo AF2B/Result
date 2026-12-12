@@ -8,7 +8,7 @@
 
   <groupId>io.github.af2b</groupId>
   <artifactId>result-parent</artifactId>
-  <version>7-SNAPSHOT</version>
+  <version>7</version>
   <packaging>pom</packaging>
 
   <name>Result parent</name>
