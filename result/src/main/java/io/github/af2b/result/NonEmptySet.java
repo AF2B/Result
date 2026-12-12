@@ -3,6 +3,7 @@ package io.github.af2b.result;
 import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Collections;
@@ -217,6 +218,17 @@ public final class NonEmptySet<T> implements Iterable<T>, Serializable {
     if (elements == null || elements.isEmpty() || elements.contains(null)) {
       throw new InvalidObjectException("A NonEmptySet needs elements, none null.");
     }
+  }
+
+  /**
+   * Replaces the set read from a stream with one that owns a copy of its elements: a forged stream
+   * can hand out the elements it was read with, and changing them would empty the set.
+   *
+   * @return the set with copied elements
+   */
+  @Serial
+  private Object readResolve() {
+    return new NonEmptySet<>(new LinkedHashSet<>(elements));
   }
 
   @Override

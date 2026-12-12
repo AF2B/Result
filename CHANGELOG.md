@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+### Fixed
+
+- A `NonEmptySet` or `NonEmptyMap` read with Java serialization owns a copy of its elements: a forged stream could keep a reference to them and empty the collection afterwards.
+
 ## [7] - 2026-12-12
 
 ### Added

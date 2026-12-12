@@ -94,6 +94,15 @@ class NonEmptyMapTest {
   }
 
   @Test
+  void keepsItsEntriesFromAStreamThatSharesThem() throws Exception {
+    var prices = prices();
+    var shared = new Serialized.Sharing(prices, Serialized.field(prices, "entries").get(prices));
+    var read = (Serialized.Sharing) Serialized.roundTrip(shared);
+    ((Map<?, ?>) read.part()).clear();
+    assertEquals(prices(), read.whole());
+  }
+
+  @Test
   void rejectsForgedStreams() throws Exception {
     assertThrows(InvalidObjectException.class, () -> Serialized.read(forged(Map::clear)));
     assertThrows(

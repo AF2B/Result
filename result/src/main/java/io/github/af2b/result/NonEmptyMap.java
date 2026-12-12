@@ -3,6 +3,7 @@ package io.github.af2b.result;
 import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -183,6 +184,17 @@ public final class NonEmptyMap<K, V> implements Serializable {
         || entries.containsValue(null)) {
       throw new InvalidObjectException("A NonEmptyMap needs entries, no key or value null.");
     }
+  }
+
+  /**
+   * Replaces the map read from a stream with one that owns a copy of its entries: a forged stream
+   * can hand out the entries it was read with, and changing them would empty the map.
+   *
+   * @return the map with copied entries
+   */
+  @Serial
+  private Object readResolve() {
+    return new NonEmptyMap<>(new LinkedHashMap<>(entries));
   }
 
   @Override

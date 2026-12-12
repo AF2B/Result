@@ -29,6 +29,12 @@ final class Serialized {
     return read(bytes(original));
   }
 
+  /**
+   * An object and a part of it in one stream, as a forged stream can carry them: reading the stream
+   * hands out the part the object was read with.
+   */
+  record Sharing(Object whole, Object part) implements java.io.Serializable {}
+
   /** Opens a private field, to forge what a stream could carry. */
   static java.lang.reflect.Field field(Object owner, String name) throws NoSuchFieldException {
     var field = owner.getClass().getDeclaredField(name);
