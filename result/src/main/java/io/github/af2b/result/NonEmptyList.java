@@ -49,6 +49,26 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   }
 
   /**
+   * Builds a list of the given elements, in order.
+   *
+   * @param head the first element
+   * @param tail the other elements
+   * @param <T> type of the elements
+   * @return the list
+   * @throws NullPointerException if an element or the array of the others is {@code null}
+   * @since 8
+   */
+  @SafeVarargs
+  public static <T> NonEmptyList<T> of(T head, T... tail) {
+    // Read element by element: handing the array on would let it escape, which javac warns of.
+    var others = new ArrayList<T>(tail.length);
+    for (T element : tail) {
+      others.add(element);
+    }
+    return new NonEmptyList<>(head, others);
+  }
+
+  /**
    * Builds a list from one that may be empty.
    *
    * @param items the elements

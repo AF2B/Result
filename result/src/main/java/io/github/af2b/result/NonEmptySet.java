@@ -60,6 +60,26 @@ public final class NonEmptySet<T> implements Iterable<T>, Serializable {
   }
 
   /**
+   * Builds a set of the given elements, in order, keeping the first of equal elements.
+   *
+   * @param first the first element
+   * @param rest the other elements
+   * @param <T> type of the elements
+   * @return the set
+   * @throws NullPointerException if an element or the array of the others is {@code null}
+   * @since 8
+   */
+  @SafeVarargs
+  public static <T> NonEmptySet<T> of(T first, T... rest) {
+    var elements = new LinkedHashSet<T>();
+    elements.add(Objects.requireNonNull(first, "element"));
+    for (T element : rest) {
+      elements.add(Objects.requireNonNull(element, "element"));
+    }
+    return new NonEmptySet<>(elements);
+  }
+
+  /**
    * Builds a set from a collection that may be empty, keeping the first of equal elements.
    *
    * @param items the elements, none {@code null}
