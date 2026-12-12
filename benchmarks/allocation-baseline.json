@@ -5,7 +5,7 @@
     "flatMapFailure": 0,
     "mapFailure": 0,
     "mapSuccess": 16,
-    "sequenceAllMixed": 4248,
+    "sequenceAllMixed": 1608,
     "sequenceStreamFailingEarly": 288,
     "sequenceSuccesses": 2280
   }

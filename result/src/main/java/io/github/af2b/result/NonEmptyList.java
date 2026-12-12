@@ -76,10 +76,8 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
    * @return the list, or an empty optional when there is no element
    */
   public static <T> Optional<NonEmptyList<T>> from(List<? extends T> items) {
-    return items.stream()
-        .findFirst()
-        .map(first ->
-            new NonEmptyList<T>(first, List.copyOf(items.stream().skip(HEAD_SIZE).toList())));
+    Objects.requireNonNull(items, "items");
+    return items.isEmpty() ? Optional.empty() : Optional.of(fromNonEmpty(items));
   }
 
   /**
@@ -311,8 +309,9 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   }
 
   // Builds a list from elements that are known to include at least one.
-  private static <T> NonEmptyList<T> fromNonEmpty(List<T> elements) {
-    return new NonEmptyList<>(elements.getFirst(), elements.subList(HEAD_SIZE, elements.size()));
+  static <T> NonEmptyList<T> fromNonEmpty(List<? extends T> elements) {
+    return new NonEmptyList<T>(
+        elements.getFirst(), List.copyOf(elements.subList(HEAD_SIZE, elements.size())));
   }
 
   // A list is immutable, so reading it at a wider type is safe.
