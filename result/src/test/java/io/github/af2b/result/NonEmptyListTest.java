@@ -1,12 +1,16 @@
 package io.github.af2b.result;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -15,6 +19,23 @@ class NonEmptyListTest {
 
   private static final NonEmptyList<Integer> SINGLE = NonEmptyList.of(1);
   private static final NonEmptyList<Integer> THREE = new NonEmptyList<>(1, List.of(2, 3));
+
+  @Test
+  void iteratesHeadFirstAndStopsAtTheEnd() {
+    var iterator = THREE.iterator();
+    var seen = new ArrayList<Integer>();
+    while (iterator.hasNext()) {
+      seen.add(iterator.next());
+    }
+    assertEquals(List.of(1, 2, 3), seen);
+    assertThrows(NoSuchElementException.class, iterator::next);
+
+    var single = SINGLE.iterator();
+    assertTrue(single.hasNext());
+    assertEquals(1, single.next());
+    assertFalse(single.hasNext());
+    assertThrows(NoSuchElementException.class, single::next);
+  }
 
   @Test
   void ofTakesTheElementsInOrder() {
