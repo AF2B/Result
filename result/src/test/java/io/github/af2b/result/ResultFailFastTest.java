@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 
 class ResultFailFastTest {
@@ -68,6 +69,25 @@ class ResultFailFastTest {
             List.of(slow, CompletableFuture.<Result<Integer, String>>completedFuture(null)));
     var thrown = assertThrows(ExecutionException.class, () -> now(all));
     assertInstanceOf(NullPointerException.class, thrown.getCause());
+    assertTrue(slow.isCancelled());
+  }
+
+  @Test
+  void cancellingTheAnswerCancelsTheStagesLeft() {
+    var done = CompletableFuture.completedFuture(Result.<Integer, String>ok(1));
+    var slow = new CompletableFuture<Result<Integer, String>>();
+    CompletionStage<Result<List<Integer>, String>> all =
+        ResultStages.sequenceFailFast(List.of(done, slow));
+    assertTrue(all.toCompletableFuture().cancel(true));
+    assertTrue(slow.isCancelled());
+    assertFalse(done.isCancelled());
+  }
+
+  @Test
+  void aTimeoutOfTheAnswerCancelsTheStagesLeft() {
+    var slow = new CompletableFuture<Result<Integer, String>>();
+    var all = ResultStages.sequenceFailFast(List.of(slow)).toCompletableFuture();
+    all.completeExceptionally(new TimeoutException());
     assertTrue(slow.isCancelled());
   }
 

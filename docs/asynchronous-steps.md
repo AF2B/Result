@@ -47,7 +47,7 @@ Wait for all when every answer matters, such as validating every line of a file 
 
 ## What cancelling does
 
-A cancelled `CompletableFuture` completes with a `CancellationException` at once, so nothing waits on it. It does not interrupt the thread that computes it: a step started with `supplyAsync` runs to its end, and its value is dropped. A step that holds a costly resource checks for itself whether it is still wanted.
+A cancelled `CompletableFuture` completes with a `CancellationException` at once, so nothing waits on it. Cancelling the stage that `FailFast` methods give, or a timeout on it such as `orTimeout`, cancels the stages left too. It does not interrupt the thread that computes it: a step started with `supplyAsync` runs to its end, and its value is dropped. A step that holds a costly resource checks for itself whether it is still wanted.
 
 ## Failures are not errors
 
