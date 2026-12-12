@@ -236,20 +236,33 @@ public final class ResultStages {
     return sequenceFailFast(stages);
   }
 
-  // Completes the answer with the first error or failure, and cancels the stages left.
+  // Completes the answer with the first error or failure, and cancels the stages left. A type
+  // pattern, not a record pattern: next to an if, the type of its binding crashes the
+  // AlreadyChecked
+  // check of Error Prone on JDK 21.
   private static <T, E> BiConsumer<Result<? extends T, ? extends E>, Throwable> stopAtFirstError(
       CompletableFuture<Result<List<T>, E>> answer, List<? extends CompletableFuture<?>> futures) {
     return (result, failure) -> {
       if (failure != null) {
         answer.completeExceptionally(failure);
-      } else if (result == null) {
-        answer.completeExceptionally(new NullPointerException("result"));
-      } else if (result instanceof Result.Err<? extends T, ? extends E>(var error)) {
-        answer.complete(Result.err(error));
-      } else {
+        cancelAll(futures);
         return;
       }
-      futures.forEach(future -> future.cancel(true));
+      switch (result) {
+        case null -> {
+          answer.completeExceptionally(new NullPointerException("result"));
+          cancelAll(futures);
+        }
+        case Result.Err<? extends T, ? extends E> failed -> {
+          answer.complete(Result.err(failed.error()));
+          cancelAll(futures);
+        }
+        case Result.Ok<? extends T, ? extends E> success -> {}
+      }
     };
+  }
+
+  private static void cancelAll(List<? extends CompletableFuture<?>> futures) {
+    futures.forEach(future -> future.cancel(true));
   }
 }

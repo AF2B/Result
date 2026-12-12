@@ -88,10 +88,12 @@ public final class ResultMeter<E> {
     var counter = Counter.builder(name);
     switch (result) {
       case Result.Ok<T, F> success -> counter.tag(OUTCOME_TAG, SUCCESS).tag(ERROR_TAG, NO_ERROR);
-      case Result.Err<T, F>(var error) ->
+      // A type pattern: javac 21 crashes on a record pattern whose error type is a type variable.
+      case Result.Err<T, F> failed ->
           counter
               .tag(OUTCOME_TAG, FAILURE)
-              .tag(ERROR_TAG, Objects.requireNonNull(errorType.apply(error), "error type"));
+              .tag(
+                  ERROR_TAG, Objects.requireNonNull(errorType.apply(failed.error()), "error type"));
     }
     counter.register(registry).increment();
     return result;
