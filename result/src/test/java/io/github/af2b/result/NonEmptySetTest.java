@@ -106,6 +106,15 @@ class NonEmptySetTest {
     assertThrows(InvalidObjectException.class, () -> Serialized.read(bytes));
   }
 
+  @Test
+  void keepsItsElementsFromAStreamThatSharesThem() throws Exception {
+    var words = set("b", "a");
+    var shared = new Serialized.Sharing(words, Serialized.field(words, "elements").get(words));
+    var read = (Serialized.Sharing) Serialized.roundTrip(shared);
+    ((Set<?>) read.part()).clear();
+    assertEquals(words, read.whole());
+  }
+
   // The bytes of a set whose elements were changed behind its back.
   @SuppressWarnings("unchecked")
   private static byte[] forged(java.util.function.Consumer<Set<Object>> change) throws Exception {
