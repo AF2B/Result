@@ -278,14 +278,19 @@ public sealed interface Result<T, E> extends Serializable {
       Function<? super A, ? extends Result<? extends B, ? extends E>> transform) {
     Objects.requireNonNull(items, "items");
     Objects.requireNonNull(transform, "transform");
-    var outcomes = new ArrayList<Result<B, E>>();
+    // One pass, straight into the two sides: no list of the results, no partition.
+    var values = new ArrayList<B>();
+    var errors = new ArrayList<E>();
     for (A item : items) {
-      outcomes.add(narrow(transform.apply(item)));
+      switch (Result.<B, E>narrow(transform.apply(item))) {
+        case Ok<B, E>(var value) -> values.add(value);
+        case Err<B, E>(var error) -> errors.add(error);
+      }
     }
-    Partition<B, E> split = Result.<B, E>partition(outcomes);
-    return NonEmptyList.<E>from(split.errors())
-        .<Result<List<B>, NonEmptyList<E>>>map(errors -> new Err<>(errors))
-        .orElseGet(() -> new Ok<>(split.values()));
+    if (errors.isEmpty()) {
+      return new Ok<>(List.copyOf(values));
+    }
+    return new Err<>(NonEmptyList.fromNonEmpty(errors));
   }
 
   /**
