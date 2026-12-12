@@ -368,10 +368,11 @@ static Result<Integer, Throwable> fromVavr(Try<Integer> attempt) {
 
 ## Transactions
 
-Spring rolls a transaction back when a method throws, not when it returns an error. Add `result-spring-tx`, and a `@Transactional` method that returns an error rolls back too:
+Spring rolls a transaction back when a method throws, not when it returns an error. Add `result-spring-tx` and declare its advisor as an infrastructure bean, which `@EnableTransactionManagement` applies; a `@Transactional` method that returns an error then rolls back too:
 
 ```java
 @Bean
+@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
 static ResultRollbackAdvisor resultRollbackAdvisor(TransactionAttributeSource attributes) {
   return new ResultRollbackAdvisor(attributes);
 }

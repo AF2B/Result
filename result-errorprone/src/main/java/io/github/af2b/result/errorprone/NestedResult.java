@@ -19,7 +19,8 @@ import javax.lang.model.type.TypeMirror;
 /**
  * Reports {@code map} with a function that returns a result, which nests one result in another:
  * {@code flatMap} chains them instead. The check offers {@code flatMap} as the fix when both
- * results have the same error type, which {@code flatMap} needs.
+ * results have the same error type, which {@code flatMap} needs. The fix changes the type of the
+ * expression to the inner result: a declared type that names the nested result changes with it.
  *
  * @since 7
  */

@@ -12,6 +12,10 @@ import java.util.function.Predicate;
  * {@snippet class=io.github.af2b.result.resilience4j.snippets.ResilienceSnippetsTest
  * region=breaker}
  *
+ * <p>The configuration replaces the result predicate of the base, if it had one, and keeps its
+ * other settings. Give it only to steps whose error is an {@code E}: Java does not check that at
+ * run time, and the predicate fails with a {@code ClassCastException} on an error of another type.
+ *
  * @since 7
  */
 public final class ResultCircuitBreakers {
