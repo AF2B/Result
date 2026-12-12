@@ -86,6 +86,38 @@ class ResultFailFastTest {
   }
 
   @Test
+  void cancelsTheStartedStepsWhenAStepFails() {
+    var started = new CompletableFuture<Result<Integer, String>>();
+    assertThrows(
+        IllegalStateException.class,
+        () ->
+            ResultStages.<String, Integer, String>traverseFailFast(
+                List.of("a", "b"),
+                text -> {
+                  if (text.equals("b")) {
+                    throw new IllegalStateException("broken step");
+                  }
+                  return started;
+                }));
+    assertTrue(started.isCancelled());
+    var first = new CompletableFuture<Result<Integer, String>>();
+    assertThrows(
+        NullPointerException.class,
+        () ->
+            ResultStages.<String, Integer, String>traverseFailFast(
+                List.of("a", "b"), text -> text.equals("a") ? first : null));
+    assertTrue(first.isCancelled());
+  }
+
+  @Test
+  void takesAnyIterable() throws Exception {
+    var stages =
+        new java.util.LinkedHashSet<CompletionStage<Result<Integer, String>>>(
+            List.of(CompletableFuture.completedStage(Result.ok(1))));
+    assertEquals(Result.ok(List.of(1)), now(ResultStages.sequenceFailFast(stages)));
+  }
+
+  @Test
   void rejectsNull() {
     var stages = new ArrayList<CompletionStage<Result<Integer, String>>>();
     stages.add(null);

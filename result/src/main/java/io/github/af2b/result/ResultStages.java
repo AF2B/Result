@@ -186,10 +186,9 @@ public final class ResultStages {
   // nothing to watch.
   @SuppressWarnings("FutureReturnValueIgnored")
   public static <T, E> CompletionStage<Result<List<T>, E>> sequenceFailFast(
-      List<? extends CompletionStage<? extends Result<? extends T, ? extends E>>> stages) {
+      Iterable<? extends CompletionStage<? extends Result<? extends T, ? extends E>>> stages) {
     Objects.requireNonNull(stages, "stages");
-    List<CompletableFuture<? extends Result<? extends T, ? extends E>>> futures =
-        new ArrayList<>(stages.size());
+    List<CompletableFuture<? extends Result<? extends T, ? extends E>>> futures = new ArrayList<>();
     for (var stage : stages) {
       futures.add(Objects.requireNonNull(stage, "stage").toCompletableFuture());
     }
@@ -214,18 +213,25 @@ public final class ResultStages {
    * @param <E> type of the error
    * @return a stage that completes with every value in the order of the items, or the first error
    *     to complete
+   * @throws NullPointerException if an argument is {@code null} or the step gives {@code null}; the
+   *     stages started before are cancelled, as they are when the step throws
    * @since 7
    */
   public static <A, B, E> CompletionStage<Result<List<B>, E>> traverseFailFast(
-      List<? extends A> items,
+      Iterable<? extends A> items,
       Function<? super A, ? extends CompletionStage<? extends Result<? extends B, ? extends E>>>
           step) {
     Objects.requireNonNull(items, "items");
     Objects.requireNonNull(step, "step");
-    List<CompletionStage<? extends Result<? extends B, ? extends E>>> stages =
-        new ArrayList<>(items.size());
-    for (A item : items) {
-      stages.add(step.apply(item));
+    List<CompletionStage<? extends Result<? extends B, ? extends E>>> stages = new ArrayList<>();
+    try {
+      for (A item : items) {
+        stages.add(Objects.requireNonNull(step.apply(item), "stage"));
+      }
+    } catch (RuntimeException failed) {
+      // The steps already started would run on unobserved: stop them before giving up.
+      stages.forEach(stage -> stage.toCompletableFuture().cancel(true));
+      throw failed;
     }
     return sequenceFailFast(stages);
   }
