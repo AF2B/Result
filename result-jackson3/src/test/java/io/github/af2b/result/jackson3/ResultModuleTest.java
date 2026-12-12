@@ -106,6 +106,12 @@ class ResultModuleTest {
     var deserializers = new ResultModule.ResultDeserializers();
 
     assertTrue(deserializers.hasDeserializerFor(mapper.deserializationConfig(), Result.class));
+    assertTrue(
+        deserializers.hasDeserializerFor(
+            mapper.deserializationConfig(), io.github.af2b.result.NonEmptySet.class));
+    assertTrue(
+        deserializers.hasDeserializerFor(
+            mapper.deserializationConfig(), io.github.af2b.result.NonEmptyMap.class));
     assertFalse(deserializers.hasDeserializerFor(mapper.deserializationConfig(), Point.class));
   }
 

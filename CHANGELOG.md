@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 - `NonEmptyList.of(head, tail...)` and `NonEmptySet.of(first, rest...)` build a collection of several elements in one call.
 - `result-jqwik`: `ResultArbitraries.nonEmptySets` and `nonEmptyMaps`, and `@ForAll` parameters of type `NonEmptySet` and `NonEmptyMap`.
+- `result-jackson` and `result-jackson3`: `ResultModule` reads a `NonEmptySet` from a JSON array and writes and reads a `NonEmptyMap` as a JSON object, rejecting an empty or `null`-holding one.
 
 ### Changed
 
