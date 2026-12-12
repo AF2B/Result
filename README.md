@@ -440,7 +440,7 @@ The error tag is the name of an enum constant or the simple name of the error cl
 |---|---|---|
 | `ResultOfVoid` | error | `Result<Void, E>`, which can never succeed; use `Unit` |
 | `NestedResult` | warning | `map` with a function that returns a result; use `flatMap` |
-| `ResultSwitchDefault` | warning | a `default` branch in a `switch` over a result, which hides a missing case |
+| `ResultSwitchDefault` | warning | a `default` branch, or a pattern such as `case Result<?, ?> any` without a guard, in a `switch` over a result, which hides a missing case |
 
 Add it to the annotation processor path, next to Error Prone:
 
