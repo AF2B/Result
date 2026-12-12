@@ -68,7 +68,7 @@ check: ## everything the CI checks
 reproducible: ## build every jar twice and fail unless both builds are identical
 	bash scripts/check-reproducible.sh
 
-native: ## run the JSON modules in a GraalVM native image; needs native-image
+native: ## run the modules in a GraalVM native image; needs native-image
 	$(MVN) clean package $(CLASSPATH_FILES) -DskipTests
 	bash scripts/check-native.sh
 
