@@ -4,6 +4,7 @@ import io.github.af2b.result.NonEmptyMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.deser.std.StdDeserializer;
@@ -29,7 +30,11 @@ final class NonEmptyMapDeserializer extends StdDeserializer<NonEmptyMap<?, ?>> {
 
   @Override
   public NonEmptyMap<?, ?> deserialize(JsonParser parser, DeserializationContext context) {
-    if (!parser.isExpectedStartObjectToken()) {
+    // A type id read as a property of the object leaves the parser on the next field, or at the
+    // end.
+    if (!parser.isExpectedStartObjectToken()
+        && !parser.hasToken(JsonToken.PROPERTY_NAME)
+        && !parser.hasToken(JsonToken.END_OBJECT)) {
       return context.reportInputMismatch(this, "A NonEmptyMap must be a JSON object");
     }
     Map<?, ?> entries = context.readValue(parser, entriesType);

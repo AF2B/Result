@@ -77,7 +77,8 @@ public final class ResultModule extends JacksonModule {
     @Override
     public @Nullable ValueDeserializer<?> findBeanDeserializer(
         JavaType type, DeserializationConfig config, BeanDescription.Supplier description) {
-      if (type.hasRawClass(Result.class)) {
+      // Ok and Err are named by the type ids of @JsonTypeInfo and default typing.
+      if (Result.class.isAssignableFrom(type.getRawClass())) {
         return new ResultDeserializer(type);
       }
       if (type.hasRawClass(NonEmptySet.class)) {
@@ -90,7 +91,7 @@ public final class ResultModule extends JacksonModule {
 
     @Override
     public boolean hasDeserializerFor(DeserializationConfig config, Class<?> valueType) {
-      return valueType == Result.class
+      return Result.class.isAssignableFrom(valueType)
           || valueType == NonEmptySet.class
           || valueType == NonEmptyMap.class;
     }
