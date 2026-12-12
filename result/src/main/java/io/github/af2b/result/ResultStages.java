@@ -1,8 +1,11 @@
 package io.github.af2b.result;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
@@ -161,5 +164,86 @@ public final class ResultStages {
   @SuppressWarnings("unchecked")
   private static <T, E> Result<T, E> widened(Result<? extends T, ? extends E> result) {
     return (Result<T, E>) Objects.requireNonNull(result, "result");
+  }
+
+  /**
+   * Waits for the stages and turns their results into one, stopping at the first error to complete:
+   * the other stages are then cancelled. Cancelling a stage does not interrupt the code that
+   * computes it, such as the supplier of {@code CompletableFuture.supplyAsync}; it frees what waits
+   * on it.
+   *
+   * {@snippet class=io.github.af2b.result.snippets.CoreSnippetsTest region=failFast}
+   *
+   * @param stages the stages
+   * @param <T> type of the values
+   * @param <E> type of the error
+   * @return a stage that completes with every value in the order of the stages, or with the first
+   *     error to complete; it fails when a stage fails or completes with {@code null}, and the
+   *     other stages are cancelled then too
+   * @since 7
+   */
+  // The callbacks only complete the answer, which carries every outcome: their own futures add
+  // nothing to watch.
+  @SuppressWarnings("FutureReturnValueIgnored")
+  public static <T, E> CompletionStage<Result<List<T>, E>> sequenceFailFast(
+      List<? extends CompletionStage<? extends Result<? extends T, ? extends E>>> stages) {
+    Objects.requireNonNull(stages, "stages");
+    List<CompletableFuture<? extends Result<? extends T, ? extends E>>> futures =
+        new ArrayList<>(stages.size());
+    for (var stage : stages) {
+      futures.add(Objects.requireNonNull(stage, "stage").toCompletableFuture());
+    }
+    var answer = new CompletableFuture<Result<List<T>, E>>();
+    for (var future : futures) {
+      future.whenComplete(stopAtFirstError(answer, futures));
+    }
+    CompletableFuture.allOf(futures.toArray(CompletableFuture<?>[]::new))
+        .thenRun(
+            () -> answer.complete(Result.sequence(futures.stream().map(future -> future.join()))));
+    return answer;
+  }
+
+  /**
+   * Starts a step for every item and turns their results into one, stopping at the first error to
+   * complete, as {@link #sequenceFailFast} does.
+   *
+   * @param items the items
+   * @param step starts the step of an item
+   * @param <A> type of the items
+   * @param <B> type of the values
+   * @param <E> type of the error
+   * @return a stage that completes with every value in the order of the items, or the first error
+   *     to complete
+   * @since 7
+   */
+  public static <A, B, E> CompletionStage<Result<List<B>, E>> traverseFailFast(
+      List<? extends A> items,
+      Function<? super A, ? extends CompletionStage<? extends Result<? extends B, ? extends E>>>
+          step) {
+    Objects.requireNonNull(items, "items");
+    Objects.requireNonNull(step, "step");
+    List<CompletionStage<? extends Result<? extends B, ? extends E>>> stages =
+        new ArrayList<>(items.size());
+    for (A item : items) {
+      stages.add(step.apply(item));
+    }
+    return sequenceFailFast(stages);
+  }
+
+  // Completes the answer with the first error or failure, and cancels the stages left.
+  private static <T, E> BiConsumer<Result<? extends T, ? extends E>, Throwable> stopAtFirstError(
+      CompletableFuture<Result<List<T>, E>> answer, List<? extends CompletableFuture<?>> futures) {
+    return (result, failure) -> {
+      if (failure != null) {
+        answer.completeExceptionally(failure);
+      } else if (result == null) {
+        answer.completeExceptionally(new NullPointerException("result"));
+      } else if (result instanceof Result.Err<? extends T, ? extends E>(var error)) {
+        answer.complete(Result.err(error));
+      } else {
+        return;
+      }
+      futures.forEach(future -> future.cancel(true));
+    };
   }
 }

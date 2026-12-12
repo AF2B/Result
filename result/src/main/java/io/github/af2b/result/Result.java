@@ -1109,6 +1109,36 @@ public sealed interface Result<T, E> extends Serializable {
   }
 
   /**
+   * Records what was running when the error happened, so the error says where it came from:
+   *
+   * {@snippet class=io.github.af2b.result.snippets.CoreSnippetsTest region=context}
+   *
+   * <p>To add an outer step to a result that already has a context, use {@code mapError(error ->
+   * error.within(step))}.
+   *
+   * @param step what was running, such as {@code "loading order 42"}
+   * @return the same success, or the error with its first step
+   * @since 7
+   */
+  default Result<T, ErrorContext<E>> context(String step) {
+    Objects.requireNonNull(step, "step");
+    return mapError(error -> ErrorContext.of(error, step));
+  }
+
+  /**
+   * Records what was running when the error happened, building the description only on an error.
+   *
+   * @param step describes what was running; not called on a success
+   * @return the same success, or the error with its first step
+   * @throws NullPointerException if the description is {@code null}
+   * @since 7
+   */
+  default Result<T, ErrorContext<E>> context(Supplier<String> step) {
+    Objects.requireNonNull(step, "step");
+    return mapError(error -> ErrorContext.of(error, step.get()));
+  }
+
+  /**
    * Transforms the error into a given, usually wider, type. It reads better than a type witness
    * when the mapper builds one case of a sealed error:
    *
