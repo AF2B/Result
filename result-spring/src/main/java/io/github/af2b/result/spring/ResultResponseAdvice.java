@@ -1,6 +1,7 @@
 package io.github.af2b.result.spring;
 
 import io.github.af2b.result.Result;
+import io.github.af2b.result.Unit;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;
@@ -19,9 +20,10 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
  * {@snippet class=io.github.af2b.result.spring.snippets.SpringSnippetsTest region=advice}
  *
  * <p>The responses are those of {@link ResultResponses#toResponse(Result, ProblemMapper)}: the
- * value with {@code 200 OK}, nothing with {@code 204 No Content} for {@code Unit}, or the problem
- * detail of the error with its status. A problem written as JSON is sent as {@code
- * application/problem+json}; in another format, it keeps the type negotiated with the client.
+ * value with the status of the {@code @ResponseStatus} of the method or its class, {@code 200 OK}
+ * without one, nothing with {@code 204 No Content} for {@code Unit}, or the problem detail of the
+ * error with its status. A problem written as JSON is sent as {@code application/problem+json}; in
+ * another format, it keeps the type negotiated with the client.
  *
  * @since 4
  */
@@ -65,7 +67,10 @@ public class ResultResponseAdvice implements ResponseBodyAdvice<Object> {
       return body;
     }
     var entity = ResultResponses.toResponse(result, HttpStatus.OK, mapper);
-    response.setStatusCode(entity.getStatusCode());
+    // A value keeps the status Spring has set: that of @ResponseStatus, or 200 OK.
+    if (!(result instanceof Result.Ok<?, ?> success) || success.value() == Unit.INSTANCE) {
+      response.setStatusCode(entity.getStatusCode());
+    }
     // A problem is announced as JSON only when it is written as JSON, not as XML for instance.
     MediaType problemType = entity.getHeaders().getContentType();
     if (problemType != null && selectedContentType.isCompatibleWith(MediaType.APPLICATION_JSON)) {

@@ -250,7 +250,7 @@ Both modules run in a GraalVM native image without reflection configuration; `ma
 
 ## Spring MVC
 
-Add `result-spring` and declare a `ResultResponseAdvice` bean. Controllers then return a `Result`: a success answers `200 OK` with the value as the body, `Unit` answers `204 No Content`, and an error answers with the RFC 9457 problem detail its mapper builds, as `application/problem+json`:
+Add `result-spring` and declare a `ResultResponseAdvice` bean. Controllers then return a `Result`: a success answers with the value as the body and the status of the `@ResponseStatus` of the method, `200 OK` without one, `Unit` answers `204 No Content`, and an error answers with the RFC 9457 problem detail its mapper builds, as `application/problem+json`:
 
 ```java
 @Bean

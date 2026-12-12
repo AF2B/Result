@@ -8,6 +8,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.ReactiveAdapter;
 import org.springframework.core.ReactiveAdapterRegistry;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.HttpMessageWriter;
 import org.springframework.util.ReflectionUtils;
@@ -25,9 +26,10 @@ import reactor.core.publisher.Mono;
  * {@snippet class=io.github.af2b.result.webflux.snippets.WebFluxSnippetsTest region=handler}
  *
  * <p>The responses are those of {@link ResultResponses#toResponse(Result, ProblemMapper)}: the
- * value with {@code 200 OK}, nothing with {@code 204 No Content} for {@code Unit}, or the problem
- * detail of the error with its status, as {@code application/problem+json}. A {@code Mono} that
- * completes empty fails the request, as a result is never {@code null}.
+ * value with the status of the {@code @ResponseStatus} of the method or its class, {@code 200 OK}
+ * without one, nothing with {@code 204 No Content} for {@code Unit}, or the problem detail of the
+ * error with its status, as {@code application/problem+json}. A {@code Mono} that completes empty
+ * fails the request, as a result is never {@code null}.
  *
  * @since 6
  */
@@ -79,7 +81,11 @@ public class ResultResponseHandler implements HandlerResultHandler, Ordered {
     return resolved(result)
         .switchIfEmpty(Mono.error(() -> new NullPointerException("The controller gave no result.")))
         .flatMap(value -> {
-          var entity = ResultResponses.toResponse(value, HttpStatus.OK, mapper);
+          // A value keeps the status WebFlux has set: that of @ResponseStatus, or 200 OK.
+          HttpStatusCode declared = exchange.getResponse().getStatusCode();
+          var entity =
+              ResultResponses.toResponse(
+                  value, declared == null ? HttpStatus.OK : declared, mapper);
           var answer =
               new HandlerResult(result.getHandler(), entity, ENTITY, result.getBindingContext());
           return entities.handleResult(exchange, answer);

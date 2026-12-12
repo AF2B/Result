@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Fixed
 
 - A `NonEmptySet` or `NonEmptyMap` read with Java serialization owns a copy of its elements: a forged stream could keep a reference to them and empty the collection afterwards.
+- `result-spring` and `result-webflux`: a success keeps the status of the `@ResponseStatus` of its method or controller, such as `201 Created`, instead of `200 OK`.
 
 ## [7] - 2026-12-12
 
