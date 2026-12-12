@@ -246,6 +246,8 @@ static String toJson(Result<Integer, String> result) {
 }
 ```
 
+Both modules also read a `NonEmptySet` from a JSON array and write and read a `NonEmptyMap` as a JSON object, in their order; an empty array or object, or one holding `null`, is rejected. A `NonEmptyList` keeps the shape of its record, `{"head": first, "tail": [rest]}`.
+
 Both modules run in a GraalVM native image without reflection configuration; `make native` checks it.
 
 ## Spring MVC

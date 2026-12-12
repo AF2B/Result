@@ -1,5 +1,7 @@
 package io.github.af2b.result.jackson3;
 
+import io.github.af2b.result.NonEmptyMap;
+import io.github.af2b.result.NonEmptySet;
 import io.github.af2b.result.Result;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.Version;
@@ -22,6 +24,11 @@ import tools.jackson.databind.ser.Serializers;
  * <p>Reading needs the full type, such as a {@code TypeReference<Result<Integer, String>>} or a
  * field declared as {@code Result<Integer, String>}. JSON that is not exactly one of those two
  * shapes, or that holds {@code null}, is rejected.
+ *
+ * <p>Since version 8, the module also reads a {@link NonEmptySet} from a JSON array and reads and
+ * writes a {@link NonEmptyMap} as a JSON object, both in their order. An empty array or object, or
+ * one that holds {@code null}, is rejected. A {@code NonEmptyList} keeps the shape Jackson gives
+ * its record, {@code {"head": first, "tail": [rest]}}.
  *
  * @since 3
  */
@@ -58,7 +65,10 @@ public final class ResultModule extends JacksonModule {
         JavaType type,
         BeanDescription.Supplier description,
         com.fasterxml.jackson.annotation.JsonFormat.Value format) {
-      return Result.class.isAssignableFrom(type.getRawClass()) ? new ResultSerializer(type) : null;
+      if (Result.class.isAssignableFrom(type.getRawClass())) {
+        return new ResultSerializer(type);
+      }
+      return type.hasRawClass(NonEmptyMap.class) ? new NonEmptyMapSerializer(type) : null;
     }
   }
 
@@ -67,12 +77,22 @@ public final class ResultModule extends JacksonModule {
     @Override
     public @Nullable ValueDeserializer<?> findBeanDeserializer(
         JavaType type, DeserializationConfig config, BeanDescription.Supplier description) {
-      return type.hasRawClass(Result.class) ? new ResultDeserializer(type) : null;
+      if (type.hasRawClass(Result.class)) {
+        return new ResultDeserializer(type);
+      }
+      if (type.hasRawClass(NonEmptySet.class)) {
+        return new NonEmptySetDeserializer(type, config.getTypeFactory());
+      }
+      return type.hasRawClass(NonEmptyMap.class)
+          ? new NonEmptyMapDeserializer(type, config.getTypeFactory())
+          : null;
     }
 
     @Override
     public boolean hasDeserializerFor(DeserializationConfig config, Class<?> valueType) {
-      return valueType == Result.class;
+      return valueType == Result.class
+          || valueType == NonEmptySet.class
+          || valueType == NonEmptyMap.class;
     }
   }
 }
