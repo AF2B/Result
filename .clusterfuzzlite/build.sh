@@ -7,6 +7,21 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 readonly mvn="./mvnw --batch-mode --no-transfer-progress"
 readonly package="io.github.af2b.result.fuzz"
+readonly download_attempts=3
+readonly retry_delay_seconds=15
+
+# The wrapper downloads Maven on its first run, outside the cache of any runner: a
+# download that fails is tried again, after a longer wait each time.
+for attempt in $(seq "$download_attempts"); do
+  if $mvn --version > /dev/null; then
+    break
+  fi
+  if (( attempt == download_attempts )); then
+    echo "The Maven wrapper could not download Maven." >&2
+    exit 1
+  fi
+  sleep $(( attempt * retry_delay_seconds ))
+done
 
 # The checks of "make check" run in CI; here only the jars are needed.
 $mvn install -DskipTests -Dspotless.check.skip -Djapicmp.skip
