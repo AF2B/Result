@@ -8,9 +8,11 @@
 @org.jspecify.annotations.NullMarked
 module io.github.af2b.result.spring {
   requires transitive io.github.af2b.result;
+  requires transitive spring.beans;
   requires transitive spring.core;
   requires transitive spring.web;
   requires transitive spring.webmvc;
+  requires static jakarta.servlet;
   requires static org.jspecify;
 
   exports io.github.af2b.result.spring;

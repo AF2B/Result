@@ -106,10 +106,14 @@ class ResultSpringBootTest {
   @LocalServerPort private int port;
 
   private Answer send(HttpMethod method, String path) {
+    return send(method, path, MediaType.APPLICATION_JSON);
+  }
+
+  private Answer send(HttpMethod method, String path, MediaType accepted) {
     return RestClient.create("http://localhost:" + port)
         .method(method)
         .uri(path)
-        .accept(MediaType.APPLICATION_JSON)
+        .accept(accepted)
         .exchange((request, response) -> {
           try (var body = response.getBody()) {
             return new Answer(
@@ -146,6 +150,18 @@ class ResultSpringBootTest {
     assertProblem(send(HttpMethod.GET, "/orders/" + MISSING), HttpStatus.NOT_FOUND, "No order 3.");
     assertProblem(
         send(HttpMethod.GET, "/orders/" + CLOSED), HttpStatus.CONFLICT, "The order is closed.");
+  }
+
+  @Test
+  void answersTheErrorAsAProblemDetailToABrowser() {
+    assertProblem(
+        send(HttpMethod.GET, "/orders/" + MISSING, MediaType.TEXT_HTML),
+        HttpStatus.NOT_FOUND,
+        "No order 3.");
+    assertProblem(
+        send(HttpMethod.GET, "/async/orders/" + MISSING, MediaType.TEXT_HTML),
+        HttpStatus.NOT_FOUND,
+        "No order 3.");
   }
 
   @Test
