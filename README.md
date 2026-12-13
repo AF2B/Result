@@ -279,6 +279,8 @@ static final class AgeController {
 
 A controller may also return a `CompletableFuture` of a `Result`: the answer is the same once it completes. With Spring Boot, `result-spring-boot` declares the bean (see [Spring Boot](#spring-boot)). The tests run the module inside a Spring Boot 4 application and call it over HTTP.
 
+The advice answers a result as the entity it stands for, before Spring picks a converter: the value is negotiated as if the method had returned it, so a `Result<String, E>` of a method that produces `text/plain` answers plain text, and a problem is negotiated as Spring does for the `ProblemDetail` of an exception, so a browser that accepts only HTML still reads it as `application/problem+json`. This needs the advice to be a bean of the application context; outside one, as in a standalone `MockMvc`, it rewrites the body once Spring has picked a converter for the result.
+
 Without a mapper, errors that are Spring `ErrorResponse`s keep their own problem detail and any other error answers a bare `500`, so nothing internal reaches the client. Where a `ResponseEntity` is needed, such as for `201 Created`, `ResultResponses.toResponse` builds the same responses.
 
 `ProblemMapper.responseStatuses()` also reads `@ResponseStatus` on the class of an error, or on an interface it implements, so that error types carry their own status:
