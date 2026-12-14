@@ -47,4 +47,15 @@ class ReactiveApplicationTest {
         answer.contentType());
     assertTrue(answer.body().contains("No such order."), answer.body());
   }
+
+  @Test
+  void writesAResultInsideABodyWithTheJsonModule() {
+    var found = Http.send(port, HttpMethod.GET, "/lookups/" + Orders.KNOWN);
+    assertEquals(HttpStatus.OK.value(), found.status());
+    assertEquals(Orders.FOUND_LOOKUP_JSON, found.body());
+
+    var closed = Http.send(port, HttpMethod.GET, "/lookups/" + Orders.CLOSED);
+    assertEquals(HttpStatus.OK.value(), closed.status());
+    assertEquals(Orders.CLOSED_LOOKUP_JSON, closed.body());
+  }
 }
