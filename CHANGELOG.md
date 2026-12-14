@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-webflux`: the value of a success is written in the type the method declares, as `result-spring` does, so a `Result<List<Pet>, E>` of a polymorphic `Pet` keeps the type ids of its elements; it was written as a plain object, which drops them.
 - `result-spring-boot`: the test slices `@WebMvcTest` and `@WebFluxTest` now apply its configuration. A controller that returns a result was answered there as a plain object, an error included, with `200 OK` or `406 Not Acceptable` instead of its problem detail.
 - `result-spring-boot`: the test slice `@JsonTest` now has the `ResultModule` of `result-jackson3`, as the application has, so a test of the JSON of a body that holds a result sees `{"ok": value}` or `{"err": error}`.
 - `result-spring-boot`: with `result-jackson3`, the JSON mapper of the application now has its `ResultModule`, so a result inside a body is written as `{"ok": value}` or `{"err": error}` and can be read, instead of being written as a bean with `ok`, `err` and `value` properties.
