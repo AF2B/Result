@@ -8,7 +8,7 @@ import io.github.af2b.result.spring.ResultResponseAdvice;
 import io.github.af2b.result.webflux.ProblemMapper;
 import io.github.af2b.result.webflux.ResultResponseHandler;
 import org.junit.jupiter.api.Test;
-import org.springdoc.core.utils.SpringDocUtils;
+import org.springdoc.core.customizers.GlobalOperationComponentsCustomizer;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -130,10 +130,16 @@ class ResultAutoConfigurationTest {
   void configuresSpringdocOnlyWhenPresent() {
     new ApplicationContextRunner()
         .withConfiguration(RESULTS)
-        .run(context -> assertTrue(context.containsBean("resultResponseWrapper")));
+        .run(context -> {
+          assertTrue(context.containsBean("resultResponseWrapper"));
+          assertTrue(context.containsBean("resultOperations"));
+        });
     new ApplicationContextRunner()
         .withConfiguration(RESULTS)
-        .withClassLoader(new FilteredClassLoader(SpringDocUtils.class))
-        .run(context -> assertFalse(context.containsBean("resultResponseWrapper")));
+        .withClassLoader(new FilteredClassLoader(GlobalOperationComponentsCustomizer.class))
+        .run(context -> {
+          assertFalse(context.containsBean("resultResponseWrapper"));
+          assertFalse(context.containsBean("resultOperations"));
+        });
   }
 }

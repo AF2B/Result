@@ -4,6 +4,7 @@ import io.github.af2b.result.Result;
 import io.github.af2b.result.spring.ResultResponseAdvice;
 import io.github.af2b.result.spring.tx.ResultRollbackAdvisor;
 import io.github.af2b.result.webflux.ResultResponseHandler;
+import org.springdoc.core.customizers.GlobalOperationComponentsCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
@@ -30,7 +31,8 @@ import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
  *   <li>a {@link ResultResponseAdvice} for Spring MVC;
  *   <li>a {@link ResultResponseHandler} for Spring WebFlux;
  *   <li>with springdoc, the documentation of a method that returns a result shows the schema of its
- *       value, as the response does;
+ *       value, as the response does, and a success holding {@code Unit} as {@code 204 No Content}
+ *       with no body, since 8;
  *   <li>with {@code result-spring-tx} and transactions, a {@code ResultRollbackAdvisor}: a
  *       {@code @Transactional} method that returns an error rolls back, since 7.
  * </ul>
@@ -87,13 +89,19 @@ public class ResultAutoConfiguration {
   }
 
   @Configuration(proxyBeanMethods = false)
-  @ConditionalOnClass(name = "org.springdoc.core.utils.SpringDocUtils")
+  @ConditionalOnClass(name = "org.springdoc.core.customizers.GlobalOperationComponentsCustomizer")
   static class OpenApiResults {
 
     // The response is the value of the result, so the documentation shows the value instead.
     @Bean
     InitializingBean resultResponseWrapper() {
       return () -> SpringDocUtils.getConfig().addResponseWrapperToIgnore(Result.class);
+    }
+
+    // A success holding Unit answers 204 No Content, with no body.
+    @Bean
+    GlobalOperationComponentsCustomizer resultOperations() {
+      return new ResultOperations();
     }
   }
 

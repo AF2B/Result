@@ -16,8 +16,10 @@ module io.github.af2b.result.spring.boot {
   requires static io.github.af2b.result.spring;
   requires static io.github.af2b.result.spring.tx;
   requires static io.github.af2b.result.webflux;
+  requires static io.swagger.v3.oas.models;
   requires static org.springdoc.openapi.common;
   requires static org.jspecify;
+  requires static spring.web;
 
   exports io.github.af2b.result.spring.boot;
 
