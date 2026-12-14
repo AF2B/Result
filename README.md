@@ -300,7 +300,7 @@ With `result-spring-boot` next to `result-spring` or `result-webflux`, Spring Bo
 
 With `result-jackson3` as well, it declares its `ResultModule` as a bean, which Spring Boot adds to the JSON mapper of the application: a result inside a body, such as a field of a record, is written and read as `{"ok": value}` or `{"err": error}`. A `ResultModule` bean of the application replaces it. The test slice `@JsonTest` has it too.
 
-With springdoc, the OpenAPI document describes the value of a success, not the `Result`: an endpoint that returns `Result<Order, OrderError>` answers an `Order`.
+With springdoc, the OpenAPI document describes the value of a success, not the `Result`: an endpoint that returns `Result<Order, OrderError>` answers an `Order`, and one that returns `Result<Unit, OrderError>` answers `204 No Content` with no body.
 
 ## Jakarta REST
 

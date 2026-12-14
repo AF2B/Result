@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-spring-boot`: with springdoc, an endpoint that returns a `Result<Unit, E>`, alone or in a `ResponseEntity`, a `CompletableFuture` or a `Mono`, is documented as `204 No Content` with no body, as it answers, instead of `200 OK` with a body of `Unit`.
 - `result-webflux`: the value of a success is written in the type the method declares, as `result-spring` does, so a `Result<List<Pet>, E>` of a polymorphic `Pet` keeps the type ids of its elements; it was written as a plain object, which drops them.
 - `result-spring-boot`: the test slices `@WebMvcTest` and `@WebFluxTest` now apply its configuration. A controller that returns a result was answered there as a plain object, an error included, with `200 OK` or `406 Not Acceptable` instead of its problem detail.
 - `result-spring-boot`: the test slice `@JsonTest` now has the `ResultModule` of `result-jackson3`, as the application has, so a test of the JSON of a body that holds a result sees `{"ok": value}` or `{"err": error}`.
