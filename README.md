@@ -296,7 +296,7 @@ record MissingOrder(String id) {}
 
 ## Spring Boot
 
-With `result-spring-boot` next to `result-spring` or `result-webflux`, Spring Boot 4 configures the module by itself: no bean to declare. It reads a `ProblemMapper<Object>` bean when there is one, and otherwise uses `ProblemMapper.responseStatuses()`. A `ResultResponseAdvice` or `ResultResponseHandler` bean of the application replaces its own.
+With `result-spring-boot` next to `result-spring` or `result-webflux`, Spring Boot 4 configures the module by itself: no bean to declare. It reads a `ProblemMapper<Object>` bean when there is one, and otherwise uses `ProblemMapper.responseStatuses()`. A `ResultResponseAdvice` or `ResultResponseHandler` bean of the application replaces its own. The test slices `@WebMvcTest` and `@WebFluxTest` apply the same configuration, so a controller answers there as it does in the application.
 
 With springdoc, the OpenAPI document describes the value of a success, not the `Result`: an endpoint that returns `Result<Order, OrderError>` answers an `Order`.
 
