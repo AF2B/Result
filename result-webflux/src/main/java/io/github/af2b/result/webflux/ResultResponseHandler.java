@@ -1,8 +1,10 @@
 package io.github.af2b.result.webflux;
 
 import io.github.af2b.result.Result;
+import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.Ordered;
 import org.springframework.core.ReactiveAdapter;
@@ -12,9 +14,9 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.HttpMessageWriter;
-import org.springframework.util.ReflectionUtils;
 import org.springframework.web.reactive.HandlerResult;
 import org.springframework.web.reactive.HandlerResultHandler;
 import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
@@ -44,9 +46,7 @@ public class ResultResponseHandler implements HandlerResultHandler, Ordered {
   // Before ResponseEntityResultHandler and ResponseBodyResultHandler, which would write the
   // result itself as the body.
   private static final int ORDER = -1;
-  // The index that MethodParameter gives to the return value of a method.
-  private static final int RETURN_VALUE = -1;
-  private static final MethodParameter ENTITY = entityParameter();
+  private static final int VALUE_TYPE = 0;
 
   private final ResponseEntityResultHandler entities;
   private final ReactiveAdapterRegistry adapters;
@@ -90,7 +90,9 @@ public class ResultResponseHandler implements HandlerResultHandler, Ordered {
               new HandlerResult(
                   result.getHandler(),
                   response(exchange, value),
-                  ENTITY,
+                  new AnsweredParameter(
+                      result.getReturnTypeSource(),
+                      bodyType(carried(value), result.getReturnType())),
                   result.getBindingContext());
           return entities.handleResult(exchange, answer);
         });
@@ -107,6 +109,35 @@ public class ResultResponseHandler implements HandlerResultHandler, Ordered {
     return Result.class.isAssignableFrom(declared)
         || (HttpEntity.class.isAssignableFrom(declared)
             && Result.class.isAssignableFrom(type.as(HttpEntity.class).getGeneric().toClass()));
+  }
+
+  // The result a value carries: the value itself or the body of an entity, or null for an entity
+  // whose body is no result.
+  private static @Nullable Result<?, ?> carried(Object value) {
+    if (value instanceof Result<?, ?> result) {
+      return result;
+    }
+    return ((HttpEntity<?>) value).getBody() instanceof Result<?, ?> body ? body : null;
+  }
+
+  // The declared type of the body, so that a value is written as the method declares it: a list
+  // of a polymorphic type keeps the type ids of its elements, for instance.
+  private ResolvableType bodyType(@Nullable Result<?, ?> carried, ResolvableType returnType) {
+    if (carried == null) {
+      return ResolvableType.forClass(Object.class);
+    }
+    if (carried instanceof Result.Err<?, ?>) {
+      return ResolvableType.forClass(ProblemDetail.class);
+    }
+    ResolvableType declared = returnType;
+    if (adapters.getAdapter(declared.toClass()) != null) {
+      declared = declared.getGeneric();
+    }
+    if (HttpEntity.class.isAssignableFrom(declared.toClass())) {
+      declared = declared.as(HttpEntity.class).getGeneric();
+    }
+    ResolvableType value = declared.as(Result.class).getGeneric(VALUE_TYPE);
+    return value.resolve() == null ? ResolvableType.forClass(Object.class) : value;
   }
 
   // The entity to write for a result, or for an entity whose body may be a result.
@@ -146,14 +177,36 @@ public class ResultResponseHandler implements HandlerResultHandler, Ordered {
     return Mono.from(adapter.toPublisher(value));
   }
 
-  // The type that the entity handler reads to write the body: any object. Read by reflection.
-  @SuppressWarnings("UnusedMethod")
-  private static ResponseEntity<Object> entity() {
-    return ResponseEntity.ok().build();
-  }
+  // The return type read as the entity the result stands for, whose body the entity handler
+  // writes. Every other trait of the method, such as its annotations, stays the same.
+  static final class AnsweredParameter extends MethodParameter {
 
-  private static MethodParameter entityParameter() {
-    var method = ReflectionUtils.findMethod(ResultResponseHandler.class, "entity");
-    return new MethodParameter(Objects.requireNonNull(method, "entity"), RETURN_VALUE);
+    private final Type entityType;
+
+    AnsweredParameter(MethodParameter original, ResolvableType bodyType) {
+      super(original);
+      this.entityType =
+          ResolvableType.forClassWithGenerics(ResponseEntity.class, bodyType).getType();
+    }
+
+    private AnsweredParameter(AnsweredParameter original) {
+      super(original);
+      this.entityType = original.entityType;
+    }
+
+    @Override
+    public Class<?> getParameterType() {
+      return ResponseEntity.class;
+    }
+
+    @Override
+    public Type getGenericParameterType() {
+      return entityType;
+    }
+
+    @Override
+    public AnsweredParameter clone() {
+      return new AnsweredParameter(this);
+    }
   }
 }

@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonTypeName;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.Unit;
 import java.util.List;
@@ -46,7 +48,20 @@ class ResultResponseHandlerTest {
   private static final String TRACE_HEADER = "X-Trace";
   private static final String TRACE = "trace-1";
 
+  private static final String PETS_JSON = "[{\"@type\":\"cat\",\"name\":\"Tom\"}]";
+
   record Order(int id, String item) {}
+
+  // A polymorphic type: its type ids are written only for the type the method declares.
+  @JsonTypeInfo(use = JsonTypeInfo.Id.NAME)
+  sealed interface Pet {}
+
+  @JsonTypeName("cat")
+  record Cat(String name) implements Pet {}
+
+  private static Result<List<Pet>, OrderError> pets(int id) {
+    return find(id).map(order -> List.of(new Cat("Tom")));
+  }
 
   sealed interface OrderError {
     record NotFound(int id) implements OrderError {}
@@ -104,6 +119,27 @@ class ResultResponseHandlerTest {
     ResponseEntity<Object> copy(@PathVariable("id") int id) {
       return ResultResponses.toResponse(
           find(id), HttpStatus.CREATED, ResultResponseHandlerTest::problem);
+    }
+
+    @GetMapping("/pets/{id}")
+    Result<List<Pet>, OrderError> pets(@PathVariable("id") int id) {
+      return ResultResponseHandlerTest.pets(id);
+    }
+
+    @GetMapping("/later/pets/{id}")
+    Mono<Result<List<Pet>, OrderError>> petsLater(@PathVariable("id") int id) {
+      return Mono.fromSupplier(() -> ResultResponseHandlerTest.pets(id));
+    }
+
+    @GetMapping("/entities/pets/{id}")
+    ResponseEntity<Result<List<Pet>, OrderError>> petsEntity(@PathVariable("id") int id) {
+      return ResponseEntity.ok(ResultResponseHandlerTest.pets(id));
+    }
+
+    @SuppressWarnings("rawtypes")
+    @GetMapping("/raw/orders/{id}")
+    Result rawOrder(@PathVariable("id") int id) {
+      return find(id);
     }
 
     @GetMapping("/plain")
@@ -359,5 +395,33 @@ class ResultResponseHandlerTest {
     var other = mapper.toProblem("anything");
     assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), other.getStatus());
     assertNull(other.getDetail());
+  }
+
+  @Test
+  void writesTheValueAsTheMethodDeclaresIt() {
+    for (var path : List.of("/pets/", "/later/pets/", "/entities/pets/")) {
+      client
+          .get()
+          .uri(path + KNOWN)
+          .exchange()
+          .expectStatus()
+          .isOk()
+          .expectBody(String.class)
+          .isEqualTo(PETS_JSON);
+      expectProblem(path + MISSING, HttpStatus.NOT_FOUND, "No order " + MISSING + ".");
+    }
+  }
+
+  @Test
+  void writesTheValueOfARawResultAsItIs() {
+    client
+        .get()
+        .uri("/raw/orders/" + KNOWN)
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody(String.class)
+        .isEqualTo(ORDER_JSON);
+    expectProblem("/raw/orders/" + MISSING, HttpStatus.NOT_FOUND, "No order " + MISSING + ".");
   }
 }
