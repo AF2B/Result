@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-spring-boot`: with `result-jackson3`, the JSON mapper of the application now has its `ResultModule`, so a result inside a body is written as `{"ok": value}` or `{"err": error}` and can be read, instead of being written as a bean with `ok`, `err` and `value` properties.
 - `result-spring`: a result is answered before Spring picks a converter for it, as `result-webflux` does. An error reaches a client that accepts only HTML or plain text as `application/problem+json`, not as an empty `406 Not Acceptable`; a value is written in the type the method produces, so a `Result<String, E>` of a `text/plain` method no longer fails with `500`, and a `Result<byte[], E>` is sent as its bytes, not as Base64 JSON. The advice must be a bean of the web application context for this; a subclass that overrides `beforeBodyWrite` no longer sees the results answered this way.
 - `ResultStages.sequenceFailFast` and `traverseFailFast` cancel the stages left when the stage they give is cancelled or completed early, as by `orTimeout`, instead of letting them run on unobserved.
 - `result-jackson3`: a `Result` or a `NonEmptyMap` written with a type id, by `@JsonTypeInfo` or by default typing, is written and read back instead of failing with "Type id handling not implemented"; a type id naming `Ok` or `Err` admits only the field of that case.

@@ -1,6 +1,7 @@
 package io.github.af2b.result.spring.boot;
 
 import io.github.af2b.result.Result;
+import io.github.af2b.result.jackson3.ResultModule;
 import io.github.af2b.result.spring.ResultResponseAdvice;
 import io.github.af2b.result.spring.tx.ResultRollbackAdvisor;
 import io.github.af2b.result.webflux.ResultResponseHandler;
@@ -32,7 +33,10 @@ import org.springframework.web.reactive.accept.RequestedContentTypeResolver;
  *   <li>with springdoc, the documentation of a method that returns a result shows the schema of its
  *       value, as the response does;
  *   <li>with {@code result-spring-tx} and transactions, a {@code ResultRollbackAdvisor}: a
- *       {@code @Transactional} method that returns an error rolls back, since 7.
+ *       {@code @Transactional} method that returns an error rolls back, since 7;
+ *   <li>with {@code result-jackson3}, its {@code ResultModule}, which Spring Boot adds to the JSON
+ *       mapper of the application: a result inside a body is written and read as {@code {"ok":
+ *       value}} or {@code {"err": error}}, since 8.
  * </ul>
  *
  * <p>The errors are described by the {@code ProblemMapper<Object>} bean of the stack when there is
@@ -83,6 +87,18 @@ public class ResultAutoConfiguration {
           webFluxContentTypeResolver,
           webFluxAdapterRegistry,
           mappers.getIfAvailable(io.github.af2b.result.webflux.ProblemMapper::responseStatuses));
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @ConditionalOnClass(name = "io.github.af2b.result.jackson3.ResultModule")
+  static class JsonResults {
+
+    // Spring Boot adds every Jackson module bean to the JSON mapper it builds.
+    @Bean
+    @ConditionalOnMissingBean
+    ResultModule resultJacksonModule() {
+      return new ResultModule();
     }
   }
 

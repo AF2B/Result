@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.af2b.result.jackson3.ResultModule;
 import io.github.af2b.result.spring.ResultResponseAdvice;
 import io.github.af2b.result.webflux.ProblemMapper;
 import io.github.af2b.result.webflux.ResultResponseHandler;
@@ -51,6 +52,16 @@ class ResultAutoConfigurationTest {
     @Bean
     ResultResponseAdvice ownAdvice() {
       return ADVICE;
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class OwnModule {
+    static final ResultModule MODULE = new ResultModule();
+
+    @Bean
+    ResultModule ownModule() {
+      return MODULE;
     }
   }
 
@@ -135,5 +146,20 @@ class ResultAutoConfigurationTest {
         .withConfiguration(RESULTS)
         .withClassLoader(new FilteredClassLoader(SpringDocUtils.class))
         .run(context -> assertFalse(context.containsBean("resultResponseWrapper")));
+  }
+
+  @Test
+  void registersTheJsonModuleOnlyWhenPresent() {
+    new ApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .run(context -> assertTrue(context.containsBean("resultJacksonModule")));
+    new ApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withUserConfiguration(OwnModule.class)
+        .run(context -> assertSame(OwnModule.MODULE, context.getBean(ResultModule.class)));
+    new ApplicationContextRunner()
+        .withConfiguration(RESULTS)
+        .withClassLoader(new FilteredClassLoader(ResultModule.class))
+        .run(context -> assertFalse(context.containsBean("resultJacksonModule")));
   }
 }

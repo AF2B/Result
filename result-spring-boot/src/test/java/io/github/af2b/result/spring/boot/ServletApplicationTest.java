@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.af2b.result.spring.ProblemMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import tools.jackson.databind.json.JsonMapper;
 
 /** A Spring MVC application that declares nothing but a mapper, with springdoc. */
 @SpringBootTest(
@@ -41,6 +43,8 @@ class ServletApplicationTest {
   }
 
   @LocalServerPort private int port;
+
+  @Autowired private JsonMapper jsonMapper;
 
   @Test
   void answersTheValueWithoutDeclaringTheAdvice() {
@@ -69,5 +73,22 @@ class ServletApplicationTest {
     assertEquals(HttpStatus.OK.value(), answer.status(), answer.body());
     assertTrue(answer.body().contains("\"#/components/schemas/Order\""), answer.body());
     assertFalse(answer.body().contains("\"#/components/schemas/Result"), answer.body());
+  }
+
+  @Test
+  void writesAResultInsideABodyWithTheJsonModule() {
+    var found = Http.send(port, HttpMethod.GET, "/lookups/" + Orders.KNOWN);
+    assertEquals(HttpStatus.OK.value(), found.status());
+    assertEquals(Orders.FOUND_LOOKUP_JSON, found.body());
+
+    var closed = Http.send(port, HttpMethod.GET, "/lookups/" + Orders.CLOSED);
+    assertEquals(HttpStatus.OK.value(), closed.status());
+    assertEquals(Orders.CLOSED_LOOKUP_JSON, closed.body());
+  }
+
+  @Test
+  void readsAResultWithTheMapperOfTheApplication() {
+    var lookup = jsonMapper.readValue(Orders.FOUND_LOOKUP_JSON, Orders.Lookup.class);
+    assertEquals(Orders.find(Orders.KNOWN), lookup.order());
   }
 }
