@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [8] - 2026-12-14
+
 ### Added
 
 - `NonEmptyList.of(head, tail...)` and `NonEmptySet.of(first, rest...)` build a collection of several elements in one call.
