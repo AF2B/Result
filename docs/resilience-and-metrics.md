@@ -20,7 +20,10 @@ static final Retry RETRY =
     Retry.of(
         "prices",
         ResultRetries.<Long, PriceError>retryingErrors(
-            RetryConfig.custom().maxAttempts(3).waitDuration(Duration.ofMillis(10)).build(),
+            RetryConfig.custom()
+                .maxAttempts(3)
+                .waitDuration(Duration.ofMillis(10))
+                .build(),
             error -> error instanceof Unavailable));
 
 public static void main(String[] args) {
@@ -48,7 +51,8 @@ Ok[value=45000] after 3 calls
 `result-micrometer` counts the outcomes of a step:
 
 ```java
-static Result<Long, PriceError> counted(MeterRegistry registry, Result<Long, PriceError> price) {
+static Result<Long, PriceError> counted(
+    MeterRegistry registry, Result<Long, PriceError> price) {
   return ResultMeter.<PriceError>of(registry, "price.lookup").record(price);
 }
 ```

@@ -16,7 +16,8 @@ sealed interface ChargeError {}
 record NoPrice(String plan) implements ChargeError {}
 record InvalidDate(String text) implements ChargeError {}
 
-static final Map<String, Long> PRICES = Map.of("BASIC", 45_000L, "PREMIUM", 120_000L);
+static final Map<String, Long> PRICES =
+    Map.of("BASIC", 45_000L, "PREMIUM", 120_000L);
 ```
 
 ## Start with steps that can fail
@@ -85,7 +86,8 @@ The last call has two problems and reports the first, because a chain stops ther
 For example, look for a price in a second table, and say where the search failed:
 
 ```java
-static Result<Long, String> priceIn(String table, Map<String, Long> prices, String plan) {
+static Result<Long, String> priceIn(
+    String table, Map<String, Long> prices, String plan) {
   return Result.ofNullable(prices.get(plan), () -> plan + " is not in " + table);
 }
 

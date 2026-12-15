@@ -7,6 +7,8 @@
 
 `Result<T, E>` for Java 21: success or error as a value, matched exhaustively. Add a new error, and every place that does not handle it stops compiling. The core has no runtime dependencies.
 
+**[af2b.github.io/Result](https://af2b.github.io/Result/)** has the guides, with a search.
+
 ```java
 sealed interface AgeError {}
 record NotANumber(String text) implements AgeError {}
@@ -64,7 +66,8 @@ Validate the fields of a form and report all the mistakes, not only the first:
 ```java
 record Ages(int holder, int dependent) {}
 
-static Result<Ages, NonEmptyList<AgeError>> parseBoth(String holder, String dependent) {
+static Result<Ages, NonEmptyList<AgeError>> parseBoth(
+    String holder, String dependent) {
   return Result.zipAll(parseAge(holder), parseAge(dependent), Ages::new);
 }
 ```

@@ -22,7 +22,8 @@ A caller handles every case without a `default`, so a new case breaks its build 
 static String describePlanError(PlanError error) {
   return switch (error) {
     case UnknownPlan(var code) -> "no plan " + code;
-    case PlanClosed(var code, var closedOn) -> "plan " + code + " closed on " + closedOn;
+    case PlanClosed(var code, var closedOn) ->
+        "plan " + code + " closed on " + closedOn;
   };
 }
 ```
@@ -42,7 +43,8 @@ sealed interface QuoteError {}
 record NoSuchPlan(String code) implements QuoteError {}
 record PlanNotSold(String code) implements QuoteError {}
 
-static Result<String, QuoteError> planForQuote(Map<String, String> plans, String code) {
+static Result<String, QuoteError> planForQuote(
+    Map<String, String> plans, String code) {
   return findPlan(plans, code)
       .mapError(
           error ->

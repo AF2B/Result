@@ -20,15 +20,20 @@ record Member(String id, String plan) {}
 record Lookup(String id, Result<Member, String> member) {}
 
 static final JsonMapper JSON =
-    JsonMapper.builder().addModule(new io.github.af2b.result.jackson3.ResultModule()).build();
+    JsonMapper.builder()
+        .addModule(new io.github.af2b.result.jackson3.ResultModule())
+        .build();
 
 public static void main(String[] args) {
-  Result<Member, String> found = Result.ok(new Member("M-001", "BASIC"));
-  System.out.println(JSON.writeValueAsString(new Lookup("M-001", found)));
-  System.out.println(JSON.writeValueAsString(new Lookup("M-999", Result.err("not found"))));
+  var found = new Lookup("M-001", Result.ok(new Member("M-001", "BASIC")));
+  var missing = new Lookup("M-999", Result.err("not found"));
+  System.out.println(JSON.writeValueAsString(found));
+  System.out.println(JSON.writeValueAsString(missing));
 
   Result<Member, String> read =
-      JSON.readValue("{\"err\": \"not found\"}", new TypeReference<Result<Member, String>>() {});
+      JSON.readValue(
+          "{\"err\": \"not found\"}",
+          new TypeReference<Result<Member, String>>() {});
   System.out.println(read);
 }
 ```
@@ -44,7 +49,8 @@ With Spring Boot, `result-spring-boot` registers the module for you.
 ## Jackson 2
 
 ```java
-static final ObjectMapper MAPPER = new ObjectMapper().registerModule(new ResultModule());
+static final ObjectMapper MAPPER =
+    new ObjectMapper().registerModule(new ResultModule());
 ```
 
 ## What is rejected

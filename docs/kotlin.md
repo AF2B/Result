@@ -22,7 +22,8 @@ val order: Result<Order, OrderError> = binding {
 
 ```kotlin
 val email: String? = findEmail(id).getOrNull()
-val parsed: Result<Int, String> = text.toIntOrNull().toResult { "not a number: $text" }
+val parsed: Result<Int, String> =
+  text.toIntOrNull().toResult { "not a number: $text" }
 ```
 
 `toKotlinResult` and `toResult` convert to and from `kotlin.Result`, and `combine` turns a list of results into one.

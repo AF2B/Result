@@ -22,7 +22,8 @@ sealed interface PriceError {}
 record NoPrice(String plan) implements PriceError {}
 record Expired(String plan, String since) implements PriceError {}
 
-static final Map<String, Long> PRICES = Map.of("BASIC", 45_000L, "PREMIUM", 120_000L);
+static final Map<String, Long> PRICES =
+    Map.of("BASIC", 45_000L, "PREMIUM", 120_000L);
 
 static Result<Long, PriceError> price(String plan) {
   return plan.equals("LEGACY")
@@ -71,7 +72,10 @@ static long priceOrZero(String plan) {
 
 ```java
 static void print(String plan) {
-  price(plan).ifOkOrElse(System.out::println, error -> System.out.println("failed: " + error));
+  price(plan)
+      .ifOkOrElse(
+          System.out::println,
+          error -> System.out.println("failed: " + error));
 }
 ```
 
@@ -81,7 +85,8 @@ Code that still expects an exception gets one built from the error:
 
 ```java
 static long priceOrThrow(String plan) {
-  return price(plan).orElseThrow(error -> new IllegalStateException(error.toString()));
+  return price(plan)
+      .orElseThrow(error -> new IllegalStateException(error.toString()));
 }
 ```
 

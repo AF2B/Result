@@ -25,7 +25,8 @@ static void answerPrice(String plan, StreamObserver<Long> answer) {
       price(plan),
       error ->
           switch (error) {
-            case NoPrice(var unknown) -> Status.NOT_FOUND.withDescription("no price for " + unknown);
+            case NoPrice(var unknown) ->
+                Status.NOT_FOUND.withDescription("no price for " + unknown);
             case Unavailable() -> Status.UNAVAILABLE;
           });
 }

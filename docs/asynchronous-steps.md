@@ -39,7 +39,8 @@ static Result<Integer, String> lookUpPrice(String plan) {
 static CompletionStage<Result<List<Integer>, String>> pricesOrFirstError(
     List<String> plans, Executor executor) {
   return ResultStages.traverseFailFast(
-      plans, plan -> CompletableFuture.supplyAsync(() -> lookUpPrice(plan), executor));
+      plans,
+      plan -> CompletableFuture.supplyAsync(() -> lookUpPrice(plan), executor));
 }
 ```
 
