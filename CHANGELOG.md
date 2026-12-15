@@ -1,8 +1,21 @@
 # Changelog
 
-The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are whole numbers: v1, v2, v3. A version breaks code written against the one before it only when its notes have a `### Breaking` section; the README describes the policy under "Versions and compatibility".
+The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are whole numbers: v1, v2, v3. A version breaks code written against the one before it only when its notes have a `### Breaking` section; [Versions and compatibility](docs/compatibility.md) describes the policy.
 
 ## [Unreleased]
+
+### Added
+
+- Guides for every module in `docs/`, with examples that the build compiles and, where a guide shows an output, runs.
+- An example API in `examples/` enrolls members with Spring Boot and answers its errors as problem details; its tests call it over HTTP.
+
+### Changed
+
+- The README is an introduction; the reference, the compatibility policy and the benchmark moved to `docs/`, and the release process to `CONTRIBUTING.md`.
+
+### Fixed
+
+- The documentation installs the last release: the build fails when it names another version, and the release workflow updates it.
 
 ## [8] - 2026-12-14
 

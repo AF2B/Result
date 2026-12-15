@@ -1,13 +1,38 @@
 # Guides
 
-The [README](../README.md) shows each part of the library on its own. These guides show how the parts work together, on one problem each.
+Start with [Getting started](getting-started.md). Each guide solves one problem with code that the build compiles, and runs where the guide shows an output.
 
-| Guide | Read it when |
+## Learn
+
+| Guide | Read it to |
 |---|---|
-| [Designing errors](designing-errors.md) | you choose the error type of a module, and how much detail it carries |
-| [Asynchronous steps](asynchronous-steps.md) | steps run on other threads, and you choose between waiting for all and stopping at the first error |
-| [Moving from exceptions](moving-from-exceptions.md) | a code base throws for expected failures, and you change it one module at a time |
+| [Getting started](getting-started.md) | install the library, return a result and handle every case |
+| [Reading a result](reading-results.md) | choose between `switch`, `fold`, `getOrElse` and the others |
+| [Chaining steps](chaining-steps.md) | run each step only when the one before it succeeded |
+| [Keeping every error](keeping-every-error.md) | validate a form or a file and report all the problems |
+| [Designing errors](designing-errors.md) | choose the error type of a module, and how much detail it carries |
+| [Asynchronous steps](asynchronous-steps.md) | chain steps on other threads, and wait for all or stop at the first error |
+| [Moving from exceptions](moving-from-exceptions.md) | change a code base that throws, one module at a time |
+| [Closing a pre-invoice](closing-a-pre-invoice.md) | see the parts together in an example application |
 
-The [example application](../examples) closes the pre-invoice of a billing period, with retries, metrics and error context; `make examples` builds it and runs its tests.
+## Connect
 
-Every Java example of these guides is compiled by `make check`.
+| Guide | Covers |
+|---|---|
+| [Spring Boot](spring-boot.md) | Spring MVC, WebFlux, transactions, OpenAPI and tests |
+| [Jakarta REST](jakarta-rest.md) | Jersey, RESTEasy and Quarkus |
+| [JSON](json.md) | Jackson 2 and Jackson 3 |
+| [Kotlin](kotlin.md) | `binding`, nullable values and coroutines |
+| [gRPC and GraphQL](grpc-and-graphql.md) | unary calls and fields |
+| [Retries and metrics](resilience-and-metrics.md) | Resilience4j and Micrometer |
+| [Jakarta Validation and Vavr](validation-and-vavr.md) | bean violations, `Either`, `Try` and `Validation` |
+| [Testing](testing.md) | AssertJ, jqwik and Error Prone checks |
+
+## Look up
+
+| Page | Has |
+|---|---|
+| [Modules](modules.md) | every artifact and the guide that shows it |
+| [Operations](operations.md) | every method by what it does |
+| [Performance](performance.md) | the cost of a result next to an exception |
+| [Versions and compatibility](compatibility.md) | the oldest supported libraries and what counts as a break |

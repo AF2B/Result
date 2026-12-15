@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# Compiles the Java examples of README.md and of the guides in docs/ against
-# every module, so the documentation cannot drift from the API. Run after
-# "make check", which writes the class path of each module.
+# Checks the examples of README.md and of the guides in docs/ against the current code, so
+# the documentation cannot drift from it:
+# - every ```java block compiles; the blocks of a document share one class;
+# - a document with a main method runs, and prints its ```text output blocks;
+# - a block marked from=<file> is a part of that file, whatever its indentation;
+# - the installed version is the last release.
+# A ```java ignore block is not checked. Run after "make check", which writes the class
+# path of each module.
 set -euo pipefail
 
 source scripts/modules.sh
@@ -9,6 +14,7 @@ source scripts/modules.sh
 readonly documents=(README.md docs/*.md)
 readonly work="target/readme-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
+readonly java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 
 classpath=""
 for module in "${modules[@]}"; do
@@ -80,22 +86,77 @@ imports() {
   echo "import tools.jackson.databind.json.JsonMapper;"
 }
 
+# The text of the fenced blocks of a document that open with exactly the given line.
+blocks() {
+  awk -v fence="\`\`\`$2" '$0 == fence { inside = 1; next } /^```$/ { inside = 0 } inside' "$1"
+}
+
+# Lines joined by a separator no source has, without indentation or blank lines.
+flatten() {
+  sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; /^$/d' | tr '\n' '\001'
+}
+
+check_quotes() {
+  local document=$1 found line source quote
+  while IFS= read -r found; do
+    line=${found%%:*}
+    source=${found#*from=}
+    if [[ ! -f $source ]]; then
+      echo "$document:$line quotes $source, which does not exist." >&2
+      exit 1
+    fi
+    quote=$(tail -n "+$((line + 1))" "$document" | sed '/^```$/,$d' | flatten)
+    if [[ -z $quote || $(flatten < "$source") != *"$quote"* ]]; then
+      echo "$document:$line quotes $source, which no longer has that text." >&2
+      exit 1
+    fi
+  done < <(grep -nE '^```[a-z]+ from=' "$document" || true)
+}
+
+released=$(sed -nE 's#.*<api.baseline>(.*)</api.baseline>.*#\1#p' pom.xml)
+readonly released
+
+# The only version a document names is the one in its installation examples.
+check_version() {
+  local document=$1 version
+  while IFS= read -r version; do
+    if [[ $version != "$released" ]]; then
+      echo "$document installs version $version; the last release is $released." >&2
+      exit 1
+    fi
+  done < <(sed -nE 's#.*<version>([0-9]+)</version>.*#\1#p; s#.*io\.github\.af2b:result[a-z0-9-]*:([0-9]+)".*#\1#p' "$document")
+}
+
 sources=()
+runnable=()
 for document in "${documents[@]}"; do
-  examples=$(awk '/^```java$/ { inside = 1; next } /^```$/ { inside = 0 } inside' "$document")
+  check_quotes "$document"
+  check_version "$document"
+  examples=$(blocks "$document" java)
   if [[ -z $examples ]]; then
     continue
   fi
   name=$(basename "$document" .md | tr -c '[:alnum:]\n' '_')
   class="Examples_${name}"
   {
-    imports
+    # A document shows the imports of its first example; here they go before the class, in
+    # place of the shared import of a class with the same name.
+    own=$(grep -E '^import ' <<< "$examples" || true)
+    imports | while IFS= read -r line; do
+      if [[ $line == "import static"* || $own != *".${line##*.}"* ]]; then
+        printf '%s\n' "$line"
+      fi
+    done
+    printf '%s\n' "$own"
     echo
     echo "final class $class {"
-    printf '%s\n' "$examples"
+    grep -vE '^import ' <<< "$examples"
     echo "}"
   } > "$work/$class.java"
   sources+=("$work/$class.java")
+  if grep -q 'static void main(' <<< "$examples"; then
+    runnable+=("$document:$class")
+  fi
 done
 
 if ((${#sources[@]} == 0)); then
@@ -106,4 +167,14 @@ fi
 "$javac" -Xlint:all -Werror --release 21 \
   -cp "${classpath%:}" -d "$work/classes" "${sources[@]}"
 
-echo "The Java examples of ${documents[*]} compile."
+for entry in "${runnable[@]}"; do
+  document=${entry%:*}
+  if ! diff -u --label "$document" --label "what it prints" \
+    <(blocks "$document" "text output") \
+    <("$java" -cp "$work/classes:${classpath%:}" "${entry##*:}" 2>&1); then
+    echo "$document shows an output that its example does not print." >&2
+    exit 1
+  fi
+done
+
+echo "The examples of ${documents[*]} compile; ${#runnable[@]} of them run and print what they show."

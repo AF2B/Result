@@ -1,0 +1,63 @@
+# Testing
+
+```java
+import io.github.af2b.result.Result;
+
+sealed interface PriceError {}
+record NoPrice(String plan) implements PriceError {}
+
+static Result<Long, PriceError> price(String plan) {
+  return plan.equals("BASIC") ? Result.ok(45_000L) : Result.err(new NoPrice(plan));
+}
+```
+
+## AssertJ
+
+Add `result-assertj` in the test scope and import `ResultAssert.assertThat` statically, next to the `assertThat` of AssertJ:
+
+```java
+static void checkPrices() {
+  assertThat(price("BASIC")).isOk().hasValue(45_000L);
+  assertThat(price("GOLD")).hasError(new NoPrice("GOLD"));
+  assertThat(price("GOLD")).extractingError().isInstanceOf(NoPrice.class);
+}
+```
+
+A failed check prints the whole result, so it shows the error that was not expected.
+
+Results have value equality, so plain JUnit works too: `assertEquals(Result.err(new NoPrice("GOLD")), price("GOLD"))`.
+
+## jqwik
+
+Add `result-jqwik` in the test scope, and jqwik generates `@ForAll` parameters of type `Result`, `NonEmptyList`, `NonEmptySet` and `NonEmptyMap`:
+
+```java
+@Property
+void swappingTwiceChangesNothing(@ForAll Result<Integer, String> result) {
+  assertThat(result.swap().swap()).isEqualTo(result);
+}
+```
+
+`ResultArbitraries` builds them explicitly, for `@Provide` methods.
+
+## Catch mistakes in the compiler
+
+`result-errorprone` adds checks to [Error Prone](https://errorprone.info):
+
+| Check | Severity | Finds |
+|---|---|---|
+| `ResultOfVoid` | error | `Result<Void, E>`, which can never succeed; use `Unit` |
+| `NestedResult` | warning | `map` with a function that returns a result; use `flatMap` |
+| `ResultSwitchDefault` | warning | a `default` branch, or a pattern that matches every result, which hides a missing case |
+
+Add it to the annotation processor path, next to Error Prone:
+
+```xml
+<path>
+  <groupId>io.github.af2b</groupId>
+  <artifactId>result-errorprone</artifactId>
+  <version>8</version>
+</path>
+```
+
+Error Prone also reports a result that is ignored, because the package is annotated with `@CheckReturnValue`.

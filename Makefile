@@ -25,7 +25,7 @@ test: ## run the tests
 	$(MVN) test
 
 # The oldest version of each library that the modules support. Raising one is a break: see
-# "Versions and compatibility" in the README. Dependabot does not touch these.
+# docs/compatibility.md. Dependabot does not touch these.
 OLDEST := -Dspring.version=7.0.0 -Dspring-boot.version=4.0.0 -Dspringdoc.version=3.0.0 \
   -Djackson.version=2.20.0 -Djackson3.version=3.0.0 -Dvavr.version=1.0.0 \
   -Dvalidation.version=3.1.0 -Dhibernate-validator.version=9.0.0.Final \
