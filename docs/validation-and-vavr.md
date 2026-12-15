@@ -10,11 +10,14 @@ import io.github.af2b.result.Result;
 
 record Enrollment(@NotBlank String memberId, @Min(0) int dependents) {}
 
-static Result<Enrollment, NonEmptyList<String>> check(Validator validator, Enrollment enrollment) {
+static Result<Enrollment, NonEmptyList<String>> check(
+    Validator validator, Enrollment enrollment) {
   return BeanValidation.validate(validator, enrollment)
       .mapError(
           violations ->
-              violations.map(violation -> violation.getPropertyPath() + " " + violation.getMessage()));
+              violations.map(
+                  violation ->
+                      violation.getPropertyPath() + " " + violation.getMessage()));
 }
 ```
 

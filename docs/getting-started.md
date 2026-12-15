@@ -53,7 +53,9 @@ static Result<Member, EnrollError> enroll(String line) {
     return Result.err(new Unreadable(line));
   }
   return Result.<Member, EnrollError>ok(new Member(fields[0], fields[1]))
-      .filter(member -> PLANS.contains(member.plan()), member -> new UnknownPlan(member.plan()));
+      .filter(
+          member -> PLANS.contains(member.plan()),
+          member -> new UnknownPlan(member.plan()));
 }
 ```
 

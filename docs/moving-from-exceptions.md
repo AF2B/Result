@@ -28,7 +28,8 @@ Callers that have not moved yet keep their contract: throw at the edge of the mo
 
 ```java
 static long centsOrThrow(String text) {
-  return parseCents(text).orElseThrow(error -> new IllegalArgumentException(error.toString()));
+  return parseCents(text)
+      .orElseThrow(error -> new IllegalArgumentException(error.toString()));
 }
 ```
 

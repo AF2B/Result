@@ -32,10 +32,12 @@ record UnknownPlan(String plan) implements FieldError {}
 static final Set<String> TYPES = Set.of("INCLUSION", "EXCLUSION");
 static final Set<String> PLANS = Set.of("BASIC", "PREMIUM");
 
-static Result<Movement, NonEmptyList<FieldError>> movement(String type, String id, String plan) {
+static Result<Movement, NonEmptyList<FieldError>> movement(
+    String type, String id, String plan) {
   return Result.zipAll(
       Result.<String, FieldError>ok(type).filter(TYPES::contains, UnknownType::new),
-      Result.<String, FieldError>ok(id).filter(text -> text.startsWith("M-"), InvalidId::new),
+      Result.<String, FieldError>ok(id)
+          .filter(text -> text.startsWith("M-"), InvalidId::new),
       Result.<String, FieldError>ok(plan).filter(PLANS::contains, UnknownPlan::new),
       Movement::new);
 }
@@ -51,12 +53,15 @@ record RejectedLine(String line, NonEmptyList<FieldError> errors) {}
 static Result<Movement, RejectedLine> readLine(String line) {
   String[] fields = line.split(";");
   if (fields.length != 3) {
-    return Result.err(new RejectedLine(line, NonEmptyList.of(new WrongFieldCount(fields.length))));
+    var error = new WrongFieldCount(fields.length);
+    return Result.err(new RejectedLine(line, NonEmptyList.of(error)));
   }
-  return movement(fields[0], fields[1], fields[2]).mapError(errors -> new RejectedLine(line, errors));
+  return movement(fields[0], fields[1], fields[2])
+      .mapError(errors -> new RejectedLine(line, errors));
 }
 
-static Result<List<Movement>, NonEmptyList<RejectedLine>> readFile(List<String> lines) {
+static Result<List<Movement>, NonEmptyList<RejectedLine>> readFile(
+    List<String> lines) {
   return Result.traverseAll(lines, line -> readLine(line));
 }
 ```
@@ -68,11 +73,17 @@ static Result<List<Movement>, NonEmptyList<RejectedLine>> readFile(List<String> 
 ```java
 public static void main(String[] args) {
   var file =
-      List.of("INCLUSION;M-001;BASIC", "INCLUDE;001;GOLD", "EXCLUSION;M-002;PREMIUM", "EXCLUSION");
+      List.of(
+          "INCLUSION;M-001;BASIC",
+          "INCLUDE;001;GOLD",
+          "EXCLUSION;M-002;PREMIUM",
+          "EXCLUSION");
 
   switch (readFile(file)) {
-    case Result.Ok(var movements) -> System.out.println("accepted " + movements.size());
-    case Result.Err(var rejected) -> System.out.println("rejected, bad lines: " + rejected.size());
+    case Result.Ok(var movements) ->
+        System.out.println("accepted " + movements.size());
+    case Result.Err(var rejected) ->
+        System.out.println("rejected, bad lines: " + rejected.size());
   }
 
   var lines = Result.partition(file.stream().map(line -> readLine(line)).toList());

@@ -182,7 +182,8 @@ For WebFlux, declare a `ResultResponseHandler`. For transactions, declare the ad
 ```java
 @Bean
 @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-static ResultRollbackAdvisor resultRollbackAdvisor(TransactionAttributeSource attributes) {
+static ResultRollbackAdvisor resultRollbackAdvisor(
+    TransactionAttributeSource attributes) {
   return new ResultRollbackAdvisor(attributes);
 }
 ```

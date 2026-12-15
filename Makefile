@@ -7,7 +7,7 @@ SHELL := bash
 # The wrapper downloads the pinned Maven.
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
-.PHONY: help fetch-maven install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build examples format lint docs check reproducible native release github-release next-version clean
+.PHONY: help fetch-maven install build test compat mutation bench-build bench bench-alloc bench-baseline fuzz-build examples format lint docs check reproducible native fetch-babashka site site-check site-serve release github-release next-version clean
 
 help: ## list the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -86,6 +86,20 @@ reproducible: ## build every jar twice and fail unless both builds are identical
 native: ## run the modules in a GraalVM native image; needs native-image
 	$(MVN) clean package $(CLASSPATH_FILES) -DskipTests
 	bash scripts/check-native.sh
+
+# The site needs Babashka, `bb`; CI downloads the pinned one. Its Markdown reader is part
+# of Babashka, so the generator has no dependencies.
+fetch-babashka: ## download the pinned Babashka into target/bin (Linux, x86-64)
+	bash scripts/fetch-babashka.sh
+
+site: ## build the site from docs/ into target/site; needs bb
+	cd site && PATH="$(CURDIR)/target/bin:$$PATH" bb build
+
+site-check: ## test the site: the logo on every page, every link, every guide; needs bb
+	cd site && PATH="$(CURDIR)/target/bin:$$PATH" bb test
+
+site-serve: site ## build the site and serve it at http://localhost:8000; needs bb
+	jwebserver --directory "$(CURDIR)/target/site" --port 8000
 
 # The tag reaches the shell as data, never as part of the command.
 release: export RELEASE_TAG = $(TAG)

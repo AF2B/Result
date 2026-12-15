@@ -19,7 +19,8 @@ record AlreadyEnrolled(String id) implements MemberError {}
 
 static Response answer(MemberError error) {
   return switch (error) {
-    case NotFound(var id) -> Problem.response(Response.Status.NOT_FOUND, "No member " + id);
+    case NotFound(var id) ->
+        Problem.response(Response.Status.NOT_FOUND, "No member " + id);
     case AlreadyEnrolled(var id) ->
         Problem.response(Response.Status.CONFLICT, id + " is already enrolled");
   };
