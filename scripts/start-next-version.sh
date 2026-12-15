@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # After the release of a tag, moves development to the next whole version: every
-# module becomes <next>-SNAPSHOT and its API is compared with the release.
+# module becomes <next>-SNAPSHOT, its API is compared with the release and the
+# documentation installs the release.
 set -euo pipefail
 
 source scripts/modules.sh
@@ -55,5 +56,9 @@ sed -i -E "s#<api.baseline>[^<]*</api.baseline>#<api.baseline>$released</api.bas
 sed -i -E "s#<api.breakOnChange>[^<]*</api.breakOnChange>#<api.breakOnChange>true</api.breakOnChange>#" pom.xml
 sed -i -E "s#<result.version>[^<]*</result.version>#<result.version>$next</result.version>#" \
   benchmarks/pom.xml fuzz/pom.xml examples/pom.xml
+
+# The documentation installs the release.
+sed -i -E "s#<version>[0-9]+</version>#<version>$released</version>#; \
+  s#(io\.github\.af2b:result[a-z0-9-]*):[0-9]+\"#\1:$released\"#" README.md docs/*.md
 
 echo "Development moved to $next; the API is compared with $released."

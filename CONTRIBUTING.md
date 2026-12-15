@@ -22,19 +22,52 @@ make check
 make mutation
 ```
 
-`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, compiles the examples of `README.md` and uses the jars as a consumer would. `make reproducible`, `make native` and `make fuzz-build` run in CI too, along with CodeQL and a ClusterFuzzLite run on every pull request.
+`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, checks the examples of `README.md` and `docs/` and uses the jars as a consumer would. `make reproducible`, `make native` and `make fuzz-build` run in CI too, along with CodeQL and a ClusterFuzzLite run on every pull request.
 
 A change that claims to be faster or to allocate less comes with numbers from `make bench`. A change that allocates more on purpose runs `make bench-baseline` and says why in its description; otherwise `make bench-alloc` fails in CI.
 
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make build` | compiles; any warning fails |
+| `make test` | runs the tests, property tests included |
+| `make mutation` | runs mutation testing; a surviving mutant fails |
+| `make compat` | runs the tests against the oldest supported version of each library |
+| `make bench` | runs the JMH benchmarks with the allocation profiler; `BENCH_ARGS=ComparisonBenchmark` runs only the comparison of the performance page |
+| `make bench-alloc` | fails when an operation allocates more bytes than `benchmarks/allocation-baseline.json`, taken with JDK 25 |
+| `make bench-baseline` | rewrites the allocation baseline from a run on this JDK, when a rise is meant |
+| `make fuzz-build` | builds the Jazzer fuzz targets of `fuzz/` and runs them on their seeds; ClusterFuzzLite fuzzes them in CI |
+| `make examples` | builds the example application of `examples/` and runs its tests |
+| `make format` | formats the code with google-java-format, and the Kotlin code with ktfmt |
+| `make lint` | fails on unformatted code |
+| `make docs` | builds the Javadoc; any warning fails |
+| `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, checks the examples of the documentation and uses the jars as a consumer |
+| `make reproducible` | builds every jar twice and fails unless both builds are identical |
+| `make native` | runs the JSON, Resilience4j, gRPC and Micrometer modules in a GraalVM native image; needs `native-image` |
+| `make install` | installs every module in the local Maven repository |
+| `make release TAG=v1` | uploads to Maven Central |
+| `make github-release TAG=v1` | publishes the GitHub release with the notes of `CHANGELOG.md` |
+| `make clean` | removes build output |
+
+## Documentation
+
+The guides are the Markdown files of `docs/`. `make check` keeps their examples true:
+
+- a block that opens with ` ```java ` compiles, and the blocks of one guide share a class, so a later block uses the types of an earlier one;
+- a guide with a `main` method runs, and must print its ` ```text output ` blocks;
+- a block that opens with ` ```java from=path/to/File.java ` quotes that file, and fails when the file changes;
+- ` ```java ignore ` skips the checks, for code that is meant not to compile.
+
 ## Modules
 
-The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/` or `result-spring/`, and the root `pom.xml` lists every module and holds every version. A new module is also added to `scripts/modules.sh`, which the release scripts read, and to `scripts/check-consumer.sh`. When it needs a library the others do not, its oldest supported version goes into `OLDEST` in the `Makefile` and into the table of the README.
+The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/` or `result-spring/`, and the root `pom.xml` lists every module and holds every version. A new module is also added to `scripts/modules.sh`, which the release scripts read, and to `scripts/check-consumer.sh`. When it needs a library the others do not, its oldest supported version goes into `OLDEST` in the `Makefile` and into the table of `docs/compatibility.md`.
 
 `result-kotlin` is written in Kotlin and formatted with ktfmt. Its Javadoc jar comes from Dokka, in the `release` profile.
 
 ## Compatibility
 
-`make check` compares the API with the last release and fails on a break. The README lists what counts as a break under "Versions and compatibility", including changes the check cannot see, such as documented behaviour or the serialized form.
+`make check` compares the API with the last release and fails on a break. [Versions and compatibility](docs/compatibility.md) lists what counts as a break, including changes the check cannot see, such as documented behaviour or the serialized form.
 
 A break needs a reason and a notice. The API that goes away is first marked `@Deprecated(forRemoval = true)` in a released version, with its replacement in the Javadoc. To remove it, set `api.breakOnChange` to `false` in the root `pom.xml` and describe the break and how to migrate in a `### Breaking` section of `CHANGELOG.md`.
 
@@ -45,3 +78,16 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 ## Changelog
 
 Add a line under `[Unreleased]` in `CHANGELOG.md` for every change a user can notice.
+
+## Releasing
+
+Every release attaches the signed jars, poms and CycloneDX SBOMs of every module to its GitHub release, and the jars carry a [build provenance attestation](https://github.com/AF2B/Result/attestations), which `gh attestation verify result-N.jar --repo AF2B/Result` checks. The build is reproducible: the same sources give the same jars, byte for byte. Releases go to [Maven Central](https://central.sonatype.com/artifact/io.github.af2b/result) under the `io.github.af2b` namespace. The `release` workflow signs them with a GPG key and reads the repository secrets `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a portal token), `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
+
+For each release:
+
+1. Set a version without `-SNAPSHOT` in every `pom.xml`, move the `[Unreleased]` notes of `CHANGELOG.md` under `## [N] - date`, and merge into `main`. The GitHub release takes its notes from that section.
+2. Wait until CI passes on `main` for the merged commit, then push the tag `vN`. The `release` workflow checks that every CI job passed on that commit, waiting while it runs, and publishes nothing otherwise. It then uploads the artifact and publishes the GitHub release.
+3. Confirm the publication in the portal. A published version cannot be changed or removed.
+4. Merge the pull request the workflow opens to move to the next `-SNAPSHOT` version and compare the API with the release. Close and reopen it first, so CI runs.
+
+`make check` fails when a change breaks code written against the last release. To break the API on purpose, set `api.breakOnChange` to `false` in `pom.xml` and explain the break in `CHANGELOG.md`; the next-version pull request turns the check back on.
