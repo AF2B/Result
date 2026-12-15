@@ -45,6 +45,9 @@ A change that claims to be faster or to allocate less comes with numbers from `m
 | `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, checks the examples of the documentation and uses the jars as a consumer |
 | `make reproducible` | builds every jar twice and fails unless both builds are identical |
 | `make native` | runs the JSON, Resilience4j, gRPC and Micrometer modules in a GraalVM native image; needs `native-image` |
+| `make site` | builds the site from `docs/` into `target/site`; needs [Babashka](https://babashka.org) |
+| `make site-check` | tests the site: the logo on every page, every internal link, every guide listed |
+| `make site-serve` | builds the site and serves it at `http://localhost:8000` |
 | `make install` | installs every module in the local Maven repository |
 | `make release TAG=v1` | uploads to Maven Central |
 | `make github-release TAG=v1` | publishes the GitHub release with the notes of `CHANGELOG.md` |
@@ -58,6 +61,8 @@ The guides are the Markdown files of `docs/`. `make check` keeps their examples 
 - a guide with a `main` method runs, and must print its ` ```text output ` blocks;
 - a block that opens with ` ```java from=path/to/File.java ` quotes that file, and fails when the file changes;
 - ` ```java ignore ` skips the checks, for code that is meant not to compile.
+
+[The site](https://af2b.github.io/Result/) is these same guides, built by `site/` and published from `main`. Its navigation comes from the tables of `docs/README.md`, so a new guide needs a line there, and the code on its home page comes from the guides. `site/static/tokens.css` and the fonts are copies from the Borba Design System; do not edit them here.
 
 ## Modules
 

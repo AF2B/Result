@@ -1,0 +1,11 @@
+{:paths ["src" "test"]
+ :tasks {build {:doc "Build the site into target/site"
+                :task (exec 'site.build/build)}
+         test  {:doc "Check the generator and the built site"
+                :requires ([clojure.test :as test])
+                :task (do (require 'site.build-test 'site.highlight-test)
+                          (let [{:keys [fail error]}
+                                (test/run-tests 'site.build-test
+                                                'site.highlight-test)]
+                            (when (pos? (+ fail error))
+                              (System/exit 1))))}}}
