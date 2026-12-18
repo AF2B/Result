@@ -10,6 +10,7 @@
 module io.github.af2b.result.micrometer {
   requires transitive io.github.af2b.result;
   requires transitive micrometer.core;
+  requires transitive micrometer.observation;
   requires static org.jspecify;
 
   exports io.github.af2b.result.micrometer;

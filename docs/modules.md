@@ -18,7 +18,7 @@ Take the core and only the modules you use. Every artifact has the group `io.git
 | [`result-jackson`](json.md) | JSON with Jackson 2 | `io.github.af2b.result.jackson` | 3 |
 | [`result-validation`](validation-and-vavr.md) | Jakarta Validation violations as a result | `io.github.af2b.result.validation` | 4 |
 | [`result-resilience4j`](resilience-and-metrics.md) | Resilience4j retries and circuit breakers driven by errors | `io.github.af2b.result.resilience4j` | 7 |
-| [`result-micrometer`](resilience-and-metrics.md) | Micrometer counters of successes and errors by error type | `io.github.af2b.result.micrometer` | 7 |
+| [`result-micrometer`](resilience-and-metrics.md) | Micrometer counters and observations of successes and errors by error type | `io.github.af2b.result.micrometer` | 7 |
 | [`result-kotlin`](kotlin.md) | Kotlin extensions: nullable reads, `kotlin.Result`, a `binding` block and coroutines | `io.github.af2b.result.kotlin` | 6 |
 | [`result-vavr`](validation-and-vavr.md) | conversions to and from the `Either`, `Try` and `Validation` of Vavr | `io.github.af2b.result.vavr` | 4 |
 | [`result-assertj`](testing.md) | AssertJ assertions, for the test scope | `io.github.af2b.result.assertj` | 3 |

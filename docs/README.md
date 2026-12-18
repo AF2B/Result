@@ -26,7 +26,7 @@ Start with [Getting started](getting-started.md). Each guide solves one problem 
 | [JSON](json.md) | Jackson 2 and Jackson 3 |
 | [Kotlin](kotlin.md) | `binding`, nullable values and coroutines |
 | [gRPC and GraphQL](grpc-and-graphql.md) | unary calls and fields |
-| [Retries and metrics](resilience-and-metrics.md) | Resilience4j and Micrometer |
+| [Retries and metrics](resilience-and-metrics.md) | Resilience4j, Micrometer counters and observations |
 | [Jakarta Validation and Vavr](validation-and-vavr.md) | bean violations, `Either`, `Try` and `Validation` |
 | [Testing](testing.md) | AssertJ, jqwik and Error Prone checks |
 
