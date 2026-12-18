@@ -229,6 +229,21 @@ class ResultExchangesTest {
   }
 
   @Test
+  void aTruncatedJsonBodyGivesTheProblemOfTheStatus() {
+    var truncated =
+        problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_JSON, "{\"detail\":\"Bad");
+    assertEquals(502, truncated.getStatus());
+    assertEquals(null, truncated.getDetail());
+  }
+
+  @Test
+  void aJsonBodyThatIsNotAnObjectGivesTheProblemOfTheStatus() {
+    var array = problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_PROBLEM_JSON, "[1, 2]");
+    assertEquals(502, array.getStatus());
+    assertEquals(null, array.getDetail());
+  }
+
+  @Test
   void noBodyGivesTheProblemOfTheStatus() {
     assertEquals(401, problemOf(HttpStatus.UNAUTHORIZED, null, "").getStatus());
   }
