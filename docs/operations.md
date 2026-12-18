@@ -14,7 +14,11 @@ Every operation by what it does. The [Javadoc](https://javadoc.io/doc/io.github.
 | observe | `peek`, `peekError` |
 | consume | `fold`, `getOrElse`, `orElseThrow`, `toOptional`, `errorOptional`, `stream`, `isOk`, `isErr`, `ifOk`, `ifErr`, `ifOkOrElse` |
 | recover | `recover`, `orElse` |
-| `NonEmptyList` | `of`, `from`, `toNonEmptyList`, `map`, `flatMap`, `filter`, `append`, `prepend`, `concat`, `reduce`, `last`, `stream`, `sorted`, `distinct`, `zip`, `groupBy` |
+| combine, asynchronous, fail fast | `ResultStages.sequenceFailFast`, `traverseFailFast` |
+| add context | `context`, `ErrorContext.of`, `within`, `describe`, `trail` |
+| `NonEmptyList` | `of`, `from`, `toNonEmptyList`, `map`, `flatMap`, `filter`, `append`, `prepend`, `concat`, `reduce`, `last`, `size`, `stream`, `toList`, `toNonEmptySet`, `sorted`, `distinct`, `zip`, `groupBy` |
+| `NonEmptySet` | `of`, `from`, `toNonEmptySet`, `add`, `union`, `contains`, `first`, `map`, `filter`, `size`, `stream`, `toSet`, `toNonEmptyList` |
+| `NonEmptyMap` | `of`, `from`, `put`, `get`, `containsKey`, `keys`, `values`, `mapValues`, `filter`, `size`, `stream`, `toMap` |
 
 ## Rules
 
