@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.af2b</groupId>
+    <artifactId>result-parent</artifactId>
+    <version>9-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>result-spring-kafka</artifactId>
+  <name>Result for Spring for Apache Kafka</name>
+  <description>Sends the records whose listener returns an error to a dead-letter topic, with the type of the error in a header, without retrying them.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.af2b</groupId>
+      <artifactId>result</artifactId>
+    </dependency>
+    <!-- The application brings its own Spring for Apache Kafka. -->
+    <dependency>
+      <groupId>org.springframework.kafka</groupId>
+      <artifactId>spring-kafka</artifactId>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!-- The Kafka clients name no module, so this one cannot require them by a stable name:
+             the jar is an automatic module with a name of its own. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>io.github.af2b.result.spring.kafka</Automatic-Module-Name>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

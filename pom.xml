@@ -57,6 +57,7 @@
     <module>result-graphql</module>
     <module>result-micrometer</module>
     <module>result-http</module>
+    <module>result-spring-kafka</module>
   </modules>
 
   <properties>
@@ -91,6 +92,7 @@
     <grpc.version>1.86.0</grpc.version>
     <graphql-java.version>26.2</graphql-java.version>
     <micrometer.version>1.18.0</micrometer.version>
+    <spring-kafka.version>4.2.1</spring-kafka.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
     <api.baseline>8</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
@@ -145,6 +147,11 @@
       <dependency>
         <groupId>io.github.af2b</groupId>
         <artifactId>result-spring-tx</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-spring-kafka</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -362,6 +369,11 @@
         <groupId>io.micrometer</groupId>
         <artifactId>micrometer-core</artifactId>
         <version>${micrometer.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.kafka</groupId>
+        <artifactId>spring-kafka</artifactId>
+        <version>${spring-kafka.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

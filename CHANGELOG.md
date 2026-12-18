@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-spring-kafka`: a listener returns its errors as a result with `KafkaResults.requireOk` or `KafkaResults.listener`, and the error handler of `KafkaResults.deadLetters` sends the record of an error to the dead-letter topic without retrying it, with the class name of the error in the `result_error_type` header. The Kafka clients name no module, so the jar is the automatic module `io.github.af2b.result.spring.kafka`.
 - `result-http`: `HttpResults` reads a response of the HTTP client of the JDK as a result, the body of a success as the value and the body of any other response as the error, and `send` returns a request that gets no response as an error.
 - Guides for every module in `docs/`, with examples that the build compiles and, where a guide shows an output, runs.
 - An example API in `examples/` enrolls members with Spring Boot and answers its errors as problem details; its tests call it over HTTP.
