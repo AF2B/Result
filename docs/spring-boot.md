@@ -112,7 +112,7 @@ ProblemMapper<Object> localizedProblems(MessageSource messages) {
 }
 ```
 
-The codes are those of Spring, named after the binary name of the class of the error. A message replaces the title or the detail; without one, the problem stays as the mapper gives it:
+The codes are those of Spring, named after the binary name of the class of the error; an error wrapped by `context` takes the codes of the error it wraps. A message replaces the title or the detail; without one, the problem stays as the mapper gives it:
 
 ```properties
 # messages_pt_BR.properties
