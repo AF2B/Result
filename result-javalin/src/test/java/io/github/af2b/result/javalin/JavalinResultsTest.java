@@ -18,6 +18,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
@@ -201,6 +202,7 @@ class JavalinResultsTest {
     var response = send("DELETE", "/members/M-001");
     assertEquals(204, response.statusCode());
     assertEquals("", response.body());
+    assertEquals(Optional.empty(), response.headers().firstValue("Content-Type"));
   }
 
   @Test

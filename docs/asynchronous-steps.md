@@ -39,7 +39,7 @@ To run a step for every item concurrently, choose what an error does to the othe
 | Method | Waits for | Gives |
 |---|---|---|
 | `Result.traverseAsync`, `sequenceAsync` | every stage | the values, or the first error in the order of the items |
-| `Result.sequenceAllAsync` | every stage | the values, or every error in the order of the items |
+| `Result.traverseAllAsync`, `sequenceAllAsync` | every stage | the values, or every error in the order of the items |
 | `ResultStages.traverseFailFast`, `sequenceFailFast` | the first error | the values, or the first error to complete; the other stages are cancelled |
 
 Stop early when the other answers are useless after one error, such as pricing every member of a pre-invoice that will not close:
