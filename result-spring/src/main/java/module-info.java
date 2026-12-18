@@ -9,6 +9,7 @@
 module io.github.af2b.result.spring {
   requires transitive io.github.af2b.result;
   requires transitive spring.beans;
+  requires transitive spring.context;
   requires transitive spring.core;
   requires transitive spring.web;
   requires transitive spring.webmvc;

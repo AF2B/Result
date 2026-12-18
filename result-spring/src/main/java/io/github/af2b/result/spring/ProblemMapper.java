@@ -1,5 +1,9 @@
 package io.github.af2b.result.spring;
 
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -25,6 +29,42 @@ public interface ProblemMapper<E> {
    * @return the problem detail; its status is the status of the response
    */
   ProblemDetail toProblem(E error);
+
+  /**
+   * Translates the problems of this mapper with the messages of an application, in the locale of
+   * the request, as Spring does for its own exceptions:
+   *
+   * {@snippet class=io.github.af2b.result.spring.snippets.SpringSnippetsTest region=localized}
+   *
+   * <p>The codes are those of Spring, named after the class of the error: {@code
+   * problemDetail.title.} and {@code problemDetail.} followed by its binary name, such as {@code
+   * problemDetail.com.example.OrderError$Closed}. A message replaces the title or the detail of the
+   * problem; without one, the problem stays as this mapper gives it. The locale is that of {@link
+   * LocaleContextHolder}, which Spring MVC sets from the request.
+   *
+   * @param messages the messages, such as the {@code MessageSource} bean of the application
+   * @return a mapper that translates the problems of this one
+   * @since 9
+   */
+  default ProblemMapper<E> localized(MessageSource messages) {
+    return localized(messages, error -> null);
+  }
+
+  /**
+   * Translates the problems of this mapper as {@link #localized(MessageSource)} does, with
+   * arguments for the message of the detail, such as {@code {0}} for the identifier of an order.
+   *
+   * @param messages the messages, such as the {@code MessageSource} bean of the application
+   * @param arguments gives the arguments of the detail of an error, or {@code null} for none
+   * @return a mapper that translates the problems of this one
+   * @since 9
+   */
+  // The annotation is optional at run time, so its module is not re-exported.
+  @SuppressWarnings("exports")
+  default ProblemMapper<E> localized(
+      MessageSource messages, Function<? super E, Object @Nullable []> arguments) {
+    return new LocalizedProblemMapper<>(this, messages, arguments, LocaleContextHolder::getLocale);
+  }
 
   /**
    * Describes the errors that are already Spring {@link ErrorResponse}s by their own body, and any
