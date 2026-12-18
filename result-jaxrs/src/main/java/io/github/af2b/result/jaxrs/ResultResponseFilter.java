@@ -5,9 +5,12 @@ import io.github.af2b.result.Unit;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
+import jakarta.ws.rs.core.GenericEntity;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -26,6 +29,8 @@ import java.util.Objects;
  */
 @Provider
 public class ResultResponseFilter implements ContainerResponseFilter {
+
+  private static final int VALUE_TYPE = 0;
 
   private final ErrorMapper<Object> mapper;
 
@@ -54,11 +59,28 @@ public class ResultResponseFilter implements ContainerResponseFilter {
         response.getHeaders().remove(HttpHeaders.CONTENT_TYPE);
       }
       case Result.Ok<?, ?>(var value) ->
-          response.setEntity(value, response.getEntityAnnotations(), response.getMediaType());
+          response.setEntity(
+              entityOf(value, response.getEntityType()),
+              response.getEntityAnnotations(),
+              response.getMediaType());
       case Result.Err<?, ?>(var error) -> answer(response, mapper.toResponse(error));
       // Any other entity, or none, is not a result: it passes through unchanged.
       case null, default -> {}
     }
+  }
+
+  // The value with the type that the resource method declares for it, so that a list of a
+  // polymorphic type keeps the type ids of its elements. Without a declared parameterized type,
+  // such as for a method that returns a Response, the class of the value is enough.
+  private static Object entityOf(Object value, Type declared) {
+    if (declared instanceof ParameterizedType result
+        && result.getRawType() == Result.class
+        && result.getActualTypeArguments()[VALUE_TYPE] instanceof ParameterizedType valueType
+        && valueType.getRawType() instanceof Class<?> raw
+        && raw.isInstance(value)) {
+      return new GenericEntity<>(value, valueType);
+    }
+    return value;
   }
 
   private static void answer(ContainerResponseContext response, Response failure) {
