@@ -66,6 +66,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `result-resilience4j`: a retry built by `ResultRetries.retryingErrors` returns the value of a step that gives no result, instead of failing with a `ClassCastException`, as the circuit breaker of `ResultCircuitBreakers` already did.
 - `result-spring-boot` logs a warning at startup when the application declares `ProblemMapper` beans of one error type and none of `Object`, instead of answering every error with the default problems without a word.
 - `result-jaxrs` writes the value of a result with the type that the resource method declares, so a `Result<List<Pet>, E>` keeps the Jackson type ids of its elements, as Spring MVC and WebFlux already do.
+- `result-jackson` and `result-jackson3` write and read an `ErrorContext` in a GraalVM native image, as they already did a `NonEmptyList`: they ship its reflection metadata.
 
 ## [8] - 2026-12-14
 
