@@ -64,6 +64,16 @@ public record Problem(
   }
 
   /**
+   * Reads the extension members, in the order they were given.
+   *
+   * @return the extension members, in an unmodifiable map
+   */
+  @Override
+  public Map<String, Object> properties() {
+    return Collections.unmodifiableMap(properties);
+  }
+
+  /**
    * A problem without an instance or extension members.
    *
    * @param type identifies the kind of problem
