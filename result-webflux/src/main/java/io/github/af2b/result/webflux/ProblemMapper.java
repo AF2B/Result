@@ -1,5 +1,6 @@
 package io.github.af2b.result.webflux;
 
+import io.github.af2b.result.ErrorContext;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSource;
@@ -74,13 +75,14 @@ public interface ProblemMapper<E> {
   /**
    * Describes the errors that are already Spring {@link ErrorResponse}s by their own body, and any
    * other error as a bare {@code 500 Internal Server Error}. The other errors are not shown, so
-   * nothing internal reaches the client: map them with a mapper of your own instead.
+   * nothing internal reaches the client: map them with a mapper of your own instead. An {@link
+   * ErrorContext} is described by the error it wraps, and its steps are not shown.
    *
    * @return the mapper
    */
   static ProblemMapper<Object> errorResponses() {
     return error ->
-        error instanceof ErrorResponse response
+        withoutContext(error) instanceof ErrorResponse response
             ? response.getBody()
             : ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
   }
@@ -89,7 +91,8 @@ public interface ProblemMapper<E> {
    * Describes the errors by their own declaration, without a {@code switch}: an {@link
    * ErrorResponse} by its body, and an error whose class is annotated with {@link ResponseStatus}
    * by that status, with the reason of the annotation as the detail when it has one. Any other
-   * error answers a bare {@code 500 Internal Server Error}, as with {@link #errorResponses()}:
+   * error answers a bare {@code 500 Internal Server Error}, as with {@link #errorResponses()}. An
+   * {@link ErrorContext} is described by the error it wraps, and its steps are not shown:
    *
    * {@snippet class=io.github.af2b.result.webflux.snippets.WebFluxSnippetsTest region=annotated}
    *
@@ -97,11 +100,12 @@ public interface ProblemMapper<E> {
    */
   static ProblemMapper<Object> responseStatuses() {
     return error -> {
-      if (error instanceof ErrorResponse response) {
+      Object described = withoutContext(error);
+      if (described instanceof ErrorResponse response) {
         return response.getBody();
       }
       ResponseStatus declared =
-          AnnotatedElementUtils.findMergedAnnotation(error.getClass(), ResponseStatus.class);
+          AnnotatedElementUtils.findMergedAnnotation(described.getClass(), ResponseStatus.class);
       if (declared == null) {
         return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
       }
@@ -109,5 +113,15 @@ public interface ProblemMapper<E> {
           ? ProblemDetail.forStatus(declared.code())
           : ProblemDetail.forStatusAndDetail(declared.code(), declared.reason());
     };
+  }
+
+  // The error that an ErrorContext wraps, which the mappers describe: the steps of the context stay
+  // on the server, since they name internal work.
+  private static Object withoutContext(Object error) {
+    Object described = error;
+    while (described instanceof ErrorContext<?> context) {
+      described = context.error();
+    }
+    return described;
   }
 }
