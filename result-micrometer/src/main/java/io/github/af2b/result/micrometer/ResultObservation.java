@@ -4,6 +4,7 @@ import io.github.af2b.result.Result;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.Objects;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -126,10 +127,14 @@ public final class ResultObservation<E> {
     return stage.handle((result, failure) -> {
       try {
         if (failure != null) {
-          observation.error(failure);
+          // A dependent stage wraps the failure: the observation records what failed.
+          observation.error(
+              failure instanceof CompletionException wrapped && wrapped.getCause() != null
+                  ? wrapped.getCause()
+                  : failure);
           throw failure instanceof RuntimeException unchecked
               ? unchecked
-              : new java.util.concurrent.CompletionException(failure);
+              : new CompletionException(failure);
         }
         return tagged(observation, result);
       } finally {

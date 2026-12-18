@@ -184,6 +184,17 @@ class ResultObservationTest {
     var thrown = assertThrows(CompletionException.class, () -> stage.toCompletableFuture().join());
     assertSame(failure.getCause(), thrown.getCause());
     assertFalse(thrown.getCause() instanceof CompletionException);
+    assertSame(failure.getCause(), recorder.stopped.getLast().getError());
+  }
+
+  @Test
+  void aCompletionExceptionWithoutCauseIsRecordedAsItIs() {
+    var failure = new CompletionException("lost", null);
+    var pending = new CompletableFuture<Result<String, CloseError>>();
+    var stage = closings.observeAsync(() -> pending);
+    pending.completeExceptionally(failure);
+    assertThrows(CompletionException.class, () -> stage.toCompletableFuture().join());
+    assertSame(failure, recorder.stopped.getLast().getError());
   }
 
   @Test
