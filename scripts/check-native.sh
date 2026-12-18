@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Builds a GraalVM native image that writes and reads results with both JSON
-# modules and drives the Resilience4j, gRPC and Micrometer modules, then runs it:
+# modules, drives the Resilience4j, gRPC and Micrometer modules and maps an
+# annotated error with the Spring module, then runs it:
 # the library holds no reflection a native image cannot see. Run after "make native" has packaged the modules and written their class
 # paths; needs native-image on the PATH.
 set -euo pipefail
 
 readonly work="target/native-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
-readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]] {"M-001":["BASIC","DENTAL"]} true true true true true true {"ok":"INSTANCE"} Ok[value=INSTANCE]'
-readonly modules=(result result-jackson result-jackson3 result-resilience4j result-grpc result-micrometer)
+readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]] {"M-001":["BASIC","DENTAL"]} true true true true true true {"ok":"INSTANCE"} Ok[value=INSTANCE] 404'
+readonly modules=(result result-jackson result-jackson3 result-resilience4j result-grpc result-micrometer result-spring)
 
 if ! command -v native-image > /dev/null; then
   echo "native-image is not on the PATH: install GraalVM first." >&2
@@ -74,7 +75,14 @@ import tools.jackson.databind.json.JsonMapper;
 public final class Main {
   private Main() {}
 
+  @org.springframework.web.bind.annotation.ResponseStatus(
+      org.springframework.http.HttpStatus.NOT_FOUND)
+  record MissingMember(String id) {}
+
   public static void main(String[] arguments) throws Exception {
+    var notFound =
+        io.github.af2b.result.spring.ProblemMapper.responseStatuses()
+            .toProblem(Result.err(new MissingMember("M-001")).context("loading").errorOptional().orElseThrow());
     var jackson2 = new ObjectMapper().registerModule(new io.github.af2b.result.jackson.ResultModule());
     var jackson3 =
         JsonMapper.builder().addModule(new io.github.af2b.result.jackson3.ResultModule()).build();
@@ -146,7 +154,8 @@ public final class Main {
             String.valueOf(readFailed.equals(failed)),
             String.valueOf(readPartition.equals(partition)),
             writtenUnit,
-            readUnit.toString()));
+            readUnit.toString(),
+            String.valueOf(notFound.getStatus())));
   }
 
   private static Result<Integer, String> retried() {
