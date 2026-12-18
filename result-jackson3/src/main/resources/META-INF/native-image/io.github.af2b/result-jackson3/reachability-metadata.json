@@ -17,6 +17,15 @@
       "allDeclaredConstructors": true,
       "allDeclaredMethods": true,
       "allDeclaredFields": true
+    },
+    {
+      "condition": {
+        "typeReached": "io.github.af2b.result.Partition"
+      },
+      "type": "io.github.af2b.result.Partition",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
     }
   ]
 }
