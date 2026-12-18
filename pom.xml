@@ -59,6 +59,7 @@
     <module>result-http</module>
     <module>result-javalin</module>
     <module>result-spring-kafka</module>
+    <module>result-spring-batch</module>
   </modules>
 
   <properties>
@@ -96,6 +97,7 @@
     <jsr305.version>3.0.2</jsr305.version>
     <javalin.version>7.3.0</javalin.version>
     <spring-kafka.version>4.2.1</spring-kafka.version>
+    <spring-batch.version>6.1.1</spring-batch.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
     <api.baseline>8</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
@@ -190,6 +192,11 @@
       <dependency>
         <groupId>io.github.af2b</groupId>
         <artifactId>result-javalin</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-spring-batch</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -387,6 +394,11 @@
         <groupId>org.springframework.kafka</groupId>
         <artifactId>spring-kafka</artifactId>
         <version>${spring-kafka.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.batch</groupId>
+        <artifactId>spring-batch-core</artifactId>
+        <version>${spring-batch.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
