@@ -140,6 +140,8 @@ A request with three mistakes hears about all of them at once:
 }
 ```
 
+A Spring client reads these answers back as results: see [HTTP clients](http-clients.md).
+
 ## Asynchronous controllers and ResponseEntity
 
 A method may also return a `CompletableFuture` of a result and, with WebFlux, a `Mono` of one. Inside a `ResponseEntity`, a success keeps the status and headers of the entity.

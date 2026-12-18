@@ -6,8 +6,8 @@ Take the core and only the modules you use. Every artifact has the group `io.git
 |---|---|---|---|
 | [`result`](getting-started.md) | `Result` and its helpers, without dependencies | `io.github.af2b.result` | 1 |
 | [`result-spring-boot`](spring-boot.md) | Spring Boot auto-configuration of the Spring MVC or WebFlux module, and springdoc schemas | `io.github.af2b.result.spring.boot` | 6 |
-| [`result-spring`](spring-boot.md) | Spring MVC responses, errors as RFC 9457 problem details | `io.github.af2b.result.spring` | 4 |
-| [`result-webflux`](spring-boot.md) | Spring WebFlux responses, the same as Spring MVC | `io.github.af2b.result.webflux` | 6 |
+| [`result-spring`](spring-boot.md) | Spring MVC responses, errors as RFC 9457 problem details; `RestClient` responses read back as results | `io.github.af2b.result.spring` | 4 |
+| [`result-webflux`](spring-boot.md) | Spring WebFlux responses, the same as Spring MVC; `WebClient` responses read back as results | `io.github.af2b.result.webflux` | 6 |
 | [`result-spring-tx`](spring-boot.md) | Spring transactions rolled back when a method returns an error | `io.github.af2b.result.spring.tx` | 7 |
 | [`result-jaxrs`](jakarta-rest.md) | Jakarta REST responses, for Jersey, RESTEasy or Quarkus | `io.github.af2b.result.jaxrs` | 6 |
 | [`result-grpc`](grpc-and-graphql.md) | gRPC calls answered from a result, failed calls read as one | `io.github.af2b.result.grpc` | 7 |
