@@ -18,6 +18,17 @@ val order: Result<Order, OrderError> = binding {
 }
 ```
 
+`ensure` leaves the block with an error when a condition does not hold, and `ensureNotNull` gives a value that is not `null` or leaves with an error:
+
+```kotlin
+val enrollment: Result<Enrollment, EnrollmentError> = binding {
+  val member = findMember(id).bind()
+  ensure(member.active) { EnrollmentError.Inactive(member.id) }
+  val plan = ensureNotNull(plans[member.planId]) { EnrollmentError.UnknownPlan(member.planId) }
+  Enrollment(member, plan)
+}
+```
+
 `bind` leaves the block by throwing an exception that `binding` catches. Inside the block, catch only the exceptions you expect: a `catch (e: Exception)` or a `runCatching` around a `bind` would take the error for a failure.
 
 ## Nullable values and kotlin.Result

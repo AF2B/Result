@@ -298,7 +298,7 @@ public final class ResultStages {
       }
     } catch (RuntimeException failed) {
       // The steps already started would run on unobserved: stop them before giving up.
-      stages.forEach(stage -> stage.toCompletableFuture().cancel(true));
+      cancelStarted(stages, failed);
       throw failed;
     }
     return sequenceFailFast(stages);
@@ -320,6 +320,18 @@ public final class ResultStages {
       }
       result.ifErr(error -> answer.complete(Result.err(error)));
     };
+  }
+
+  // Cancels the stages started before a failure. A stage that cannot become a CompletableFuture,
+  // which CompletionStage allows, is left running and noted on the failure, which still goes on.
+  static void cancelStarted(List<? extends CompletionStage<?>> stages, RuntimeException failure) {
+    for (CompletionStage<?> stage : stages) {
+      try {
+        stage.toCompletableFuture().cancel(true);
+      } catch (UnsupportedOperationException unsupported) {
+        failure.addSuppressed(unsupported);
+      }
+    }
   }
 
   private static void cancelAll(List<? extends CompletableFuture<?>> futures) {
