@@ -62,6 +62,24 @@ public final class ResultStages {
   }
 
   /**
+   * Records what was running when the error happened, once the stage completes, as {@link
+   * Result#context(String)} does.
+   *
+   * @param stage the stage
+   * @param step what was running, such as {@code "loading order 42"}
+   * @param <T> type of the value
+   * @param <E> type of the error
+   * @return the stage of the same success, or of the error with its first step
+   * @throws NullPointerException if an argument is {@code null}
+   * @since 9
+   */
+  public static <T, E> CompletionStage<Result<T, ErrorContext<E>>> context(
+      CompletionStage<? extends Result<? extends T, ? extends E>> stage, String step) {
+    Objects.requireNonNull(step, "step");
+    return settled(stage).thenApply(result -> ResultStages.<T, E>widened(result).context(step));
+  }
+
+  /**
    * Chains a step that answers at once, once the stage completes.
    *
    * @param stage the stage
