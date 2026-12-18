@@ -57,6 +57,15 @@ public fun <T : Any, E : Any> T?.toResult(onNull: () -> E): Result<T, E> =
 /**
  * Turns a [kotlin.Result] into a result whose error is the exception.
  *
+ * A `runCatching` in a coroutine also catches the `CancellationException` that cancels it, and this
+ * function keeps it as an error like any other, so the coroutine would go on as if it had not been
+ * cancelled. Rethrow it before converting:
+ * ```kotlin
+ * runCatching { fetchPlan(id) }
+ *   .onFailure { thrown -> if (thrown is CancellationException) throw thrown }
+ *   .toResult()
+ * ```
+ *
  * @return a success with its value, or an error with its exception
  * @receiver the Kotlin result
  */
