@@ -14,6 +14,7 @@ module io.github.af2b.result.webflux {
   requires transitive reactor.core;
   requires transitive org.reactivestreams;
   requires static org.jspecify;
+  requires static spring.context;
 
   exports io.github.af2b.result.webflux;
 }

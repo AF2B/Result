@@ -85,6 +85,30 @@ sealed interface OrderError {}
 record MissingOrder(String id) implements OrderError {}
 ```
 
+## Answer in the language of the client
+
+`localized` translates the problems of a mapper with the messages of the application, in the locale of the request, as Spring does for its own exceptions:
+
+```java
+import io.github.af2b.result.spring.ProblemMapper;
+import org.springframework.context.MessageSource;
+
+@Bean
+ProblemMapper<Object> localizedProblems(MessageSource messages) {
+  return ProblemMapper.responseStatuses().localized(messages);
+}
+```
+
+The codes are those of Spring, named after the binary name of the class of the error. A message replaces the title or the detail; without one, the problem stays as the mapper gives it:
+
+```properties
+# messages_pt_BR.properties
+problemDetail.title.com.example.MissingOrder=Pedido não encontrado
+problemDetail.com.example.MissingOrder=Não há pedido {0}.
+```
+
+`localized(messages, error -> new Object[] {...})` gives the arguments of the detail, such as the `{0}` above. The locale is the one Spring MVC or Spring WebFlux takes from `Accept-Language`. In WebFlux, which binds no locale to the thread, the handler of results finds it when the bean is the translating mapper itself, as above, and not a mapper that calls it.
+
 ## Report every invalid field
 
 The request checks its fields with `zipAll`, which keeps every violation:

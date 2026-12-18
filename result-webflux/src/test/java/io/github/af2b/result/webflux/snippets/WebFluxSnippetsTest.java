@@ -6,8 +6,12 @@ import io.github.af2b.result.Result;
 import io.github.af2b.result.webflux.ProblemMapper;
 import io.github.af2b.result.webflux.ResultResponseHandler;
 import io.github.af2b.result.webflux.ResultResponses;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.support.StaticMessageSource;
 import org.springframework.core.ReactiveAdapterRegistry;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -58,6 +62,19 @@ class WebFluxSnippetsTest {
   // annotated.toProblem(new MissingOrder(7)) is a 404 problem with the detail "No such order."
   // @end
 
+  // @start region="localized"
+  // messages.properties, with messages_pt_BR.properties and the others beside it:
+  //   problemDetail.title.com.example.OrderError$Closed=Closed order
+  //   problemDetail.com.example.OrderError$Closed=The order is closed.
+  // Give this mapper itself to the handler of results, which translates in the locale of each
+  // request.
+  @Bean
+  ProblemMapper<Object> problemMapper(MessageSource messages) {
+    return ProblemMapper.responseStatuses().localized(messages);
+  }
+
+  // @end
+
   private final OrderService orders = new OrderService();
 
   // @start region="entity"
@@ -96,5 +113,15 @@ class WebFluxSnippetsTest {
             new RequestedContentTypeResolverBuilder().build(),
             ReactiveAdapterRegistry.getSharedInstance());
     assertEquals(-1, handler.getOrder());
+    var messages = new StaticMessageSource();
+    messages.addMessage(
+        "problemDetail." + MissingOrder.class.getName(), Locale.ENGLISH, "Order not found.");
+    LocaleContextHolder.setLocale(Locale.ENGLISH);
+    try {
+      assertEquals(
+          "Order not found.", problemMapper(messages).toProblem(new MissingOrder(7)).getDetail());
+    } finally {
+      LocaleContextHolder.resetLocaleContext();
+    }
   }
 }

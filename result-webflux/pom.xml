@@ -27,7 +27,8 @@
     <dependency>
       <groupId>org.springframework</groupId>
       <artifactId>spring-context</artifactId>
-      <scope>test</scope>
+      <!-- Optional, as for Spring WebFlux: only the translation of problems needs it. -->
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework</groupId>
