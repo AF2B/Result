@@ -96,7 +96,7 @@ sealed interface OrderError {}
 record MissingOrder(String id) implements OrderError {}
 ```
 
-An error wrapped by `context` answers as the error it wraps; the steps of the context stay in the logs of the server.
+An error wrapped by `context` answers as the error it wraps: the steps of the context name internal work, so they never reach the client. Nothing logs them for you; `trail()` gives them to a log of your own.
 
 ## Answer in the language of the client
 
