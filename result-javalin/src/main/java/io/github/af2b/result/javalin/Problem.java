@@ -52,15 +52,24 @@ public record Problem(
    * Rejects a missing type, title or extension member, a status that HTTP does not have, and an
    * extension member named as a standard one. Keeps a copy of the extension members.
    */
-  public Problem {
-    Objects.requireNonNull(type, TYPE);
-    Objects.requireNonNull(title, TITLE);
+  public Problem(
+      URI type,
+      String title,
+      int status,
+      @Nullable String detail,
+      @Nullable URI instance,
+      Map<String, Object> properties) {
+    this.type = Objects.requireNonNull(type, TYPE);
+    this.title = Objects.requireNonNull(title, TITLE);
     if (status < FIRST_STATUS || status > LAST_STATUS) {
       throw new IllegalArgumentException("Not an HTTP status: " + status);
     }
     var copy = new LinkedHashMap<String, Object>(Objects.requireNonNull(properties, "properties"));
     copy.forEach(Problem::checkExtension);
-    properties = Collections.unmodifiableMap(copy);
+    this.status = status;
+    this.detail = detail;
+    this.instance = instance;
+    this.properties = Collections.unmodifiableMap(copy);
   }
 
   /**
