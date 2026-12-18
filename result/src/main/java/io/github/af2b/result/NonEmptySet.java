@@ -96,6 +96,11 @@ public final class NonEmptySet<T> implements Iterable<T>, Serializable {
     return elements.isEmpty() ? Optional.empty() : Optional.of(new NonEmptySet<>(elements));
   }
 
+  // The elements of a list, which has at least one: the set needs no check.
+  static <T> NonEmptySet<T> copyOf(NonEmptyList<T> list) {
+    return new NonEmptySet<>(new LinkedHashSet<>(list.toList()));
+  }
+
   /**
    * Collects a stream into a set, which is empty when the stream is.
    *
