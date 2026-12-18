@@ -3,6 +3,7 @@ package io.github.af2b.result.webflux;
 import io.github.af2b.result.Result;
 import java.lang.reflect.Type;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;
@@ -140,10 +141,20 @@ public class ResultResponseHandler implements HandlerResultHandler, Ordered {
     return value.resolve() == null ? ResolvableType.forClass(Object.class) : value;
   }
 
+  // The mapper of the exchange: a translating mapper takes the locale of the request.
+  private ProblemMapper<Object> mapper(ServerWebExchange exchange) {
+    if (!(mapper instanceof LocalizedProblemMapper<Object> localized)) {
+      return mapper;
+    }
+    Locale locale = exchange.getLocaleContext().getLocale();
+    return locale == null ? localized : localized.in(locale);
+  }
+
   // The entity to write for a result, or for an entity whose body may be a result.
   private HttpEntity<?> response(ServerWebExchange exchange, Object value) {
+    var problems = mapper(exchange);
     if (value instanceof Result<?, ?> result) {
-      return ResultResponses.toResponse(result, declaredStatus(exchange), mapper);
+      return ResultResponses.toResponse(result, declaredStatus(exchange), problems);
     }
     var entity = (HttpEntity<?>) value;
     if (!(entity.getBody() instanceof Result<?, ?> body)) {
@@ -153,7 +164,7 @@ public class ResultResponseHandler implements HandlerResultHandler, Ordered {
         entity instanceof ResponseEntity<?> given
             ? given.getStatusCode()
             : declaredStatus(exchange);
-    var answer = ResultResponses.toResponse(body, okStatus, mapper);
+    var answer = ResultResponses.toResponse(body, okStatus, problems);
     // The headers of the answer, such as the content type of a problem, replace those of the
     // entity.
     var headers = HttpHeaders.copyOf(entity.getHeaders());

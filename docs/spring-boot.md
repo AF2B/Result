@@ -107,7 +107,7 @@ problemDetail.title.com.example.MissingOrder=Pedido não encontrado
 problemDetail.com.example.MissingOrder=Não há pedido {0}.
 ```
 
-`localized(messages, error -> new Object[] {...})` gives the arguments of the detail, such as the `{0}` above. The locale is the one Spring MVC takes from `Accept-Language`. In Spring WebFlux, translate in the mapper itself for now.
+`localized(messages, error -> new Object[] {...})` gives the arguments of the detail, such as the `{0}` above. The locale is the one Spring MVC or Spring WebFlux takes from `Accept-Language`. In WebFlux, which binds no locale to the thread, the handler of results finds it when the bean is the translating mapper itself, as above, and not a mapper that calls it.
 
 ## Report every invalid field
 
