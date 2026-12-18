@@ -47,6 +47,17 @@ class NonEmptyListTest {
   }
 
   @Test
+  void namesAMissingPart() {
+    assertEquals(
+        "head",
+        assertThrows(NullPointerException.class, () -> new NonEmptyList<>(null, List.of()))
+            .getMessage());
+    assertEquals(
+        "tail",
+        assertThrows(NullPointerException.class, () -> new NonEmptyList<>(1, null)).getMessage());
+  }
+
+  @Test
   void flatMapJoinsTheListsInOrder() {
     assertEquals(
         new NonEmptyList<>(1, List.of(10, 2, 20, 3, 30)),
