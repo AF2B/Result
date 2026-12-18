@@ -378,6 +378,28 @@ class ResultResponseHandlerTest {
   record Locked() implements Conflicting {}
 
   @Test
+  void theMappersAnswerOnlyTheStatusOfAnError() {
+    for (var status : List.of(HttpStatus.OK, HttpStatus.FOUND)) {
+      var notAnError = new ErrorResponseException(status);
+      assertEquals(
+          HttpStatus.INTERNAL_SERVER_ERROR.value(),
+          ProblemMapper.errorResponses().toProblem(notAnError).getStatus());
+      assertEquals(
+          HttpStatus.INTERNAL_SERVER_ERROR.value(),
+          ProblemMapper.responseStatuses().toProblem(notAnError).getStatus());
+    }
+    var clientError = new ErrorResponseException(HttpStatus.BAD_REQUEST);
+    assertSame(clientError.getBody(), ProblemMapper.errorResponses().toProblem(clientError));
+    assertSame(clientError.getBody(), ProblemMapper.responseStatuses().toProblem(clientError));
+    assertEquals(
+        HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        ProblemMapper.responseStatuses().toProblem(new Accepted()).getStatus());
+  }
+
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  private record Accepted() {}
+
+  @Test
   void theMappersDescribeTheErrorInAContext() {
     var spring = new ErrorResponseException(HttpStatus.GONE);
     var inContext = ErrorContext.of(spring, "loading order 9").within("closing period 2026-12");

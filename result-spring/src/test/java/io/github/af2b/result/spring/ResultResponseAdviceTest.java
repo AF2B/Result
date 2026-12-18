@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.Unit;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
@@ -229,6 +230,28 @@ class ResultResponseAdviceTest {
     assertEquals(HttpStatus.NOT_FOUND, missing.getStatusCode());
     assertEquals(MediaType.APPLICATION_PROBLEM_JSON, missing.getHeaders().getContentType());
   }
+
+  @Test
+  void theMappersAnswerOnlyTheStatusOfAnError() {
+    for (var status : List.of(HttpStatus.OK, HttpStatus.FOUND)) {
+      var notAnError = new ErrorResponseException(status);
+      assertEquals(
+          HttpStatus.INTERNAL_SERVER_ERROR.value(),
+          ProblemMapper.errorResponses().toProblem(notAnError).getStatus());
+      assertEquals(
+          HttpStatus.INTERNAL_SERVER_ERROR.value(),
+          ProblemMapper.responseStatuses().toProblem(notAnError).getStatus());
+    }
+    var clientError = new ErrorResponseException(HttpStatus.BAD_REQUEST);
+    assertSame(clientError.getBody(), ProblemMapper.errorResponses().toProblem(clientError));
+    assertSame(clientError.getBody(), ProblemMapper.responseStatuses().toProblem(clientError));
+    assertEquals(
+        HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        ProblemMapper.responseStatuses().toProblem(new Accepted()).getStatus());
+  }
+
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  private record Accepted() {}
 
   @Test
   void theMappersDescribeTheErrorInAContext() {
