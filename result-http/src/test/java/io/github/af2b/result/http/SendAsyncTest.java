@@ -25,6 +25,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
@@ -216,6 +217,9 @@ class SendAsyncTest {
         HttpResults.sendAsync(new Scripted(exchange), request, TEXT)
             .orTimeout(1, TimeUnit.MILLISECONDS);
     assertInstanceOf(TimeoutException.class, failureOf(answer));
+    // The timer thread cancels the exchange after it completes the answer, so the test may wake up
+    // first: nothing else completes the exchange, so waiting for it waits for the cancellation.
+    assertThrows(CancellationException.class, exchange::join);
     assertTrue(exchange.isCancelled());
   }
 
