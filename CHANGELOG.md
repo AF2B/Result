@@ -38,6 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-spring-batch`: an error listener interrupted with `InterruptedException` still fails the step, and now leaves the thread interrupted.
 - `ErrorContext.describe` reads a context inside a context, as `context` called twice gives, as one trail instead of printing the inner context as a record.
 - `result-micrometer` and `result-slf4j` name an error wrapped in an `ErrorContext` by the error it wraps, instead of `ErrorContext` for every such error.
 - `ErrorMapper.httpResponseExceptions()` of `result-javalin` and `ErrorMapper.webApplicationExceptions()` of `result-jaxrs` describe an error wrapped in an `ErrorContext` by the error it wraps, instead of answering `500 Internal Server Error`.

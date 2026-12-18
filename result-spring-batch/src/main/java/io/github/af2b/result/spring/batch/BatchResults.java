@@ -80,6 +80,10 @@ public final class BatchResults {
     } catch (RuntimeException failure) {
       throw failure;
     } catch (Exception failure) {
+      if (failure instanceof InterruptedException) {
+        // The step fails, but the thread stays interrupted for whoever waits on it.
+        Thread.currentThread().interrupt();
+      }
       throw new IllegalStateException("The error listener failed", failure);
     }
   }
