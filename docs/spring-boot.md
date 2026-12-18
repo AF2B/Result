@@ -187,7 +187,7 @@ A method may also return a `CompletableFuture` of a result and, with WebFlux, a 
 
 Spring rolls a transaction back when a method throws, not when it returns an error. Add `result-spring-tx`, and a `@Transactional` method that returns an error rolls back too. `result-spring-boot` configures it.
 
-The method must return the result itself. A `CompletableFuture` of a result runs after its transaction has ended, and a reactive transaction around a `Mono` of a result commits unless the `Mono` signals an exception: turn the error into one there, or use `ResultTransactions.execute` in a blocking step.
+The method must return the result itself. A `CompletableFuture` of a result runs after its transaction has ended, and a reactive transaction around a `Mono` of a result commits unless the `Mono` signals an exception: turn the error into one there, or use `ResultTransactions.execute` in a blocking step. A Kotlin `suspend` function is the same case: Spring runs it in a reactive transaction and the advisor never sees its result, so an error it returns commits unless the function throws it.
 
 Without annotations, `ResultTransactions.execute(transactions, () -> step())` runs one step in a transaction that an error rolls back.
 
