@@ -42,6 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-spring-batch`: an error listener interrupted with `InterruptedException` still fails the step, and now leaves the thread interrupted.
 - `result-jaxrs`: `ErrorMapper.webApplicationExceptions()` answers a `WebApplicationException` whose status is not a client or a server error, such as a `RedirectionException`, with `500 Internal Server Error`, so an error never answers as a success or a redirection.
 - `Result.traverseAsync`, `traverseAllAsync` and `ResultStages.traverseFailFast` cancel every stage started before a step fails, and rethrow that failure, even when a stage cannot be turned into a `CompletableFuture`: its `UnsupportedOperationException` is added as suppressed.
 - `result-javalin`: a `204 No Content` answer for `Unit` no longer carries the default `Content-Type` of Javalin, since it has no body.
