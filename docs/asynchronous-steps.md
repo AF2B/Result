@@ -53,3 +53,12 @@ A cancelled `CompletableFuture` completes with a `CancellationException` at once
 ## Failures are not errors
 
 An error is an expected outcome, in the result. A failure is an exception that completed the stage: a bug, or a dependency that broke. Both `Async` and `FailFast` methods let failures through as failed stages, so a `whenComplete` or `exceptionally` at the edge sees them.
+
+When a library reports an expected outcome by failing its stage, `Result.fromStage` turns that exception into an error, as `Result.attempt` does for code that answers at once. It looks inside a `CompletionException` or an `ExecutionException`, and any other failure still fails the stage:
+
+```java
+static CompletionStage<Result<String, IOException>> movementFile(
+    CompletionStage<String> download) {
+  return Result.fromStage(IOException.class, download);
+}
+```
