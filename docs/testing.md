@@ -51,9 +51,9 @@ void swappingTwiceChangesNothing(@ForAll Result<Integer, String> result) {
 | Check | Severity | Finds |
 |---|---|---|
 | `ResultOfVoid` | error | `Result<Void, E>`, which can never succeed; use `Unit` |
-| `NestedResult` | warning | `map` with a function that returns a result; use `flatMap` |
+| `NestedResult` | warning | `map` or `ResultStages.map` with a function that returns a result; use `flatMap` |
 | `ResultSwitchDefault` | warning | a `default` branch, or a pattern that matches every result, which hides a missing case |
-| `IgnoredResult` | warning | a call of your code whose result is ignored, such as `members.save(member);`, which loses its error |
+| `IgnoredResult` | warning | a call of your code whose result is ignored, such as `members.save(member);` or `members.forEach(this::save)`, which loses its error |
 
 Add it to the annotation processor path, next to Error Prone:
 
