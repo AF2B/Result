@@ -101,6 +101,7 @@ Start with [Getting started](docs/getting-started.md), or pick a page from [all 
 | [Moving from exceptions](docs/moving-from-exceptions.md) | [Retries and metrics](docs/resilience-and-metrics.md) | [Changelog](CHANGELOG.md) |
 | [Closing a pre-invoice](docs/closing-a-pre-invoice.md) | [Testing](docs/testing.md) | |
 | | [HTTP clients](docs/http-clients.md) | |
+| | [Javalin](docs/javalin.md) | |
 
 `make check` compiles the Java examples of this file and of the guides, and runs the ones that show an output.
 
