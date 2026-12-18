@@ -83,6 +83,38 @@ class ResultExtensionsTest {
   }
 
   @Test
+  fun combinesASequenceUpToTheFirstError() {
+    val parsed = mutableListOf<String>()
+    val parsing: (List<String>) -> Sequence<Result<Int, String>> = { texts ->
+      texts.asSequence().map { text ->
+        parsed.add(text)
+        parse(text)
+      }
+    }
+    assertEquals(Result.ok<List<Int>, String>(listOf(1, 2)), parsing(listOf("1", "2")).combine())
+    parsed.clear()
+    assertEquals(
+      Result.err<List<Int>, String>("not a number: x"),
+      parsing(listOf("1", "x", "y")).combine(),
+    )
+    assertEquals(listOf("1", "x"), parsed)
+  }
+
+  @Test
+  fun combinesASequenceKeepingEveryError() {
+    assertEquals(
+      Result.ok<List<Int>, NonEmptyList<String>>(listOf(1, 2)),
+      sequenceOf(parse("1"), parse("2")).combineAll(),
+    )
+    assertEquals(
+      Result.err<List<Int>, NonEmptyList<String>>(
+        NonEmptyList.of("not a number: x", "not a number: y")
+      ),
+      sequenceOf(parse("x"), parse("1"), parse("y")).combineAll(),
+    )
+  }
+
+  @Test
   fun bindingReadsTheValues() {
     val sum: Result<Int, String> = binding { parse("1").bind() + parse("2").bind() }
     assertEquals(Result.ok<Int, String>(3), sum)

@@ -39,7 +39,7 @@ val parsed: Result<Int, String> =
   text.toIntOrNull().toResult { "not a number: $text" }
 ```
 
-`toKotlinResult` and `toResult` convert to and from `kotlin.Result`. `combine` turns a list of results into one and stops at the first error; `combineAll` keeps every error in a `NonEmptyList`.
+`toKotlinResult` and `toResult` convert to and from `kotlin.Result`. `combine` turns a list of results into one and stops at the first error; `combineAll` keeps every error in a `NonEmptyList`. Both work on a `Sequence` too: `lines.asSequence().map(::parse).combine()` stops reading at the first bad line, without computing the rest.
 
 ## Coroutines
 

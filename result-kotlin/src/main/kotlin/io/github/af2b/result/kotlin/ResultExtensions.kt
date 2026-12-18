@@ -98,6 +98,31 @@ public fun <T : Any, E : Any> Iterable<Result<T, E>>.combineAll():
   Result<List<T>, NonEmptyList<E>> = Result.sequenceAll(this)
 
 /**
+ * Turns a sequence of results into one, stopping at the first error: the results after it are never
+ * computed, so a sequence that parses the lines of a large file stops at the first bad line.
+ *
+ * ```kotlin
+ * lines.asSequence().map(::parse).combine()
+ * ```
+ *
+ * @return every value in order, or the first error
+ * @receiver the results, computed one at a time
+ * @since 9
+ */
+public fun <T : Any, E : Any> Sequence<Result<T, E>>.combine(): Result<List<T>, E> =
+  Result.sequence(asIterable())
+
+/**
+ * Turns a sequence of results into one and keeps every error, computing every result once.
+ *
+ * @return every value in order, or every error in order
+ * @receiver the results, computed one at a time
+ * @since 9
+ */
+public fun <T : Any, E : Any> Sequence<Result<T, E>>.combineAll():
+  Result<List<T>, NonEmptyList<E>> = Result.sequenceAll(asIterable())
+
+/**
  * Runs code that reads results as plain values with [BindingScope.bind], and stops at the first
  * error, as the `?` operator of Rust does:
  * ```kotlin
