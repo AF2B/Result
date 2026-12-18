@@ -45,6 +45,8 @@ for module in "${modules[@]}"; do
   set_version_after "$module/pom.xml" result-parent "$next"
   require_version "$module/pom.xml" result-parent
 done
+set_version_after result-bom/pom.xml result-bom "$next"
+require_version result-bom/pom.xml result-bom
 set_version_after benchmarks/pom.xml result-benchmarks "$next"
 require_version benchmarks/pom.xml result-benchmarks
 set_version_after fuzz/pom.xml result-fuzz "$next"

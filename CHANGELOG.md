@@ -37,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - A [site](https://af2b.github.io/Result/) with the guides, a search and a page that shows what the compiler says when an error is added.
 - `result-kotlin`: `combine` and `combineAll` on a `Sequence` of results; `combine` stops computing the sequence at the first error.
 - `Result.traverseAll` and `Result.sequenceAll` take a `Stream`, as `traverse` and `sequence` do.
+- `result-bom` manages the version of every module: an application imports it once and declares the modules without a version.
 
 ### Changed
 

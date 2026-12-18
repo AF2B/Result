@@ -61,6 +61,7 @@
     <module>result-spring-kafka</module>
     <module>result-spring-batch</module>
     <module>result-slf4j</module>
+    <module>result-bom</module>
   </modules>
 
   <properties>
