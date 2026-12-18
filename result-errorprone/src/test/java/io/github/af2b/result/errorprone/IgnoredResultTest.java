@@ -31,6 +31,57 @@ class IgnoredResultTest {
   }
 
   @Test
+  void reportsALambdaOrAMethodReferenceThatDropsTheResult() {
+    compiler
+        .addSourceLines(
+            "Members.java",
+            "import io.github.af2b.result.Result;",
+            "import java.util.List;",
+            "class Members {",
+            "  Result<String, String> save(String member) { return Result.ok(member); }",
+            "  interface Task { boolean equals(Object other); void run(); }",
+            "  void enroll(List<String> members) {",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    members.forEach(member -> save(member));",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    members.forEach(this::save);",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    Runnable later = () -> save(\"M-001\");",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    Task task = () -> save(\"M-002\");",
+            "    members.forEach(member -> { var saved = save(member); });",
+            "  }",
+            "}")
+        .doTest();
+  }
+
+  @Test
+  void ignoresALambdaOrAMethodReferenceThatGivesTheResult() {
+    compiler
+        .addSourceLines(
+            "Members.java",
+            "import com.google.errorprone.annotations.CanIgnoreReturnValue;",
+            "import io.github.af2b.result.Result;",
+            "import java.util.Comparator;",
+            "import java.util.List;",
+            "import java.util.function.Function;",
+            "class Members {",
+            "  Result<String, String> save(String member) { return Result.ok(member); }",
+            "  @CanIgnoreReturnValue",
+            "  Result<String, String> touch(String member) { return Result.ok(member); }",
+            "  void enroll(List<String> members, Comparator<String> order) {",
+            "    Function<String, Result<String, String>> saving = this::save;",
+            "    members.stream().map(member -> save(member)).toList();",
+            "    members.forEach(this::touch);",
+            "    members.forEach(member -> touch(member));",
+            "    members.forEach(String::trim);",
+            "    members.sort(order);",
+            "  }",
+            "}")
+        .doTest();
+  }
+
+  @Test
   void ignoresAResultThatIsRead() {
     compiler
         .addSourceLines(

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Added
 
 - `result-kotlin`: `ensure` and `ensureNotNull` inside a `binding` block leave it with an error when a condition does not hold or a value is `null`.
+- `Result.traverseAllAsync` starts an asynchronous step for every item and keeps every error, as `sequenceAllAsync` does for stages already started.
 - `NonEmptyList.toNonEmptySet` reads the distinct elements of a list as a set that is never empty, in the order of their first occurrence.
 - `ResultStages.context` records what was running when the error of a stage happened.
 - `ResultStages.orElse` tries an alternative that answers at once when a stage completes with an error.
@@ -16,7 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `result-assertj`: `hasErrorSatisfying(type, requirements)` checks the case of an error, then runs assertions on its fields as that case, without a cast.
 - `Result.recover(errorCase, recovery)` turns one case of a sealed error into a success and keeps the other cases, such as a member not found that becomes a guest.
 - `result-vavr`: `fromCombined` and `toCombined` convert the `Validation<Seq<E>, T>` that Vavr combines to and from a result that keeps every error in a `NonEmptyList`.
-- `result-errorprone`: `IgnoredResult` warns when a call of the application returns a result that nobody reads, such as `members.save(member);`. Methods annotated with `@CanIgnoreReturnValue`, and calls verified or stubbed through Mockito, are left alone.
+- `result-errorprone`: `IgnoredResult` warns when a call of the application returns a result that nobody reads, such as `members.save(member);`, or that a lambda or a method reference throws away, such as `members.forEach(this::save)`. Methods annotated with `@CanIgnoreReturnValue`, and calls verified or stubbed through Mockito, are left alone.
 - `NonEmptyList.prepend` puts one element before the others, as `append` puts one after them.
 - `result-grpc`: `GrpcResults.attemptAsync` makes a unary call with an asynchronous stub and gives its answer, or the `Status` of a failed call, as the stage of a result.
 - `result-assertj`: `hasErrorInstanceOf` checks the case of an error, such as one record of a sealed interface, without comparing its fields.
@@ -39,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-errorprone`: `NestedResult` also reports `ResultStages.map` with a function that returns a result, and offers `ResultStages.flatMap` as the fix when the errors match.
 - `ErrorContext.describe` reads a context inside a context, as `context` called twice gives, as one trail instead of printing the inner context as a record.
 - `result-micrometer` and `result-slf4j` name an error wrapped in an `ErrorContext` by the error it wraps, instead of `ErrorContext` for every such error.
 - `ErrorMapper.httpResponseExceptions()` of `result-javalin` and `ErrorMapper.webApplicationExceptions()` of `result-jaxrs` describe an error wrapped in an `ErrorContext` by the error it wraps, instead of answering `500 Internal Server Error`.

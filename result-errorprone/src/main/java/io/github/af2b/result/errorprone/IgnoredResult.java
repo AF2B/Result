@@ -6,34 +6,52 @@ import com.google.errorprone.BugPattern;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.ExpressionStatementTreeMatcher;
+import com.google.errorprone.bugpatterns.BugChecker.LambdaExpressionTreeMatcher;
+import com.google.errorprone.bugpatterns.BugChecker.MemberReferenceTreeMatcher;
 import com.google.errorprone.matchers.Description;
 import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.LambdaExpressionTree;
+import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
+import java.util.Optional;
+import java.util.Set;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Reports a call whose result is ignored, such as {@code members.save(member);}: its error is lost
- * without anyone reading it. Error Prone already reports a method annotated with {@code
- * CheckReturnValue}, or whose class or package is, as the core of the library; this check covers
- * the other methods that return a result, such as those of the application and of the modules of
- * the library. A method annotated with {@code @CanIgnoreReturnValue}, and a call verified or
- * stubbed through Mockito, are not reported.
+ * without anyone reading it. A lambda or a method reference whose functional interface returns
+ * nothing ignores the result of its call too, such as {@code members.forEach(this::save)}. Error
+ * Prone already reports a method annotated with {@code CheckReturnValue}, or whose class or package
+ * is, as the core of the library; this check covers the other methods that return a result, such as
+ * those of the application and of the modules of the library. A method annotated with
+ * {@code @CanIgnoreReturnValue}, and a call verified or stubbed through Mockito, are not reported.
  *
  * @since 9
  */
 @BugPattern(
     summary = "The result of this call is ignored, so its error is lost: read it or return it",
     severity = WARNING)
-public final class IgnoredResult extends BugChecker implements ExpressionStatementTreeMatcher {
+public final class IgnoredResult extends BugChecker
+    implements ExpressionStatementTreeMatcher,
+        LambdaExpressionTreeMatcher,
+        MemberReferenceTreeMatcher {
 
   private static final long serialVersionUID = 1L;
   private static final String MOCKITO = "org.mockito";
   private static final String CAN_IGNORE = "com.google.errorprone.annotations.CanIgnoreReturnValue";
   private static final String CHECK_RETURN_VALUE =
       "com.google.errorprone.annotations.CheckReturnValue";
+  // The public methods of Object, which a functional interface may declare again as abstract.
+  private static final Set<String> OBJECT_METHODS = Set.of("equals", "hashCode", "toString");
 
   /** Built by Error Prone. */
   public IgnoredResult() {}
@@ -44,13 +62,55 @@ public final class IgnoredResult extends BugChecker implements ExpressionStateme
         || !ResultTypes.isResult(ASTHelpers.getType(call))) {
       return Description.NO_MATCH;
     }
-    Element method = ASTHelpers.getSymbol(call);
-    if (annotated(method, CAN_IGNORE)
-        || reportedByErrorProne(method)
-        || calledThroughMockito(call, state)) {
+    if (mayBeIgnored(ASTHelpers.getSymbol(call)) || calledThroughMockito(call, state)) {
       return Description.NO_MATCH;
     }
     return describeMatch(call);
+  }
+
+  @Override
+  public Description matchLambdaExpression(LambdaExpressionTree tree, VisitorState state) {
+    if (!(tree.getBody() instanceof MethodInvocationTree call)
+        || !ResultTypes.isResult(ASTHelpers.getType(call))
+        || !discardsItsValue(ASTHelpers.getType(tree), state)
+        || mayBeIgnored(ASTHelpers.getSymbol(call))) {
+      return Description.NO_MATCH;
+    }
+    return describeMatch(tree);
+  }
+
+  @Override
+  public Description matchMemberReference(MemberReferenceTree tree, VisitorState state) {
+    ExecutableElement method = ASTHelpers.getSymbol(tree);
+    if (!ResultTypes.isResult(method.getReturnType())
+        || !discardsItsValue(ASTHelpers.getType(tree), state)
+        || mayBeIgnored(method)) {
+      return Description.NO_MATCH;
+    }
+    return describeMatch(tree);
+  }
+
+  private static boolean mayBeIgnored(Element method) {
+    return annotated(method, CAN_IGNORE) || reportedByErrorProne(method);
+  }
+
+  // Whether the functional interface of a lambda or a method reference returns nothing, so that
+  // the value of its call is thrown away, as with Consumer or Runnable.
+  private static boolean discardsItsValue(@Nullable TypeMirror functional, VisitorState state) {
+    return ResultTypes.declared(functional)
+        .map(type -> (TypeElement) type.asElement())
+        .flatMap(type -> singleAbstractMethod(type, state))
+        .map(method -> method.getReturnType().getKind() == TypeKind.VOID)
+        .orElse(false);
+  }
+
+  // The method a lambda implements: the only abstract one, past those that Object declares.
+  private static Optional<ExecutableElement> singleAbstractMethod(
+      TypeElement type, VisitorState state) {
+    return ElementFilter.methodsIn(state.getElements().getAllMembers(type)).stream()
+        .filter(method -> method.getModifiers().contains(Modifier.ABSTRACT))
+        .filter(method -> !OBJECT_METHODS.contains(method.getSimpleName().toString()))
+        .findFirst();
   }
 
   // The check of Error Prone reports the calls of a method whose declaration, class or package is
