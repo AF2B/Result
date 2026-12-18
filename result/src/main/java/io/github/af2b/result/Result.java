@@ -1294,6 +1294,29 @@ public sealed interface Result<T, E> extends Serializable {
   }
 
   /**
+   * Turns one case of the error into a success, and keeps the other cases. It suits a sealed error,
+   * where only some cases have a fallback:
+   *
+   * {@snippet class=io.github.af2b.result.snippets.CoreSnippetsTest region=recoverCase}
+   *
+   * @param errorCase class of the errors to recover from
+   * @param recovery builds a value from such an error; not called on a success or another error
+   * @param <C> type of the errors to recover from
+   * @return the same success, a success built from an error of the case, or the same error
+   * @throws NullPointerException if the recovery returns {@code null}
+   * @since 9
+   */
+  default <C extends E> Result<T, E> recover(
+      Class<C> errorCase, Function<? super C, ? extends T> recovery) {
+    Objects.requireNonNull(errorCase, "errorCase");
+    Objects.requireNonNull(recovery, "recovery");
+    if (this instanceof Err<T, E>(var error) && errorCase.isInstance(error)) {
+      return new Ok<>(recovery.apply(errorCase.cast(error)));
+    }
+    return this;
+  }
+
+  /**
    * Handles both cases and produces one value.
    *
    * @param onOk handles the value

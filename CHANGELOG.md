@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Added
 
 - `result-assertj`: `hasErrorSatisfying(type, requirements)` checks the case of an error, then runs assertions on its fields as that case, without a cast.
+- `Result.recover(errorCase, recovery)` turns one case of a sealed error into a success and keeps the other cases, such as a member not found that becomes a guest.
 - `result-vavr`: `fromCombined` and `toCombined` convert the `Validation<Seq<E>, T>` that Vavr combines to and from a result that keeps every error in a `NonEmptyList`.
 - `result-errorprone`: `IgnoredResult` warns when a call of the application returns a result that nobody reads, such as `members.save(member);`. Methods annotated with `@CanIgnoreReturnValue`, and calls verified or stubbed through Mockito, are left alone.
 - `NonEmptyList.prepend` puts one element before the others, as `append` puts one after them.
