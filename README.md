@@ -59,6 +59,8 @@ Gradle:
 implementation("io.github.af2b:result:8")
 ```
 
+Each integration, such as `result-spring-boot` or `result-jackson3`, is an artifact of its own with the same group and version. [Modules](docs/modules.md) lists them all and the guide of each.
+
 ## Keep every error
 
 Validate the fields of a form and report all the mistakes, not only the first:
@@ -72,7 +74,7 @@ static Result<Ages, NonEmptyList<AgeError>> parseBoth(
 }
 ```
 
-`traverseAll` does the same for a list, such as the lines of a file. See [Keeping every error](docs/keeping-every-error.md).
+`traverseAll` does the same for a list or a stream, such as the lines of a file. See [Keeping every error](docs/keeping-every-error.md).
 
 ## Return it from a controller
 
