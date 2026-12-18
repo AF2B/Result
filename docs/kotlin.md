@@ -18,6 +18,8 @@ val order: Result<Order, OrderError> = binding {
 }
 ```
 
+`bind` leaves the block by throwing an exception that `binding` catches. Inside the block, catch only the exceptions you expect: a `catch (e: Exception)` or a `runCatching` around a `bind` would take the error for a failure.
+
 ## Nullable values and kotlin.Result
 
 ```kotlin

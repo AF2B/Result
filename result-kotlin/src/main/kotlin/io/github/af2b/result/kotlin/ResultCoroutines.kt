@@ -24,6 +24,11 @@ import kotlinx.coroutines.flow.toList
  * }
  * ```
  *
+ * As in [binding], a `catch` of [Exception] or a `runCatching` around a `bind` would take the error
+ * for a failure. A `bind` in a coroutine of another scope, such as one the application keeps, stops
+ * that coroutine and not the block: bind in the block, or in the children of a `coroutineScope`
+ * inside it, whose failure reaches the block.
+ *
  * @param block the code; its value becomes the value of the success
  * @return a success with the value of the block, or the first error read by [BindingScope.bind]
  */
