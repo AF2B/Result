@@ -16,6 +16,8 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandler;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.net.http.HttpResponse.BodySubscribers;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -93,5 +95,30 @@ class HttpSnippetsTest {
     // found is Err[Unreachable[...]] when the server does not answer
     // @end
     assertEquals(MemberError.Unreachable.class, found.fold(Object::getClass, Object::getClass));
+  }
+
+  @Test
+  void sendAsync() {
+    URI members = members();
+    BodyHandler<Result<String, MemberError>> member =
+        HttpResults.ofBody(
+            BodyHandlers.ofString(),
+            response ->
+                BodySubscribers.mapping(
+                    BodySubscribers.ofString(UTF_8), MemberError.NotFound::new));
+    // @start region="sendAsync"
+    CompletionStage<Result<String, MemberError>> found =
+        HttpResults.sendAsync(
+                client, HttpRequest.newBuilder(members.resolve("M-999")).build(), member)
+            .orTimeout(5, TimeUnit.SECONDS)
+            .thenApply(sent ->
+                sent.mapErrorTo(
+                        MemberError.class, failed -> new MemberError.Unreachable(failed.toString()))
+                    .flatMap(HttpResponse::body));
+    // found completes with Err[NotFound[detail=no member M-999]]
+    // @end
+    assertEquals(
+        Result.err(new MemberError.NotFound("no member M-999")),
+        found.toCompletableFuture().join());
   }
 }
