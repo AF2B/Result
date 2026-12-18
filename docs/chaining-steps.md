@@ -78,7 +78,7 @@ The last call has two problems and reports the first, because a chain stops ther
 | `filter` | turns a success into an error when a check fails |
 | `mapError` | changes the error, such as into the error type of your module |
 | `mapErrorTo` | changes the error and widens its type to a sealed parent |
-| `recover` | turns an error into a success |
+| `recover` | turns an error into a success, or only one case of a sealed error with `recover(NotFound.class, ...)` |
 | `orElse` | tries another step that can fail, such as a second source |
 | `peek`, `peekError` | looks at the value or the error, such as to log it, and passes it on |
 | `context` | records which step was running when the error happened |

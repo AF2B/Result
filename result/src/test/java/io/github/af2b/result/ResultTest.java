@@ -139,6 +139,27 @@ class ResultTest {
   }
 
   @Test
+  void recoversFromOneCaseOfTheError() {
+    Result<Integer, Exception> missing = Result.err(new FileNotFoundException(FAILURE));
+    Result<Integer, Exception> broken = Result.err(new IOException(FAILURE));
+    Result<Integer, Exception> found = Result.ok(VALUE);
+    assertEquals(
+        Result.ok(FAILURE.length()),
+        missing.recover(FileNotFoundException.class, error -> error.getMessage().length()));
+    assertSame(broken, broken.recover(FileNotFoundException.class, error -> never()));
+    assertSame(found, found.recover(FileNotFoundException.class, error -> never()));
+    assertEquals(
+        Result.ok(FAILURE.length()),
+        broken.recover(IOException.class, error -> error.getMessage().length()));
+    assertThrows(NullPointerException.class, () -> missing.recover(IOException.class, null));
+    assertThrows(
+        NullPointerException.class, () -> missing.recover((Class<IOException>) null, error -> 1));
+    assertThrows(
+        NullPointerException.class,
+        () -> missing.recover(FileNotFoundException.class, error -> null));
+  }
+
+  @Test
   void foldsAndReadsBothCases() {
     assertEquals(VALUE, SUCCESS.<Integer>fold(value -> value, error -> never()));
     assertEquals(FAILURE, FAILED.fold(value -> never(), error -> error));
