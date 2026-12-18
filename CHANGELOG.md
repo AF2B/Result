@@ -40,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Fixed
 
 - `Result.traverseAsync`, `traverseAllAsync` and `ResultStages.traverseFailFast` cancel every stage started before a step fails, and rethrow that failure, even when a stage cannot be turned into a `CompletableFuture`: its `UnsupportedOperationException` is added as suppressed.
+- `result-javalin`: a `204 No Content` answer for `Unit` no longer carries the default `Content-Type` of Javalin, since it has no body.
 - `result-errorprone`: `NestedResult` also reports `ResultStages.map` with a function that returns a result, and offers `ResultStages.flatMap` as the fix when the errors match.
 - `ErrorContext.describe` reads a context inside a context, as `context` called twice gives, as one trail instead of printing the inner context as a record.
 - `result-micrometer` and `result-slf4j` name an error wrapped in an `ErrorContext` by the error it wraps, instead of `ErrorContext` for every such error.
