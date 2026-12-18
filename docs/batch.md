@@ -85,6 +85,8 @@ The listener runs in the transaction of the chunk: a file of rejected lines writ
 
 Only `ErrorResultException` is skipped: an exception of the processor, such as a lost connection, fails the step as before, or follows the `retry` and `skip` rules you add for it. The listener receives only the items skipped for an error; give the step other skip listeners for the rest.
 
+A parser that adds a context to its errors with `context` still reaches `onError(InvalidLine.class, ...)`: the listener receives the error inside the context. Pass `ErrorContext.class` to receive the context with its trail.
+
 The exception has no stack trace, and its message names the type of the error only. An error is an expected outcome, and its fields may hold personal data that should not reach the logs of the job.
 
 ## Another listener
