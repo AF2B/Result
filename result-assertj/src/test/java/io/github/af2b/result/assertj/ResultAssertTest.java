@@ -65,6 +65,38 @@ class ResultAssertTest {
         error.getMessage());
   }
 
+  sealed interface MemberError {
+    record NotFound(String id) implements MemberError {}
+
+    record Enrolled(String id) implements MemberError {}
+  }
+
+  @Test
+  void checksTheCaseOfAnError() {
+    var notFound = Result.<Integer, MemberError>err(new MemberError.NotFound("M-999"));
+    var onFailure = ResultAssert.assertThat(notFound);
+    assertSame(onFailure, onFailure.hasErrorInstanceOf(MemberError.NotFound.class));
+    assertSame(onFailure, onFailure.hasErrorInstanceOf(MemberError.class));
+    AssertionError other =
+        assertThrows(
+            AssertionError.class, () -> onFailure.hasErrorInstanceOf(MemberError.Enrolled.class));
+    assertEquals(
+        String.format(
+            "%nExpecting the error:%n  NotFound[id=M-999]%nto be an instance of:%n  %s%nbut it"
+                + " was not",
+            MemberError.Enrolled.class.getName()),
+        other.getMessage());
+    AssertionError notErr =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                ResultAssert.assertThat(Result.<Integer, MemberError>ok(VALUE))
+                    .hasErrorInstanceOf(MemberError.NotFound.class));
+    assertEquals(
+        String.format("%nExpecting a failure but was:%n  Ok[value=7]"), notErr.getMessage());
+    assertThrows(NullPointerException.class, () -> onFailure.hasErrorInstanceOf(null));
+  }
+
   @Test
   void comparesArraysElementByElement() {
     var bytes = Result.<byte[], int[]>ok(new byte[] {1, 2});

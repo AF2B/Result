@@ -19,11 +19,12 @@ Add `result-assertj` in the test scope and import `ResultAssert.assertThat` stat
 static void checkPrices() {
   assertThat(price("BASIC")).isOk().hasValue(45_000L);
   assertThat(price("GOLD")).hasError(new NoPrice("GOLD"));
-  assertThat(price("GOLD")).extractingError().isInstanceOf(NoPrice.class);
+  assertThat(price("GOLD")).hasErrorInstanceOf(NoPrice.class);
+  assertThat(price("GOLD")).extractingError().isEqualTo(new NoPrice("GOLD"));
 }
 ```
 
-A failed check prints the whole result, so it shows the error that was not expected.
+`hasErrorInstanceOf` checks the case of a sealed interface of errors without comparing its fields, and the compiler rejects a type that is not a case of the error. A failed check prints the whole result, so it shows the error that was not expected.
 
 Results have value equality, so plain JUnit works too: `assertEquals(Result.err(new NoPrice("GOLD")), price("GOLD"))`.
 

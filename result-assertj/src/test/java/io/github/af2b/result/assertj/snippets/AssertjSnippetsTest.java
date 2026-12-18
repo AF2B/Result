@@ -19,7 +19,8 @@ class AssertjSnippetsTest {
     // @start region="assertions"
     assertThat(parse("42")).isOk().hasValue(42);
     assertThat(parse("x")).hasErrorSatisfying(error -> assertThat(error).startsWith("not"));
-    assertThat(parse("x")).extractingError().isInstanceOf(String.class);
+    assertThat(parse("x")).hasErrorInstanceOf(String.class);
+    assertThat(parse("x")).extractingError().asString().endsWith("x");
     // @end
   }
 }

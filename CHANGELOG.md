@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-assertj`: `hasErrorInstanceOf` checks the case of an error, such as one record of a sealed interface, without comparing its fields.
 - `result-micrometer`: `ResultObservation` runs a step, now or later, inside a Micrometer observation tagged with `outcome` and `error.type`, so the timers and spans of an application tell a returned error from a success.
 - `result-webflux`: `ProblemMapper.localized` translates problems as in Spring MVC, in the locale of each exchange.
 - `result-spring`: `ProblemMapper.localized` translates the title and the detail of problems with a `MessageSource`, in the locale of the request, under the message codes that Spring uses for its own exceptions.

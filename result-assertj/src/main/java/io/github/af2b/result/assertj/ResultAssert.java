@@ -26,6 +26,8 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
       "%nExpecting the value:%n  %s%nto be:%n  %s%nbut it was not";
   private static final String EXPECTED_ERROR =
       "%nExpecting the error:%n  %s%nto be:%n  %s%nbut it was not";
+  private static final String EXPECTED_ERROR_TYPE =
+      "%nExpecting the error:%n  %s%nto be an instance of:%n  %s%nbut it was not";
 
   private ResultAssert(Result<T, E> actual) {
     super(actual, ResultAssert.class);
@@ -91,6 +93,23 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
     E error = errorOrFail();
     if (!Objects.deepEquals(error, expected)) {
       throw failure(EXPECTED_ERROR, shown(error), shown(expected));
+    }
+    return this;
+  }
+
+  /**
+   * Checks that the result is a failure whose error is an instance of a type, such as one case of a
+   * sealed interface of errors, whatever its fields hold.
+   *
+   * @param type the type of the error, subtypes included
+   * @return these assertions
+   * @since 9
+   */
+  public ResultAssert<T, E> hasErrorInstanceOf(Class<? extends E> type) {
+    Objects.requireNonNull(type, "type");
+    E error = errorOrFail();
+    if (!type.isInstance(error)) {
+      throw failure(EXPECTED_ERROR_TYPE, shown(error), type.getName());
     }
     return this;
   }
