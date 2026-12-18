@@ -19,6 +19,19 @@ static CompletionStage<Result<Integer, String>> priceWithFee(String plan) {
 
 `flatMap` takes a step that gives a result, and `compose` a step that gives a stage of one.
 
+## Handle the error of a stage
+
+The error of a stage is handled the way the error of a result is. A plan without a price falls back to the price of the basic plan, and an error that remains says which step failed:
+
+```java
+static CompletionStage<Result<Integer, ErrorContext<String>>> quotedPrice(String plan) {
+  var priced = ResultStages.orElseCompose(priceOf(plan), missing -> priceOf("BASIC"));
+  return ResultStages.context(priced, "pricing plan " + plan);
+}
+```
+
+`recover` replaces an error with a value, `orElse` with a result given at once, and `orElseCompose` with a stage of one. `recover(stage, errorCase, ...)` handles one case of a sealed error and keeps the others.
+
 ## Wait for all, or stop at the first error
 
 To run a step for every item concurrently, choose what an error does to the others:
