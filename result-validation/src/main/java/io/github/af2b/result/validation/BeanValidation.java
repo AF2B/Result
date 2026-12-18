@@ -13,7 +13,8 @@ import java.util.Objects;
  * {@snippet class=io.github.af2b.result.validation.snippets.ValidationSnippetsTest region=validate}
  *
  * <p>A validator reports its violations in no particular order. They are sorted by property path,
- * then by message, so the same bean always gives the same list.
+ * then by message, then by the class name of the constraint, so the same bean always gives the same
+ * list, even when two constraints of one property share a message.
  *
  * @since 4
  */
@@ -22,7 +23,9 @@ public final class BeanValidation {
   private static final Comparator<ConstraintViolation<?>> STABLE_ORDER =
       Comparator.<ConstraintViolation<?>, String>comparing(
               violation -> violation.getPropertyPath().toString())
-          .thenComparing(ConstraintViolation::getMessage);
+          .thenComparing(ConstraintViolation::getMessage)
+          .thenComparing(violation ->
+              violation.getConstraintDescriptor().getAnnotation().annotationType().getName());
 
   private BeanValidation() {}
 

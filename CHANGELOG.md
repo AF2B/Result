@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Added
 
 - `result-errorprone`: `IgnoredResult` warns when a call of the application returns a result that nobody reads, such as `members.save(member);`. Methods annotated with `@CanIgnoreReturnValue`, and calls verified or stubbed through Mockito, are left alone.
+- `NonEmptyList.prepend` puts one element before the others, as `append` puts one after them.
 - `result-grpc`: `GrpcResults.attemptAsync` makes a unary call with an asynchronous stub and gives its answer, or the `Status` of a failed call, as the stage of a result.
 - `result-assertj`: `hasErrorInstanceOf` checks the case of an error, such as one record of a sealed interface, without comparing its fields.
 - `result-micrometer`: `ResultObservation` runs a step, now or later, inside a Micrometer observation tagged with `outcome` and `error.type`, so the timers and spans of an application tell a returned error from a success.
@@ -28,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-validation`: `BeanValidation.validate` sorts two constraints of one property that share a message by their class, so the list of violations no longer changes from one run to the next.
 - The documentation installs the last release: the build fails when it names another version, and the release workflow updates it.
 
 ## [8] - 2026-12-14

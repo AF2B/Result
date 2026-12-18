@@ -73,6 +73,31 @@ class BeanValidationTest {
     assertEquals(2, messages.size());
   }
 
+  // The set of violations comes in an order of its own: the constraints that share a message sort
+  // by their class name, whatever that order is.
+  @Test
+  void sortsConstraintsThatShareAMessageByTheirClass() {
+    record Code(
+        @jakarta.validation.constraints.Size(min = 3, message = "invalid code")
+            @jakarta.validation.constraints.Pattern(regexp = "[0-9]+", message = "invalid code")
+            @jakarta.validation.constraints.Email(message = "invalid code")
+            String value) {}
+    var constraints =
+        BeanValidation.validate(validator, new Code("x"))
+            .fold(
+                valid -> List.<String>of(),
+                violations ->
+                    violations
+                        .map(violation ->
+                            violation
+                                .getConstraintDescriptor()
+                                .getAnnotation()
+                                .annotationType()
+                                .getSimpleName())
+                        .toList());
+    assertEquals(List.of("Email", "Pattern", "Size"), constraints);
+  }
+
   // By message alone, "must be greater..." of beta would come before "must not be blank" of alpha.
   @Test
   void pathsComeBeforeMessages() {
