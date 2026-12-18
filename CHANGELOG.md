@@ -61,6 +61,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - The documentation installs the last release: the build fails when it names another version, and the release workflow updates it.
 - `ResultObservation.observeAsync` records the failure of a dependent stage, not the `CompletionException` that wraps it, so the observation's error names what failed.
 - `result-jackson` and `result-jackson3` ship the GraalVM reachability metadata of `NonEmptyList`, which Jackson builds by reflection: reading one in a native image no longer fails with `Cannot construct instance`.
+- `result-resilience4j`: a retry built by `ResultRetries.retryingErrors` returns the value of a step that gives no result, instead of failing with a `ClassCastException`, as the circuit breaker of `ResultCircuitBreakers` already did.
 
 ## [8] - 2026-12-14
 
