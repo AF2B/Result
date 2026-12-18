@@ -39,8 +39,9 @@ public interface ProblemMapper<E> {
    *
    * <p>The codes are those of Spring, named after the class of the error: {@code
    * problemDetail.title.} and {@code problemDetail.} followed by its binary name, such as {@code
-   * problemDetail.com.example.OrderError$Closed}. A message replaces the title or the detail of the
-   * problem; without one, the problem stays as this mapper gives it.
+   * problemDetail.com.example.OrderError$Closed}; an {@link ErrorContext} takes the codes of the
+   * error it wraps. A message replaces the title or the detail of the problem; without one, the
+   * problem stays as this mapper gives it.
    *
    * <p>The locale is that of the exchange, which WebFlux takes from {@code Accept-Language}, when
    * {@link ResultResponseHandler} is given this mapper itself; anywhere else, such as inside
