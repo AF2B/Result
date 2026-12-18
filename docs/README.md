@@ -21,6 +21,7 @@ Start with [Getting started](getting-started.md). Each guide solves one problem 
 |---|---|
 | [Spring Boot](spring-boot.md) | Spring MVC, WebFlux, transactions, OpenAPI and tests |
 | [Jakarta REST](jakarta-rest.md) | Jersey, RESTEasy and Quarkus |
+| [Javalin](javalin.md) | Javalin 7 handlers |
 | [HTTP clients](http-clients.md) | the HTTP client of the JDK, `RestClient` and `WebClient` |
 | [JSON](json.md) | Jackson 2 and Jackson 3 |
 | [Kotlin](kotlin.md) | `binding`, nullable values and coroutines |

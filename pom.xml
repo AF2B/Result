@@ -57,6 +57,7 @@
     <module>result-graphql</module>
     <module>result-micrometer</module>
     <module>result-http</module>
+    <module>result-javalin</module>
   </modules>
 
   <properties>
@@ -91,6 +92,7 @@
     <grpc.version>1.86.0</grpc.version>
     <graphql-java.version>26.2</graphql-java.version>
     <micrometer.version>1.18.0</micrometer.version>
+    <javalin.version>7.3.0</javalin.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
     <api.baseline>8</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
@@ -175,6 +177,11 @@
       <dependency>
         <groupId>io.github.af2b</groupId>
         <artifactId>result-http</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-javalin</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -362,6 +369,11 @@
         <groupId>io.micrometer</groupId>
         <artifactId>micrometer-core</artifactId>
         <version>${micrometer.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.javalin</groupId>
+        <artifactId>javalin</artifactId>
+        <version>${javalin.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
