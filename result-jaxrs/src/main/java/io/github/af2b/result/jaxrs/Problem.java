@@ -25,6 +25,8 @@ public record Problem(URI type, String title, int status, @Nullable String detai
   /** The type of a problem that the status describes alone. */
   public static final URI BLANK = URI.create("about:blank");
 
+  private static final String UNKNOWN_TITLE_PREFIX = "HTTP ";
+
   /** Rejects a missing type or title. */
   public Problem {
     Objects.requireNonNull(type, "type");
@@ -35,13 +37,21 @@ public record Problem(URI type, String title, int status, @Nullable String detai
    * Builds the response of a problem that the status describes, as {@code
    * application/problem+json}.
    *
-   * @param status the status, whose reason phrase becomes the title
+   * @param status the status, whose reason phrase becomes the title; a status without one, such as
+   *     a custom {@code 499}, is titled with its code alone, as {@code HTTP 499}
    * @param detail the explanation of this occurrence, or {@code null} to show none
    * @return the response
    */
   public static Response response(Response.StatusType status, @Nullable String detail) {
     Objects.requireNonNull(status, "status");
-    var problem = new Problem(BLANK, status.getReasonPhrase(), status.getStatusCode(), detail);
+    var problem = new Problem(BLANK, titleOf(status), status.getStatusCode(), detail);
     return Response.status(status).type(MEDIA_TYPE).entity(problem).build();
+  }
+
+  private static String titleOf(Response.StatusType status) {
+    String reason = status.getReasonPhrase();
+    return reason == null || reason.isBlank()
+        ? UNKNOWN_TITLE_PREFIX + status.getStatusCode()
+        : reason;
   }
 }
