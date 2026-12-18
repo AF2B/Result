@@ -6,8 +6,12 @@ import io.github.af2b.result.Result;
 import io.github.af2b.result.spring.ProblemMapper;
 import io.github.af2b.result.spring.ResultResponseAdvice;
 import io.github.af2b.result.spring.ResultResponses;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.support.StaticMessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -51,6 +55,18 @@ class SpringSnippetsTest {
             case OrderError.Closed() ->
                 ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The order is closed.");
           };
+
+  // @end
+
+  // @start region="localized"
+  // messages.properties, with messages_pt_BR.properties and the others beside it:
+  //   problemDetail.title.com.example.OrderError$Closed=Closed order
+  //   problemDetail.com.example.OrderError$Closed=The order is closed.
+  @Bean
+  ProblemMapper<Object> problemMapper(MessageSource messages) {
+    return ProblemMapper.responseStatuses().localized(messages);
+  }
+
   // @end
 
   private final OrderService orders = new OrderService();
@@ -84,5 +100,15 @@ class SpringSnippetsTest {
     var missing = annotated.toProblem(new MissingOrder(7));
     assertEquals(HttpStatus.NOT_FOUND.value(), missing.getStatus());
     assertEquals("No such order.", missing.getDetail());
+    var messages = new StaticMessageSource();
+    messages.addMessage(
+        "problemDetail." + MissingOrder.class.getName(), Locale.ENGLISH, "Order not found.");
+    LocaleContextHolder.setLocale(Locale.ENGLISH);
+    try {
+      assertEquals(
+          "Order not found.", problemMapper(messages).toProblem(new MissingOrder(7)).getDetail());
+    } finally {
+      LocaleContextHolder.resetLocaleContext();
+    }
   }
 }

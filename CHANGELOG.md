@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-spring`: `ProblemMapper.localized` translates the title and the detail of problems with a `MessageSource`, in the locale of the request, under the message codes that Spring uses for its own exceptions.
 - `result-spring-batch`: `BatchResults.processor` lets an item processor return a result, a fault-tolerant step skips the items whose result is an error up to its skip limit, and the skip listener of `BatchResults.onError` receives each of them with its error.
 - `result-javalin`: `JavalinResults` turns a Javalin 7 handler that returns a result, now or later, into a handler that answers the value as JSON and the error as the problem detail that an `ErrorMapper` gives.
 - `result-spring-kafka`: a listener returns its errors as a result with `KafkaResults.requireOk` or `KafkaResults.listener`, and the error handler of `KafkaResults.deadLetters` sends the record of an error to the dead-letter topic without retrying it, with the class name of the error in the `result_error_type` header. The Kafka clients name no module, so the jar is the automatic module `io.github.af2b.result.spring.kafka`.
