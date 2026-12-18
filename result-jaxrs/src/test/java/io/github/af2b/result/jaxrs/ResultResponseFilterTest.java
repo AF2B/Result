@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.sun.net.httpserver.HttpServer;
 import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
@@ -20,18 +22,22 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.RedirectionException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.core.GenericEntity;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.glassfish.jersey.jdkhttp.JdkHttpServerFactory;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.junit.jupiter.api.AfterAll;
@@ -46,6 +52,14 @@ class ResultResponseFilterTest {
   private static final String RETRY_AFTER = "Retry-After";
 
   record Order(int id, String item) {}
+
+  @JsonTypeInfo(use = JsonTypeInfo.Id.NAME)
+  sealed interface Pet permits Cat {}
+
+  @JsonTypeName("cat")
+  record Cat(String name) implements Pet {}
+
+  private static final String PETS_JSON = "[{\"@type\":\"cat\",\"name\":\"Tom\"}]";
 
   sealed interface OrderError {
     record NotFound(int id) implements OrderError {}
@@ -86,6 +100,12 @@ class ResultResponseFilterTest {
     @Path("orders/{id}")
     public Result<Unit, OrderError> cancel(@PathParam("id") int id) {
       return find(id).map(order -> Unit.INSTANCE);
+    }
+
+    @GET
+    @Path("pets")
+    public Result<List<Pet>, OrderError> pets() {
+      return find(KNOWN).map(order -> List.of(new Cat("Tom")));
     }
 
     @GET
@@ -149,6 +169,13 @@ class ResultResponseFilterTest {
     assertEquals(Response.Status.OK.getStatusCode(), answer.status());
     assertTrue(answer.contentType().startsWith(MediaType.APPLICATION_JSON), answer.contentType());
     assertEquals(ORDER_JSON, answer.body());
+  }
+
+  @Test
+  void writesTheValueAsItsDeclaredType() throws IOException {
+    var answer = send("GET", "/pets");
+    assertEquals(Response.Status.OK.getStatusCode(), answer.status());
+    assertEquals(PETS_JSON, answer.body());
   }
 
   @Test
@@ -309,5 +336,66 @@ class ResultResponseFilterTest {
 
     assertTrue(calls.contains(List.of("setEntity", "null")), calls.toString());
     assertFalse(headers.containsKey(HttpHeaders.CONTENT_TYPE), headers.toString());
+  }
+
+  // Return types of resource methods, read by reflection.
+  interface Declared {
+    Result<List<Pet>, OrderError> pets();
+
+    Result<Order, OrderError> order();
+
+    List<Result<String, String>> notAResult();
+
+    Response response();
+  }
+
+  private static Type declared(String method) throws NoSuchMethodException {
+    return Declared.class.getMethod(method).getGenericReturnType();
+  }
+
+  // The entity that the filter writes for a result, given the type the method declares.
+  private static Object written(Object result, Type declared) {
+    var entity = new ArrayList<Object>();
+    var response =
+        (ContainerResponseContext)
+            Proxy.newProxyInstance(
+                ContainerResponseContext.class.getClassLoader(),
+                new Class<?>[] {ContainerResponseContext.class},
+                (proxy, method, arguments) ->
+                    switch (method.getName()) {
+                      case "getEntity" -> result;
+                      case "getEntityType" -> declared;
+                      case "setEntity" -> {
+                        entity.add(arguments[0]);
+                        yield null;
+                      }
+                      default -> null;
+                    });
+    new ResultResponseFilter().filter(null, response);
+    return entity.getFirst();
+  }
+
+  @Test
+  void keepsTheDeclaredTypeOfAParameterizedValue() throws NoSuchMethodException {
+    List<Pet> pets = List.of(new Cat("Tom"));
+    var entity = (GenericEntity<?>) written(Result.ok(pets), declared("pets"));
+    assertSame(pets, entity.getEntity());
+    assertEquals(
+        ((ParameterizedType) declared("pets")).getActualTypeArguments()[0], entity.getType());
+  }
+
+  @Test
+  void writesTheValueItselfWithoutAParameterizedResultType() throws NoSuchMethodException {
+    var order = new Order(KNOWN, "book");
+    assertSame(order, written(Result.ok(order), declared("order")));
+    assertSame(order, written(Result.ok(order), declared("response")));
+    var inner = Result.ok("inner");
+    assertSame(inner, written(Result.ok(inner), declared("notAResult")));
+  }
+
+  @Test
+  void writesTheValueItselfWhenItIsNotOfTheDeclaredType() throws NoSuchMethodException {
+    var pets = Set.of(new Cat("Tom"));
+    assertSame(pets, written(Result.ok(pets), declared("pets")));
   }
 }
