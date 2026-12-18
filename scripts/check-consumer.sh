@@ -12,7 +12,7 @@ readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
 readonly expected_json='{"ok":1} {"err":"x"}'
 readonly expected_extras="Right(1) 204 NO_CONTENT 2"
 readonly expected_web="204 NO_CONTENT 404 1 2"
-readonly expected_integrations="1.0 a Ok[value=b] 3 true Not Found k Ok[value=s] 2"
+readonly expected_integrations="1.0 a Ok[value=b] 3 true Not Found k e Ok[value=s] 2"
 
 # The jar of a module, without its sources and Javadoc.
 module_jar() {
@@ -230,6 +230,7 @@ module demo {
   requires io.github.af2b.result.micrometer;
   requires io.github.af2b.result.resilience4j;
   requires io.github.af2b.result.slf4j;
+  requires io.github.af2b.result.spring.batch;
   requires io.github.af2b.result.spring.kafka;
   requires io.github.af2b.result.spring.tx;
   requires io.github.resilience4j.circuitbreaker;
@@ -284,6 +285,10 @@ public final class Main {
             + " "
             + KafkaResults.requireOk(Result.ok("k"))
             + " "
+            + io.github.af2b.result.spring.batch.ErrorResultException.errorOf(
+                    new io.github.af2b.result.spring.batch.ErrorResultException("e"))
+                .orElseThrow()
+            + " "
             + ResultLog.<String>of(org.slf4j.helpers.NOPLogger.NOP_LOGGER, "demo")
                 .log(Result.ok("s"))
             + " "
@@ -294,7 +299,7 @@ JAVA
 
 integrations_path="$core"
 for module in result-spring-tx result-resilience4j result-grpc result-graphql result-micrometer \
-  result-http result-javalin result-spring-kafka result-slf4j; do
+  result-http result-javalin result-spring-kafka result-spring-batch result-slf4j; do
   integrations_path+=":$(module_jar "$module"):$(runtime_path "$module")"
 done
 readonly integrations_path
