@@ -110,6 +110,14 @@ class ResultStagesTest {
   }
 
   @Test
+  void contextRecordsTheStepOfTheError() throws Exception {
+    assertEquals(
+        Result.err(ErrorContext.of(ERROR, "loading order 42")),
+        settled(ResultStages.context(failure(), "loading order 42")));
+    assertEquals(Result.ok(VALUE), settled(ResultStages.context(success(), "loading order 42")));
+  }
+
+  @Test
   void orElseTriesTheAlternative() throws Exception {
     assertEquals(
         Result.err(ERROR.length()),
@@ -148,6 +156,7 @@ class ResultStagesTest {
     assertFailsWith(NullPointerException.class, ResultStages.flatMap(empty, Result::ok));
     assertFailsWith(NullPointerException.class, ResultStages.compose(empty, value -> success()));
     assertFailsWith(NullPointerException.class, ResultStages.recover(empty, error -> 0));
+    assertFailsWith(NullPointerException.class, ResultStages.context(empty, "loading"));
     assertFailsWith(
         NullPointerException.class, ResultStages.orElse(empty, error -> Result.ok(VALUE)));
     assertFailsWith(
@@ -172,6 +181,7 @@ class ResultStagesTest {
     assertThrows(NullPointerException.class, () -> ResultStages.flatMap(success(), null));
     assertThrows(NullPointerException.class, () -> ResultStages.compose(success(), null));
     assertThrows(NullPointerException.class, () -> ResultStages.recover(success(), null));
+    assertThrows(NullPointerException.class, () -> ResultStages.context(success(), null));
     assertThrows(NullPointerException.class, () -> ResultStages.orElse(success(), null));
     assertThrows(NullPointerException.class, () -> ResultStages.orElseCompose(success(), null));
   }

@@ -10,7 +10,7 @@ Every operation by what it does. The [Javadoc](https://javadoc.io/doc/io.github.
 | combine, first error | `zip` (2 to 8 results), `sequence`, `traverse` (lists and streams), `toResultList` |
 | combine, every error | `zipAll` (2 to 8 results), `sequenceAll`, `traverseAll`, `partition`, `toPartition` |
 | combine, asynchronous | `sequenceAsync`, `sequenceAllAsync`, `traverseAsync` |
-| chain, asynchronous | `ResultStages.map`, `mapError`, `flatMap`, `compose`, `recover`, `orElse`, `orElseCompose` |
+| chain, asynchronous | `ResultStages.map`, `mapError`, `flatMap`, `compose`, `recover`, `orElse`, `orElseCompose`, `context` |
 | observe | `peek`, `peekError` |
 | consume | `fold`, `getOrElse`, `orElseThrow`, `toOptional`, `errorOptional`, `stream`, `isOk`, `isErr`, `ifOk`, `ifErr`, `ifOkOrElse` |
 | recover | `recover`, `orElse` |
