@@ -8,6 +8,7 @@
 
 package io.github.af2b.result.kotlin
 
+import io.github.af2b.result.NonEmptyList
 import io.github.af2b.result.Result
 
 /**
@@ -79,6 +80,22 @@ public fun <T : Any, E : Throwable> Result<T, E>.toKotlinResult(): kotlin.Result
  */
 public fun <T : Any, E : Any> Iterable<Result<T, E>>.combine(): Result<List<T>, E> =
   Result.sequence(this)
+
+/**
+ * Turns many results into one and keeps every error, as [Result.sequenceAll] does: use it when the
+ * results do not depend on each other, such as the fields of a form.
+ *
+ * ```kotlin
+ * listOf(parse("1"), parse("x"), parse("y")).combineAll()
+ * // Err[error=NonEmptyList[head=not a number: x, tail=[not a number: y]]]
+ * ```
+ *
+ * @return every value in order, or every error in order
+ * @receiver the results
+ * @since 9
+ */
+public fun <T : Any, E : Any> Iterable<Result<T, E>>.combineAll():
+  Result<List<T>, NonEmptyList<E>> = Result.sequenceAll(this)
 
 /**
  * Runs code that reads results as plain values with [BindingScope.bind], and stops at the first

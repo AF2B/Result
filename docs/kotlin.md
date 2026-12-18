@@ -26,7 +26,7 @@ val parsed: Result<Int, String> =
   text.toIntOrNull().toResult { "not a number: $text" }
 ```
 
-`toKotlinResult` and `toResult` convert to and from `kotlin.Result`, and `combine` turns a list of results into one.
+`toKotlinResult` and `toResult` convert to and from `kotlin.Result`. `combine` turns a list of results into one and stops at the first error; `combineAll` keeps every error in a `NonEmptyList`.
 
 ## Coroutines
 
