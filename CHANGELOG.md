@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-assertj`: `hasRootError` and `hasRootErrorSatisfying` check the error inside every `ErrorContext` of a failure, whatever steps the contexts name.
 - `result-kotlin`: `ensure` and `ensureNotNull` inside a `binding` block leave it with an error when a condition does not hold or a value is `null`.
 - `ErrorContext.rootOf` finds the error inside any number of contexts, for code that tells errors apart by their class. The integrations use it to describe an error in a context by the error it wraps.
 - `Result.traverseAllAsync` starts an asynchronous step for every item and keeps every error, as `sequenceAllAsync` does for stages already started.
@@ -42,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Fixed
 
 - `NonEmptyList.zip` calls the combiner in the order of the positions, head first, as `map` does, instead of the head last.
+- `result-spring-batch`: an error listener interrupted with `InterruptedException` still fails the step, and now leaves the thread interrupted.
 - `result-jaxrs`: `ErrorMapper.webApplicationExceptions()` answers a `WebApplicationException` whose status is not a client or a server error, such as a `RedirectionException`, with `500 Internal Server Error`, so an error never answers as a success or a redirection.
 - `Result.traverseAsync`, `traverseAllAsync` and `ResultStages.traverseFailFast` cancel every stage started before a step fails, and rethrow that failure, even when a stage cannot be turned into a `CompletableFuture`: its `UnsupportedOperationException` is added as suppressed.
 - `result-javalin`: a `204 No Content` answer for `Unit` no longer carries the default `Content-Type` of Javalin, since it has no body.

@@ -1,10 +1,12 @@
 package io.github.af2b.result.spring.batch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.af2b.result.Result;
 import java.io.IOException;
@@ -191,6 +193,26 @@ class BatchResultsTest {
         assertThrows(IllegalStateException.class, () -> checked.onSkipInProcess("a", error));
     assertEquals("The error listener failed", wrapped.getMessage());
     assertInstanceOf(IOException.class, wrapped.getCause());
+    assertFalse(Thread.currentThread().isInterrupted());
+  }
+
+  @Test
+  void anInterruptedListenerKeepsTheThreadInterrupted() {
+    var interrupted =
+        BatchResults.<String, Movement, InvalidLine>onError(
+            InvalidLine.class,
+            (line, error) -> {
+              throw new InterruptedException("stopping");
+            });
+    var error = new ErrorResultException(new InvalidLine.MissingMember());
+    try {
+      var wrapped =
+          assertThrows(IllegalStateException.class, () -> interrupted.onSkipInProcess("a", error));
+      assertInstanceOf(InterruptedException.class, wrapped.getCause());
+      assertTrue(Thread.currentThread().isInterrupted());
+    } finally {
+      Thread.interrupted();
+    }
   }
 
   @Test
