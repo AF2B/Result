@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -24,6 +25,43 @@ import java.util.function.Function;
 public final class ResultStages {
 
   private ResultStages() {}
+
+  /**
+   * Captures the exception that a stage is expected to fail with, as an error: the bridge to
+   * asynchronous code that reports failure with exceptions, as {@link Result#attempt} is for code
+   * that answers at once.
+   *
+   * {@snippet class=io.github.af2b.result.snippets.CoreSnippetsTest region=attempt}
+   *
+   * <p>The exception is found whether the stage fails with it or with a {@link CompletionException}
+   * that wraps it. Any other failure keeps failing the returned stage.
+   *
+   * @param expected class of the exception that becomes an error, subclasses included
+   * @param stage the stage
+   * @param <T> type of the value
+   * @param <X> type of the expected exception
+   * @return the stage of the value as an {@link Result.Ok}, or of the expected exception as an
+   *     {@link Result.Err}; it fails when the stage completes with {@code null}
+   * @throws NullPointerException if an argument is {@code null}
+   * @since 9
+   */
+  public static <T, X extends Exception> CompletionStage<Result<T, X>> attempt(
+      Class<X> expected, CompletionStage<? extends T> stage) {
+    Objects.requireNonNull(expected, "expected");
+    Objects.requireNonNull(stage, "stage");
+    return stage.handle((value, failure) -> {
+      if (failure == null) {
+        return Result.ok(Objects.requireNonNull(value, "value"));
+      }
+      Throwable cause = failure instanceof CompletionException ? failure.getCause() : failure;
+      if (expected.isInstance(cause)) {
+        return Result.err(expected.cast(cause));
+      }
+      throw failure instanceof CompletionException completion
+          ? completion
+          : new CompletionException(failure);
+    });
+  }
 
   /**
    * Transforms the value once the stage completes.

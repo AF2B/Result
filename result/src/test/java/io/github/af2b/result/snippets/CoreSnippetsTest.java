@@ -8,6 +8,8 @@ import io.github.af2b.result.NonEmptyMap;
 import io.github.af2b.result.NonEmptySet;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.ResultStages;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -98,6 +100,23 @@ class CoreSnippetsTest {
         ResultStages.compose(fetchAge("ana"), age -> fetchBadge(age));
     // @end
     assertEquals(Result.ok("adult"), badge.toCompletableFuture().get());
+  }
+
+  // Reads a file without waiting, failing the stage when the file cannot be read.
+  private static CompletionStage<String> readLater(String name) {
+    return CompletableFuture.failedStage(new FileNotFoundException(name));
+  }
+
+  @Test
+  void attempt() throws Exception {
+    // @start region="attempt"
+    CompletionStage<Result<String, IOException>> lines =
+        ResultStages.attempt(IOException.class, readLater("movements.csv"));
+    // Err[java.io.FileNotFoundException: movements.csv]; any other exception fails the stage.
+    // @end
+    assertEquals(
+        "movements.csv",
+        lines.toCompletableFuture().get().fold(value -> value, IOException::getMessage));
   }
 
   @Test
