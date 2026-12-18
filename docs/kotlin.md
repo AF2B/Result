@@ -39,4 +39,4 @@ suspend fun order(id: OrderId): Result<Order, OrderError> = suspendBinding {
 }
 ```
 
-`combine` on a `Flow` of results collects the values and stops the flow at the first error. It needs `kotlinx-coroutines-core`, which the module does not bring.
+`combine` on a `Flow` of results collects the values and stops the flow at the first error; `combineAll` collects the whole flow and keeps every error. It needs `kotlinx-coroutines-core`, which the module does not bring.
