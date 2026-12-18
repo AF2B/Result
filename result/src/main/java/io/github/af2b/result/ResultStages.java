@@ -151,6 +151,27 @@ public final class ResultStages {
   }
 
   /**
+   * Tries an alternative that answers at once when the stage completes with an error, as {@link
+   * Result#orElse(Function)} does.
+   *
+   * @param stage the stage
+   * @param alternative the alternative; not called on a success
+   * @param <T> type of the value
+   * @param <E> type of the error
+   * @param <F> type of the error of the alternative
+   * @return the stage of the success, or of the result of the alternative
+   * @throws NullPointerException if an argument is {@code null}
+   * @since 9
+   */
+  public static <T, E, F> CompletionStage<Result<T, F>> orElse(
+      CompletionStage<? extends Result<? extends T, ? extends E>> stage,
+      Function<? super E, ? extends Result<? extends T, ? extends F>> alternative) {
+    Objects.requireNonNull(alternative, "alternative");
+    return settled(stage)
+        .thenApply(result -> ResultStages.<T, E>widened(result).orElse(alternative));
+  }
+
+  /**
    * Tries an alternative that answers later when the stage completes with an error, such as a
    * second source.
    *

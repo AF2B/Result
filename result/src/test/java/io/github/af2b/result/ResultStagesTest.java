@@ -110,6 +110,16 @@ class ResultStagesTest {
   }
 
   @Test
+  void orElseTriesTheAlternative() throws Exception {
+    assertEquals(
+        Result.err(ERROR.length()),
+        settled(ResultStages.orElse(failure(), error -> Result.err(error.length()))));
+    assertEquals(
+        Result.ok(VALUE), settled(ResultStages.orElse(failure(), error -> Result.ok(VALUE))));
+    assertEquals(Result.ok(VALUE), settled(ResultStages.orElse(success(), error -> never())));
+  }
+
+  @Test
   void orElseComposeTriesTheAlternative() throws Exception {
     var alternative = new CompletableFuture<Result<Integer, Integer>>();
     var chained = ResultStages.orElseCompose(failure(), error -> alternative);
@@ -139,6 +149,8 @@ class ResultStagesTest {
     assertFailsWith(NullPointerException.class, ResultStages.compose(empty, value -> success()));
     assertFailsWith(NullPointerException.class, ResultStages.recover(empty, error -> 0));
     assertFailsWith(
+        NullPointerException.class, ResultStages.orElse(empty, error -> Result.ok(VALUE)));
+    assertFailsWith(
         NullPointerException.class, ResultStages.orElseCompose(empty, error -> success()));
     assertFailsWith(NullPointerException.class, ResultStages.compose(success(), value -> empty));
     assertFailsWith(
@@ -160,6 +172,7 @@ class ResultStagesTest {
     assertThrows(NullPointerException.class, () -> ResultStages.flatMap(success(), null));
     assertThrows(NullPointerException.class, () -> ResultStages.compose(success(), null));
     assertThrows(NullPointerException.class, () -> ResultStages.recover(success(), null));
+    assertThrows(NullPointerException.class, () -> ResultStages.orElse(success(), null));
     assertThrows(NullPointerException.class, () -> ResultStages.orElseCompose(success(), null));
   }
 }
