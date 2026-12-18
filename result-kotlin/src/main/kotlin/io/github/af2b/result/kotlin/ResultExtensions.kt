@@ -141,6 +141,34 @@ public class BindingScope<E : Any> internal constructor() {
   public fun <T : Any> Result<T, E>.bind(): T =
     fold({ value -> value }, { error -> throw BindingStop(this@BindingScope, error) })
 
+  /**
+   * Stops the [binding] block with an error unless a condition holds:
+   * ```kotlin
+   * ensure(member.active) { EnrollmentError.Inactive(member.id) }
+   * ```
+   *
+   * @param condition what must hold for the block to go on
+   * @param error gives the error; called only when the condition does not hold
+   * @since 9
+   */
+  public fun ensure(condition: Boolean, error: () -> E) {
+    if (!condition) throw BindingStop(this, error())
+  }
+
+  /**
+   * Gives a value that is not `null`, or stops the [binding] block with an error:
+   * ```kotlin
+   * val plan = ensureNotNull(plans[member.planId]) { EnrollmentError.UnknownPlan(member.planId) }
+   * ```
+   *
+   * @param value the value, which may be `null`
+   * @param error gives the error; called only when the value is `null`
+   * @return the value
+   * @since 9
+   */
+  public fun <T : Any> ensureNotNull(value: T?, error: () -> E): T =
+    value ?: throw BindingStop(this, error())
+
   // The error that stopped this scope; a stop of another scope goes on to that scope.
   internal fun <T : Any> errorOf(stopped: BindingStop): Result<T, E> {
     if (stopped.scope !== this) throw stopped
