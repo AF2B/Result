@@ -34,6 +34,7 @@ Each module supports these versions of its libraries and newer ones in the same 
 | Javalin | 7.0.0 |
 | Spring for Apache Kafka | 4.0.0 |
 | Spring Batch | 6.0.0 |
+| SLF4J | 2.0.0 |
 
 The policy does not cover packages that a module does not export, the text of `toString` and of exception messages, or the tests and benchmarks.
 

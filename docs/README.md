@@ -29,6 +29,7 @@ Start with [Getting started](getting-started.md). Each guide solves one problem 
 | [Kotlin](kotlin.md) | `binding`, nullable values and coroutines |
 | [gRPC and GraphQL](grpc-and-graphql.md) | unary calls and fields |
 | [Retries and metrics](resilience-and-metrics.md) | Resilience4j and Micrometer |
+| [Logging](logging.md) | SLF4J events that name the error and leave its content out |
 | [Jakarta Validation and Vavr](validation-and-vavr.md) | bean violations, `Either`, `Try` and `Validation` |
 | [Testing](testing.md) | AssertJ, jqwik and Error Prone checks |
 
