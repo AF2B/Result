@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.af2b</groupId>
+    <artifactId>result-parent</artifactId>
+    <version>9-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>result-spring-batch</artifactId>
+  <name>Result for Spring Batch</name>
+  <description>Lets a Spring Batch item processor return a Result, and skips the items whose result is an error while it hands each error to a listener.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.af2b</groupId>
+      <artifactId>result</artifactId>
+    </dependency>
+    <!-- The application brings its own Spring Batch. -->
+    <dependency>
+      <groupId>org.springframework.batch</groupId>
+      <artifactId>spring-batch-core</artifactId>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!-- Spring is made of automatic modules, which makes the tests unable to read JUnit on
+             the module path. Tests run on the class path, as most test code does. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <useModulePath>false</useModulePath>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
