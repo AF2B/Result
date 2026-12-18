@@ -1,5 +1,6 @@
 package io.github.af2b.result.jaxrs;
 
+import io.github.af2b.result.ErrorContext;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 
@@ -27,13 +28,24 @@ public interface ErrorMapper<E> {
    * Describes the errors that are already a {@link WebApplicationException} by their own response,
    * and any other error as a bare {@code 500 Internal Server Error} problem. The other errors are
    * not shown, so nothing internal reaches the client: map them with a mapper of your own instead.
+   * An {@link ErrorContext} is described by the error it wraps, and its steps are not shown.
    *
    * @return the mapper
    */
   static ErrorMapper<Object> webApplicationExceptions() {
     return error ->
-        error instanceof WebApplicationException exception
+        withoutContext(error) instanceof WebApplicationException exception
             ? exception.getResponse()
             : Problem.response(Response.Status.INTERNAL_SERVER_ERROR, null);
+  }
+
+  // The error that an ErrorContext wraps, which the mapper describes: the steps of the context stay
+  // on the server, since they name internal work.
+  private static Object withoutContext(Object error) {
+    Object described = error;
+    while (described instanceof ErrorContext<?> context) {
+      described = context.error();
+    }
+    return described;
   }
 }

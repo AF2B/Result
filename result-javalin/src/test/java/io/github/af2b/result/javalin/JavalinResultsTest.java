@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.Unit;
 import io.javalin.Javalin;
@@ -250,6 +251,18 @@ class JavalinResultsTest {
     assertProblem(send("GET", "/exceptions/bad"), 400, "Bad Request", "No plan GOLD");
     assertProblem(send("GET", "/exceptions/odd"), 599, "HTTP 599", "Odd");
     assertProblem(send("GET", "/exceptions/other"), 500, "Server Error", null);
+  }
+
+  @Test
+  void theDefaultMapperDescribesTheErrorInAContext() {
+    var mapper = ErrorMapper.httpResponseExceptions();
+    var refused =
+        mapper.toProblem(
+            ErrorContext.of(new BadRequestResponse("No such plan"), "pricing").within("quoting"));
+    assertEquals(Problem.of(HttpStatus.BAD_REQUEST, "No such plan"), refused);
+    assertEquals(
+        Problem.of(HttpStatus.INTERNAL_SERVER_ERROR, null),
+        mapper.toProblem(ErrorContext.of("internal", "pricing")));
   }
 
   @Test
