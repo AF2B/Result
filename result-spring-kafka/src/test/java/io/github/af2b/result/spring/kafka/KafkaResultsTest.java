@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -142,6 +143,17 @@ class KafkaResultsTest {
     assertEquals("INC;M-001;BASIC", letter.value());
     assertEquals(InvalidLine.class.getName(), header(letter, KafkaResults.ERROR_TYPE_HEADER));
     assertNull(header(letter, KafkaResults.ERROR_HEADER));
+  }
+
+  @Test
+  void anErrorInAContextIsNamedByTheErrorItWraps() {
+    var handler = KafkaResults.deadLetters(template, error -> error.toString());
+    var error = ErrorContext.of(new InvalidLine(3, "no plan"), "parsing").within("applying");
+    assertTrue(
+        handler.handleOne(failed(new ErrorResultException(error)), record, consumer, container));
+    var letter = letters().getFirst();
+    assertEquals(InvalidLine.class.getName(), header(letter, KafkaResults.ERROR_TYPE_HEADER));
+    assertEquals(error.toString(), header(letter, KafkaResults.ERROR_HEADER));
   }
 
   @Test
