@@ -10,8 +10,11 @@ import java.net.http.HttpResponse.BodySubscriber;
 import java.net.http.HttpResponse.BodySubscribers;
 import java.net.http.HttpResponse.ResponseInfo;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Reads the responses of {@link HttpClient} as results. A body handler reads the body of a
@@ -111,6 +114,53 @@ public final class HttpResults {
       return Result.err(failed);
     }
     return Result.ok(response);
+  }
+
+  /**
+   * Sends a request without waiting for the response. A request that does not get a response,
+   * because the connection failed or timed out, completes the future with an error instead of
+   * failing it:
+   *
+   * {@snippet class=io.github.af2b.result.http.snippets.HttpSnippetsTest region=sendAsync}
+   *
+   * @param client the client
+   * @param request the request
+   * @param handler reads the body, such as {@link #ofBody}
+   * @param <T> type of the body
+   * @return a future that completes with the response, or with the {@link IOException} that ended
+   *     the exchange; it fails with any other exception. Cancelling it, or completing it early, as
+   *     {@code orTimeout} does, cancels the exchange
+   * @since 9
+   */
+  // The callback only cancels the exchange, whose outcome the answer already carries; cancelling
+  // an exchange that is done does nothing.
+  @SuppressWarnings("FutureReturnValueIgnored")
+  public static <T> CompletableFuture<Result<HttpResponse<T>, IOException>> sendAsync(
+      HttpClient client, HttpRequest request, BodyHandler<T> handler) {
+    Objects.requireNonNull(client, "client");
+    Objects.requireNonNull(request, "request");
+    Objects.requireNonNull(handler, "handler");
+    CompletableFuture<HttpResponse<T>> exchange = client.sendAsync(request, handler);
+    CompletableFuture<Result<HttpResponse<T>, IOException>> answer =
+        exchange.handle(HttpResults::settled);
+    answer.whenComplete((result, failure) -> exchange.cancel(true));
+    return answer;
+  }
+
+  // Turns the outcome of an exchange into a result: only an IOException is an error of the
+  // exchange, any other failure keeps failing the future.
+  private static <T> Result<HttpResponse<T>, IOException> settled(
+      @Nullable HttpResponse<T> response, @Nullable Throwable failure) {
+    if (failure == null) {
+      return Result.ok(Objects.requireNonNull(response, "response"));
+    }
+    Throwable cause = failure instanceof CompletionException ? failure.getCause() : failure;
+    if (cause instanceof IOException failed) {
+      return Result.err(failed);
+    }
+    throw failure instanceof CompletionException completion
+        ? completion
+        : new CompletionException(failure);
   }
 
   private static <B, R> BodySubscriber<R> mapped(

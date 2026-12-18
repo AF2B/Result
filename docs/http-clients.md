@@ -23,6 +23,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandler;
 import java.net.http.HttpResponse.BodySubscribers;
+import java.util.concurrent.TimeUnit;
 
 record Member(String id, String plan) {}
 record Problem(int status, String detail) {}
@@ -97,14 +98,21 @@ static final BodyHandler<Result<Optional<Member>, MemberError>> MAYBE_MEMBER =
 
 ## Without waiting
 
-`HttpClient.sendAsync` takes the same handlers. Its future completes with the response, or fails when there is no response, and [Asynchronous steps](asynchronous-steps.md) chains the results it carries:
+`HttpResults.sendAsync` sends the request without waiting. Its future completes with the response, or with the `IOException` of a request that got no response, so the unreachable service stays an error as with `send`. [Asynchronous steps](asynchronous-steps.md) chains the results it carries:
 
 ```java
 static CompletionStage<Result<Member, MemberError>> memberLater(
     HttpClient client, HttpRequest request) {
-  return client.sendAsync(request, MEMBER).thenApply(HttpResponse::body);
+  return HttpResults.sendAsync(client, request, MEMBER)
+      .orTimeout(5, TimeUnit.SECONDS)
+      .thenApply(
+          sent ->
+              sent.mapErrorTo(MemberError.class, failed -> new Unreachable(failed.toString()))
+                  .flatMap(HttpResponse::body));
 }
 ```
+
+Any other failure, such as the `TimeoutException` of `orTimeout`, still fails the future. Cancelling the future, or completing it early as `orTimeout` does, cancels the exchange, so a request nobody waits for any more does not hold a connection.
 
 ## Spring RestClient
 
