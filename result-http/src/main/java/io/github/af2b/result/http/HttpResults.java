@@ -11,10 +11,8 @@ import java.net.http.HttpResponse.BodySubscribers;
 import java.net.http.HttpResponse.ResponseInfo;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Reads the responses of {@link HttpClient} as results. A body handler reads the body of a
@@ -142,25 +140,9 @@ public final class HttpResults {
     Objects.requireNonNull(handler, "handler");
     CompletableFuture<HttpResponse<T>> exchange = client.sendAsync(request, handler);
     CompletableFuture<Result<HttpResponse<T>, IOException>> answer =
-        exchange.handle(HttpResults::settled);
+        Result.fromStage(IOException.class, exchange).toCompletableFuture();
     answer.whenComplete((result, failure) -> exchange.cancel(true));
     return answer;
-  }
-
-  // Turns the outcome of an exchange into a result: only an IOException is an error of the
-  // exchange, any other failure keeps failing the future.
-  private static <T> Result<HttpResponse<T>, IOException> settled(
-      @Nullable HttpResponse<T> response, @Nullable Throwable failure) {
-    if (failure == null) {
-      return Result.ok(Objects.requireNonNull(response, "response"));
-    }
-    Throwable cause = failure instanceof CompletionException ? failure.getCause() : failure;
-    if (cause instanceof IOException failed) {
-      return Result.err(failed);
-    }
-    throw failure instanceof CompletionException completion
-        ? completion
-        : new CompletionException(failure);
   }
 
   private static <B, R> BodySubscriber<R> mapped(
