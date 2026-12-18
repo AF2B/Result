@@ -58,6 +58,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `result-jaxrs`: `Problem.response` titles a status without a reason phrase, such as a custom `499`, with its code (`HTTP 499`) instead of failing on the missing title.
 - `result-validation`: `BeanValidation.validate` sorts two constraints of one property that share a message by their class, so the list of violations no longer changes from one run to the next.
 - The documentation installs the last release: the build fails when it names another version, and the release workflow updates it.
+- `result-jackson` and `result-jackson3` ship the GraalVM reachability metadata of `NonEmptyList`, which Jackson builds by reflection: reading one in a native image no longer fails with `Cannot construct instance`.
 
 ## [8] - 2026-12-14
 

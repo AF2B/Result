@@ -1,0 +1,13 @@
+{
+  "reflection": [
+    {
+      "condition": {
+        "typeReached": "io.github.af2b.result.NonEmptyList"
+      },
+      "type": "io.github.af2b.result.NonEmptyList",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ]
+}
