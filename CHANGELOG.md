@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-vavr`: `fromCombined` and `toCombined` convert the `Validation<Seq<E>, T>` that Vavr combines to and from a result that keeps every error in a `NonEmptyList`.
 - `result-errorprone`: `IgnoredResult` warns when a call of the application returns a result that nobody reads, such as `members.save(member);`. Methods annotated with `@CanIgnoreReturnValue`, and calls verified or stubbed through Mockito, are left alone.
 - `NonEmptyList.prepend` puts one element before the others, as `append` puts one after them.
 - `result-grpc`: `GrpcResults.attemptAsync` makes a unary call with an asynchronous stub and gives its answer, or the `Status` of a failed call, as the stage of a result.
