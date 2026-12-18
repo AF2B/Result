@@ -1,8 +1,10 @@
 package io.github.af2b.result.jqwik;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.NonEmptyList;
 import io.github.af2b.result.NonEmptyMap;
 import io.github.af2b.result.NonEmptySet;
+import io.github.af2b.result.Partition;
 import io.github.af2b.result.Result;
 import java.util.Objects;
 import net.jqwik.api.Arbitraries;
@@ -101,5 +103,38 @@ public final class ResultArbitraries {
     return Arbitraries.maps(keys, values)
         .ofMinSize(1)
         .map(map -> NonEmptyMap.from(map).orElseThrow());
+  }
+
+  /**
+   * Generates error contexts: an error with the trail of steps that were running.
+   *
+   * @param errors generates the error inside the context
+   * @param steps generates each step of the trail
+   * @param <E> type of the error
+   * @return the arbitrary, which shrinks towards a trail of a single step
+   * @since 9
+   */
+  public static <E> Arbitrary<ErrorContext<E>> errorContexts(
+      Arbitrary<E> errors, Arbitrary<String> steps) {
+    Objects.requireNonNull(errors, "errors");
+    Objects.requireNonNull(steps, "steps");
+    return Combinators.combine(errors, nonEmptyLists(steps)).as(ErrorContext::new);
+  }
+
+  /**
+   * Generates partitions: the values and the errors of a batch, either of them possibly empty.
+   *
+   * @param values generates the values
+   * @param errors generates the errors
+   * @param <T> type of the values
+   * @param <E> type of the errors
+   * @return the arbitrary, which shrinks towards an empty partition
+   * @since 9
+   */
+  public static <T, E> Arbitrary<Partition<T, E>> partitions(
+      Arbitrary<T> values, Arbitrary<E> errors) {
+    Objects.requireNonNull(values, "values");
+    Objects.requireNonNull(errors, "errors");
+    return Combinators.combine(values.list(), errors.list()).as(Partition::new);
   }
 }

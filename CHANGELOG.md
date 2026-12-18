@@ -38,6 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `result-kotlin`: `combine` and `combineAll` on a `Sequence` of results; `combine` stops computing the sequence at the first error.
 - `Result.traverseAll` and `Result.sequenceAll` take a `Stream`, as `traverse` and `sequence` do.
 - `result-bom` manages the version of every module: an application imports it once and declares the modules without a version.
+- `result-jqwik`: `ResultArbitraries.errorContexts` and `partitions` generate an `ErrorContext` and a `Partition`, and jqwik generates `@ForAll` parameters of both types.
 
 ### Changed
 

@@ -37,7 +37,7 @@ Results have value equality, so plain JUnit works too: `assertEquals(Result.err(
 
 ## jqwik
 
-Add `result-jqwik` in the test scope, and jqwik generates `@ForAll` parameters of type `Result`, `NonEmptyList`, `NonEmptySet` and `NonEmptyMap`:
+Add `result-jqwik` in the test scope, and jqwik generates `@ForAll` parameters of type `Result`, `NonEmptyList`, `NonEmptySet`, `NonEmptyMap`, `ErrorContext` and `Partition`, such as a `Result<Member, ErrorContext<MemberError>>`:
 
 ```java
 @Property
