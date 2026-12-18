@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
@@ -82,6 +84,29 @@ class ResultStagesTest {
     assertEquals(
         Result.ok(ERROR.length()), settled(ResultStages.recover(failure(), String::length)));
     assertEquals(Result.ok(VALUE), settled(ResultStages.recover(success(), error -> never())));
+  }
+
+  @Test
+  void recoverReplacesOnlyOneCaseOfTheError() throws Exception {
+    CompletionStage<Result<Integer, Exception>> missing =
+        CompletableFuture.completedStage(Result.err(new FileNotFoundException(ERROR)));
+    CompletionStage<Result<Integer, Exception>> broken =
+        CompletableFuture.completedStage(Result.err(new IOException(ERROR)));
+    assertEquals(
+        Result.ok(ERROR.length()),
+        settled(
+            ResultStages.recover(
+                missing, FileNotFoundException.class, error -> error.getMessage().length())));
+    var stillBroken =
+        settled(ResultStages.recover(broken, FileNotFoundException.class, error -> never()));
+    assertEquals(IOException.class, stillBroken.errorOptional().orElseThrow().getClass());
+    assertEquals(
+        Result.ok(VALUE), settled(ResultStages.recover(success(), String.class, error -> never())));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultStages.recover(failure(), (Class<String>) null, error -> 0));
+    assertThrows(
+        NullPointerException.class, () -> ResultStages.recover(failure(), String.class, null));
   }
 
   @Test
