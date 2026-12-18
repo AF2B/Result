@@ -2,7 +2,7 @@
 
 Start with [Getting started](getting-started.md). Each guide solves one problem with code that the build compiles, and runs where the guide shows an output.
 
-The guides follow the main branch. What the [changelog](https://github.com/AF2B/Result/blob/main/CHANGELOG.md) lists under *Unreleased* arrives in the next version; the latest published version is 8.
+The guides follow the main branch. What the [changelog](https://github.com/AF2B/Result/blob/main/CHANGELOG.md) lists under *Unreleased* arrives in the next version; the latest published version is 9.
 
 ## Learn
 

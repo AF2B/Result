@@ -65,7 +65,7 @@ Add it to the annotation processor path, next to Error Prone:
 <path>
   <groupId>io.github.af2b</groupId>
   <artifactId>result-errorprone</artifactId>
-  <version>8</version>
+  <version>9</version>
 </path>
 ```
 

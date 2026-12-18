@@ -49,14 +49,14 @@ Maven:
 <dependency>
   <groupId>io.github.af2b</groupId>
   <artifactId>result</artifactId>
-  <version>8</version>
+  <version>9</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("io.github.af2b:result:8")
+implementation("io.github.af2b:result:9")
 ```
 
 Each integration, such as `result-spring-boot` or `result-jackson3`, is an artifact of its own with the same group and version. [Modules](docs/modules.md) lists them all and the guide of each.
