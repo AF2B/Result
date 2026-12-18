@@ -11,6 +11,12 @@
 
 (def ^:private index-file "README.md")
 
+(def ^:private block-types
+  "Nodes whose children are separate cells, rows, items or blocks: their texts
+  are joined with a space, so that two cells never read as one word."
+  #{:doc :table :table-head :table-body :table-row
+    :bullet-list :numbered-list :list-item :blockquote})
+
 (defn text
   "Returns the plain text of a Markdown node or of a seq of them.
   - node: a node, as `nextjournal.markdown/parse` gives it"
@@ -19,7 +25,8 @@
     (sequential? node) (str/join (map text node))
     (= :softbreak (:type node)) " "
     (:text node) (:text node)
-    :else (str/join (map text (:content node)))))
+    :else (str/join (if (contains? block-types (:type node)) " " "")
+                    (map text (:content node)))))
 
 (defn dedent
   "Removes the indentation that every line of a quoted source shares.
