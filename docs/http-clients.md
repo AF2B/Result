@@ -135,7 +135,7 @@ static Result<Member, MemberError> memberWithSpring(RestClient members, String i
 }
 ```
 
-A body that is not JSON, or no body, gives the bare problem of the status, so a `503` from a proxy still becomes an error. A value of type `Unit` ignores the body, for a `204 No Content`. A request that gets no response still throws the `ResourceAccessException` of Spring; `Result.attempt(ResourceAccessException.class, ...)` makes it an error.
+A body that is not JSON, JSON that is not an object such as the truncated answer of a proxy, or no body gives the bare problem of the status, so a `503` from a proxy still becomes an error. A value of type `Unit` ignores the body, for a `204 No Content`. A request that gets no response still throws the `ResourceAccessException` of Spring; `Result.attempt(ResourceAccessException.class, ...)` makes it an error.
 
 ## Spring WebClient
 

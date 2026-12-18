@@ -1,12 +1,15 @@
 package io.github.af2b.result.spring;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 import io.github.af2b.result.Result;
 import io.github.af2b.result.Unit;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,8 +17,10 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.mock.http.client.MockClientHttpResponse;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 class ResultExchangesTest {
 
@@ -184,6 +189,46 @@ class ResultExchangesTest {
   void anEmptyJsonBodyGivesTheProblemOfTheStatus() {
     var problem = problemOf(HttpStatus.FORBIDDEN, MediaType.APPLICATION_PROBLEM_JSON, "");
     assertEquals(403, problem.getStatus());
+  }
+
+  @Test
+  void aTruncatedJsonBodyGivesTheProblemOfTheStatus() {
+    var truncated =
+        problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_JSON, "{\"detail\":\"Bad");
+    assertEquals(502, truncated.getStatus());
+    assertEquals(null, truncated.getDetail());
+  }
+
+  @Test
+  void aJsonBodyThatIsNotAnObjectGivesTheProblemOfTheStatus() {
+    var array = problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_PROBLEM_JSON, "[1, 2]");
+    assertEquals(502, array.getStatus());
+    assertEquals(null, array.getDetail());
+  }
+
+  @Test
+  void aBodyThatBreaksWhileItIsReadStillFails() {
+    var broken =
+        new InputStream() {
+          @Override
+          public int read() throws IOException {
+            throw new IOException("connection reset");
+          }
+
+          @Override
+          public int read(byte[] buffer, int offset, int length) throws IOException {
+            throw new IOException("connection reset");
+          }
+        };
+    server
+        .expect(request -> assertEquals(URL, request.getURI().toString()))
+        .andRespond(request -> {
+          var response = new MockClientHttpResponse(broken, HttpStatus.BAD_GATEWAY);
+          response.getHeaders().setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+          return response;
+        });
+    var thrown = assertThrows(RestClientException.class, () -> member(String.class));
+    assertInstanceOf(IOException.class, thrown.getCause());
   }
 
   @Test

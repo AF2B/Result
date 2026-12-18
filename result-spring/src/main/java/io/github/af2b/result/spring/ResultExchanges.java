@@ -10,9 +10,11 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse;
 import org.springframework.web.client.RestClient.RequestHeadersSpec.ExchangeFunction;
+import org.springframework.web.client.RestClientException;
 
 /**
  * Reads the responses of a {@link RestClient} as results, for {@link
@@ -100,7 +102,20 @@ public final class ResultExchanges {
       ConvertibleClientHttpResponse response, HttpStatusCode status) throws IOException {
     MediaType type = response.getHeaders().getContentType();
     ProblemDetail problem =
-        type != null && Problems.isJson(type) ? response.bodyTo(ProblemDetail.class) : null;
+        type != null && Problems.isJson(type) ? readableProblem(response) : null;
     return Problems.withStatus(problem, status);
+  }
+
+  // The problem in a JSON body, or null when the body is not a JSON object, such as the truncated
+  // answer of a proxy: the status still tells the error.
+  private static @Nullable ProblemDetail readableProblem(ConvertibleClientHttpResponse response) {
+    try {
+      return response.bodyTo(ProblemDetail.class);
+    } catch (RestClientException unreadable) {
+      if (unreadable.getCause() instanceof HttpMessageNotReadableException) {
+        return null;
+      }
+      throw unreadable;
+    }
   }
 }

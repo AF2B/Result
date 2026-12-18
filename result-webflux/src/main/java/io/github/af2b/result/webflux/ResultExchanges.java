@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.codec.DecodingException;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.reactive.function.client.ClientResponse;
@@ -91,7 +92,12 @@ public final class ResultExchanges {
   private static Mono<ProblemDetail> problem(ClientResponse response, HttpStatusCode status) {
     Mono<ProblemDetail> read =
         response.headers().contentType().filter(Problems::isJson).isPresent()
-            ? response.bodyToMono(JSON_OBJECT).map(members -> Problems.fromJson(members, status))
+            ? response
+                .bodyToMono(JSON_OBJECT)
+                .map(members -> Problems.fromJson(members, status))
+                // A body that is not a JSON object, such as the truncated answer of a proxy, still
+                // has the status that tells the error.
+                .onErrorResume(DecodingException.class, unreadable -> Mono.empty())
             : response.releaseBody().then(Mono.empty());
     return read.defaultIfEmpty(ProblemDetail.forStatus(status));
   }
