@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-kotlin`: `ensure` and `ensureNotNull` inside a `binding` block leave it with an error when a condition does not hold or a value is `null`.
 - `NonEmptyList.toNonEmptySet` reads the distinct elements of a list as a set that is never empty, in the order of their first occurrence.
 - `ResultStages.context` records what was running when the error of a stage happened.
 - `ResultStages.orElse` tries an alternative that answers at once when a stage completes with an error.
