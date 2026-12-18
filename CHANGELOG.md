@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [9] - 2026-12-18
+
 ### Added
 
 - `result-assertj`: `hasRootError` and `hasRootErrorSatisfying` check the error inside every `ErrorContext` of a failure, whatever steps the contexts name.

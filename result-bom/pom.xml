@@ -9,7 +9,7 @@
 
   <groupId>io.github.af2b</groupId>
   <artifactId>result-bom</artifactId>
-  <version>9-SNAPSHOT</version>
+  <version>9</version>
   <packaging>pom</packaging>
 
   <name>Result BOM</name>
