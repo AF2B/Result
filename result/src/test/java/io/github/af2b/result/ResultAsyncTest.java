@@ -112,6 +112,43 @@ class ResultAsyncTest {
   }
 
   @Test
+  void traverseAllAsyncKeepsEveryErrorInTheOrderOfTheItems() throws Exception {
+    var later = new CompletableFuture<Result<Integer, String>>();
+    var combined =
+        Result.<String, Integer, String>traverseAllAsync(
+            List.of("a", "1", "b"),
+            text ->
+                text.equals("a")
+                    ? later
+                    : done(text.equals("1") ? Result.ok(1) : Result.err("not a number: " + text)));
+    assertFalse(combined.toCompletableFuture().isDone());
+    later.complete(Result.err("not a number: a"));
+    assertEquals(
+        Result.err(new NonEmptyList<>("not a number: a", List.of("not a number: b"))),
+        settled(combined));
+    assertEquals(
+        Result.ok(List.of(1, 2)),
+        settled(
+            Result.<String, Integer, String>traverseAllAsync(
+                List.of("1", "2"), text -> done(Result.ok(Integer.valueOf(text))))));
+  }
+
+  @Test
+  void traverseAllAsyncCancelsTheStartedStepsWhenAStepFails() {
+    var started = new CompletableFuture<Result<Integer, String>>();
+    assertThrows(
+        NullPointerException.class,
+        () ->
+            Result.<String, Integer, String>traverseAllAsync(
+                List.of("1", "2"), text -> text.equals("1") ? started : null));
+    assertTrue(started.isCancelled());
+    assertThrows(
+        NullPointerException.class,
+        () -> Result.traverseAllAsync(null, text -> done(Result.ok(1))));
+    assertThrows(NullPointerException.class, () -> Result.traverseAllAsync(List.of("1"), null));
+  }
+
+  @Test
   void traverseAsyncCancelsTheStartedStepsWhenAStepFails() {
     var started = new CompletableFuture<Result<Integer, String>>();
     var refused =
