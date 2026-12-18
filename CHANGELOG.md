@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Fixed
 
 - A `NonEmptyList` built without a tail, or a `Partition` without values or errors, throws a `NullPointerException` that names the missing argument, as the rest of the API does.
+- `result-jaxrs`: `Problem.response` titles a status without a reason phrase, such as a custom `499`, with its code (`HTTP 499`) instead of failing on the missing title.
 - `result-validation`: `BeanValidation.validate` sorts two constraints of one property that share a message by their class, so the list of violations no longer changes from one run to the next.
 - The documentation installs the last release: the build fails when it names another version, and the release workflow updates it.
 
