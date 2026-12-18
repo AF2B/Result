@@ -1,3 +1,4 @@
+io.github.af2b.result.errorprone.IgnoredResult
 io.github.af2b.result.errorprone.NestedResult
 io.github.af2b.result.errorprone.ResultOfVoid
 io.github.af2b.result.errorprone.ResultSwitchDefault
