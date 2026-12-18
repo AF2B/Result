@@ -1,5 +1,5 @@
 # Image in which ClusterFuzzLite builds the fuzz targets of fuzz/.
-FROM gcr.io/oss-fuzz-base/base-builder-jvm@sha256:116354cde87292709f294b38d43e3de3218852884a209d112155c61b846005e4
+FROM gcr.io/oss-fuzz-base/base-builder-jvm@sha256:5c6be8666d498c3b7bc7ae51383d11ad92790e30d2e657659289013a072c1aeb
 
 # The image ships JDK 17 and the library needs 21: a pinned JDK 21 builds the targets
 # and is copied next to them to run them.
