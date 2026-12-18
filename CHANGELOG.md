@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `NonEmptyList.toNonEmptySet` reads the distinct elements of a list as a set that is never empty, in the order of their first occurrence.
 - `ResultStages.context` records what was running when the error of a stage happened.
 - `ResultStages.orElse` tries an alternative that answers at once when a stage completes with an error.
 - `result-kotlin`: `combineAll` on a `Flow` of results collects the whole flow and keeps every error.
