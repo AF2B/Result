@@ -1,9 +1,12 @@
 package io.github.af2b.result.vavr;
 
+import io.github.af2b.result.NonEmptyList;
 import io.github.af2b.result.Result;
+import io.vavr.collection.Seq;
 import io.vavr.control.Either;
 import io.vavr.control.Try;
 import io.vavr.control.Validation;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -99,5 +102,47 @@ public final class VavrResults {
   public static <T, E> Validation<E, T> toValidation(Result<? extends T, ? extends E> result) {
     Objects.requireNonNull(result, "result");
     return result.fold(Validation::valid, Validation::invalid);
+  }
+
+  /**
+   * Converts a validation that Vavr combined, whose errors are a sequence, into a result that keeps
+   * every error, as {@link Result#zipAll} gives:
+   *
+   * {@snippet class=io.github.af2b.result.vavr.snippets.VavrSnippetsTest region=combined}
+   *
+   * @param validation the validation, such as the one of {@code Validation.combine(...).ap(...)}
+   * @param <T> type of the value
+   * @param <E> type of the errors
+   * @return the valid value as an {@code Ok}, or the errors, in their order, as an {@code Err}
+   * @throws IllegalArgumentException if the validation is invalid without any error
+   * @throws NullPointerException if the value or an error is {@code null}
+   * @since 9
+   */
+  public static <T, E> Result<T, NonEmptyList<E>> fromCombined(
+      Validation<? extends Seq<? extends E>, ? extends T> validation) {
+    Objects.requireNonNull(validation, "validation");
+    if (validation.isValid()) {
+      return Result.ok(validation.get());
+    }
+    List<? extends E> errors = validation.getError().toJavaList();
+    return Result.err(
+        NonEmptyList.<E>from(errors)
+            .orElseThrow(() -> new IllegalArgumentException("An invalid validation has no error")));
+  }
+
+  /**
+   * Converts a result that keeps every error into a validation that Vavr can combine further.
+   *
+   * @param result the result, such as the one of {@link Result#zipAll}
+   * @param <T> type of the value
+   * @param <E> type of the errors
+   * @return the success as a valid validation, or the errors, in their order, as an invalid one
+   * @since 9
+   */
+  public static <T, E> Validation<Seq<E>, T> toCombined(
+      Result<? extends T, ? extends NonEmptyList<? extends E>> result) {
+    Objects.requireNonNull(result, "result");
+    return result.fold(
+        Validation::valid, errors -> Validation.invalid(io.vavr.collection.List.ofAll(errors)));
   }
 }

@@ -7,6 +7,7 @@
 ```java
 import io.github.af2b.result.NonEmptyList;
 import io.github.af2b.result.Result;
+import io.vavr.control.Validation;
 
 record Enrollment(@NotBlank String memberId, @Min(0) int dependents) {}
 
@@ -34,5 +35,24 @@ static Either<String, Integer> toVavr(Result<Integer, String> result) {
 
 static Result<Integer, Throwable> fromVavr(Try<Integer> attempt) {
   return VavrResults.fromTry(attempt);
+}
+```
+
+`Validation.combine(...).ap(...)` keeps every error in a `Seq`. `fromCombined` turns it into a result that keeps every error in a `NonEmptyList`, as `zipAll` gives, and `toCombined` goes back:
+
+```java
+record Member(String id, String plan) {}
+
+static Validation<String, String> memberId(String id) {
+  return id.isBlank() ? Validation.invalid("id is required") : Validation.valid(id);
+}
+
+static Validation<String, String> plan(String plan) {
+  return plan.equals("BASIC") ? Validation.valid(plan) : Validation.invalid("no plan " + plan);
+}
+
+static Result<Member, NonEmptyList<String>> member(String id, String plan) {
+  return VavrResults.fromCombined(
+      Validation.combine(memberId(id), plan(plan)).ap(Member::new));
 }
 ```
