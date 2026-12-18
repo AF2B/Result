@@ -21,6 +21,14 @@ class NonEmptyListTest {
   private static final NonEmptyList<Integer> THREE = new NonEmptyList<>(1, List.of(2, 3));
 
   @Test
+  void toNonEmptySetKeepsTheFirstOfEqualElementsInOrder() {
+    var plans = NonEmptyList.of("PREMIUM", "BASIC", "PREMIUM", "DENTAL", "BASIC").toNonEmptySet();
+    assertEquals(NonEmptySet.of("PREMIUM", "BASIC", "DENTAL"), plans);
+    assertEquals(List.of("PREMIUM", "BASIC", "DENTAL"), List.copyOf(plans.toSet()));
+    assertEquals(NonEmptySet.of("BASIC"), NonEmptyList.of("BASIC").toNonEmptySet());
+  }
+
+  @Test
   void iteratesHeadFirstAndStopsAtTheEnd() {
     var iterator = THREE.iterator();
     var seen = new ArrayList<Integer>();
