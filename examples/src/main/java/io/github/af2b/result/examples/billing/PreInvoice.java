@@ -1,6 +1,7 @@
 package io.github.af2b.result.examples.billing;
 
 import io.github.af2b.result.NonEmptyList;
+import java.time.YearMonth;
 
 /**
  * The pre-invoice of a billing period, checked before the invoice is issued.
@@ -9,7 +10,7 @@ import io.github.af2b.result.NonEmptyList;
  * @param lines one line per member
  * @param total the sum of the lines
  */
-public record PreInvoice(String period, NonEmptyList<Line> lines, Cents total) {
+public record PreInvoice(YearMonth period, NonEmptyList<Line> lines, Cents total) {
 
   /**
    * The amount billed for a member.

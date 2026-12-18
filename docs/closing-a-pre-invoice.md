@@ -23,7 +23,7 @@ The fourth, `UnknownPlan`, carries the plan that has no price.
 
 ## Money that cannot overflow in silence
 
-Amounts are whole cents. `plus` gives a result, so a sum that does not fit is an error of the billing and not a negative invoice:
+The billing period is a `YearMonth`, never a string. Amounts are whole cents. `plus` gives a result, so a sum that does not fit is an error of the billing and not a negative invoice:
 
 ```java from=examples/src/main/java/io/github/af2b/result/examples/billing/Cents.java
   public Result<Cents, BillingError> plus(Cents other) {
@@ -38,7 +38,8 @@ Amounts are whole cents. `plus` gives a result, so a sum that does not fit is an
 `close` reads from top to bottom: there is at least one member, every member has a price, the lines add up. The first error skips the rest:
 
 ```java from=examples/src/main/java/io/github/af2b/result/examples/billing/PreInvoiceClosing.java
-  public Result<PreInvoice, ErrorContext<BillingError>> close(String period, List<Member> members) {
+  public Result<PreInvoice, ErrorContext<BillingError>> close(
+      YearMonth period, List<Member> members) {
     Result<PreInvoice, BillingError> closed =
         NonEmptyList.<Member>from(members)
             .map(Result::<NonEmptyList<Member>, BillingError>ok)
@@ -81,7 +82,7 @@ Errors are values, so a test compares them like any other value:
   void saysWhereAnUnknownPlanStoppedTheClosing() {
     var closed =
         closing(plan -> Result.err(new BillingError.UnknownPlan(plan)))
-            .close("2026-12", List.of(new Member("M-1", "GOLD")));
+            .close(DECEMBER, List.of(new Member("M-1", "GOLD")));
     assertEquals(
         Result.err(ErrorContext.of(new BillingError.UnknownPlan("GOLD"), "closing period 2026-12")),
         closed);

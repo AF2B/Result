@@ -11,12 +11,14 @@ import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class PreInvoiceClosingTest {
 
   private static final String METER = "billing.preinvoice.close";
+  private static final YearMonth DECEMBER = YearMonth.of(2026, 12);
   private static final Cents BASIC = new Cents(45_000);
 
   private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -40,11 +42,11 @@ class PreInvoiceClosingTest {
   void addsTheLines() {
     var closed =
         closing(plan -> Result.ok(BASIC))
-            .close("2026-12", List.of(new Member("M-1", "BASIC"), new Member("M-2", "BASIC")));
+            .close(DECEMBER, List.of(new Member("M-1", "BASIC"), new Member("M-2", "BASIC")));
     var lines =
         new NonEmptyList<>(
             new PreInvoice.Line("M-1", BASIC), List.of(new PreInvoice.Line("M-2", BASIC)));
-    assertEquals(Result.ok(new PreInvoice("2026-12", lines, new Cents(90_000))), closed);
+    assertEquals(Result.ok(new PreInvoice(DECEMBER, lines, new Cents(90_000))), closed);
     assertEquals(1, closings("success", "none"));
   }
 
@@ -55,7 +57,7 @@ class PreInvoiceClosingTest {
             ++lookups < 3
                 ? Result.err(new BillingError.PriceTableUnavailable())
                 : Result.ok(BASIC);
-    var closed = closing(flaky).close("2026-12", List.of(new Member("M-1", "BASIC")));
+    var closed = closing(flaky).close(DECEMBER, List.of(new Member("M-1", "BASIC")));
     assertEquals(BASIC, closed.toOptional().orElseThrow().total());
     assertEquals(3, lookups);
   }
@@ -64,7 +66,7 @@ class PreInvoiceClosingTest {
   void saysWhereAnUnknownPlanStoppedTheClosing() {
     var closed =
         closing(plan -> Result.err(new BillingError.UnknownPlan(plan)))
-            .close("2026-12", List.of(new Member("M-1", "GOLD")));
+            .close(DECEMBER, List.of(new Member("M-1", "GOLD")));
     assertEquals(
         Result.err(ErrorContext.of(new BillingError.UnknownPlan("GOLD"), "closing period 2026-12")),
         closed);
@@ -73,7 +75,7 @@ class PreInvoiceClosingTest {
 
   @Test
   void refusesAContractWithoutMembers() {
-    var closed = closing(plan -> Result.ok(BASIC)).close("2026-12", List.of());
+    var closed = closing(plan -> Result.ok(BASIC)).close(DECEMBER, List.of());
     assertEquals(
         new BillingError.NoMembers(), closed.errorOptional().orElseThrow().error());
   }
@@ -83,7 +85,7 @@ class PreInvoiceClosingTest {
     var huge = new Cents(Long.MAX_VALUE);
     var closed =
         closing(plan -> Result.ok(huge))
-            .close("2026-12", List.of(new Member("M-1", "BASIC"), new Member("M-2", "BASIC")));
+            .close(DECEMBER, List.of(new Member("M-1", "BASIC"), new Member("M-2", "BASIC")));
     assertEquals(
         new BillingError.AmountOverflow(), closed.errorOptional().orElseThrow().error());
   }

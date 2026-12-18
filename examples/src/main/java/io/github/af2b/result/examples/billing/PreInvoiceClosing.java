@@ -5,6 +5,7 @@ import io.github.af2b.result.NonEmptyList;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.micrometer.ResultMeter;
 import io.github.resilience4j.retry.Retry;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -35,7 +36,8 @@ public final class PreInvoiceClosing {
    * @param members the members of the contract
    * @return the pre-invoice, or the first error with the steps that led to it
    */
-  public Result<PreInvoice, ErrorContext<BillingError>> close(String period, List<Member> members) {
+  public Result<PreInvoice, ErrorContext<BillingError>> close(
+      YearMonth period, List<Member> members) {
     Result<PreInvoice, BillingError> closed =
         NonEmptyList.<Member>from(members)
             .map(Result::<NonEmptyList<Member>, BillingError>ok)
@@ -52,7 +54,7 @@ public final class PreInvoiceClosing {
   }
 
   private static Result<PreInvoice, BillingError> preInvoice(
-      String period, List<PreInvoice.Line> lines) {
+      YearMonth period, List<PreInvoice.Line> lines) {
     Result<Cents, BillingError> total = Result.ok(Cents.ZERO);
     for (PreInvoice.Line line : lines) {
       total = total.flatMap(sum -> sum.plus(line.amount()));
