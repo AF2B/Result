@@ -23,6 +23,18 @@ class CoreSnippetsTest {
     record NotANumber(String text) implements AgeError {}
   }
 
+  sealed interface MemberError {
+    record NotFound(String id) implements MemberError {}
+
+    record Suspended(String id) implements MemberError {}
+  }
+
+  record Member(String id) {
+    static Member guest() {
+      return new Member("GUEST");
+    }
+  }
+
   record Problem(String text) {
     Problem and(Problem other) {
       return new Problem(text + "; " + other.text());
@@ -59,6 +71,19 @@ class CoreSnippetsTest {
         result.mapErrorTo(AgeError.class, thrown -> new AgeError.NotANumber(text));
     // @end
     assertEquals(Result.err(new AgeError.NotANumber(text)), age);
+  }
+
+  @Test
+  void recoverCaseKeepsTheOtherCases() {
+    Result<Member, MemberError> missing = Result.err(new MemberError.NotFound("M-404"));
+    Result<Member, MemberError> suspended = Result.err(new MemberError.Suspended("M-001"));
+    // @start region="recoverCase"
+    Result<Member, MemberError> member =
+        missing.recover(MemberError.NotFound.class, notFound -> Member.guest());
+    // @end
+    assertEquals(Result.ok(Member.guest()), member);
+    assertEquals(
+        suspended, suspended.recover(MemberError.NotFound.class, notFound -> Member.guest()));
   }
 
   @Test

@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `Result.recover(errorCase, recovery)` turns one case of a sealed error into a success and keeps the other cases, such as a member not found that becomes a guest.
 - `NonEmptyList.prepend` puts one element before the others, as `append` puts one after them.
 - `result-grpc`: `GrpcResults.attemptAsync` makes a unary call with an asynchronous stub and gives its answer, or the `Status` of a failed call, as the stage of a result.
 - `result-assertj`: `hasErrorInstanceOf` checks the case of an error, such as one record of a sealed interface, without comparing its fields.
