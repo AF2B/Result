@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.af2b</groupId>
+    <artifactId>result-parent</artifactId>
+    <version>9-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>result-slf4j</artifactId>
+
+  <name>Result for SLF4J</name>
+  <description>Logs the errors of a Result as structured SLF4J events, without their content unless asked.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.af2b</groupId>
+      <artifactId>result</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <!-- Not managed by the parent: other modules get SLF4J from their frameworks, whose version
+           this module must not change. -->
+      <version>${slf4j.version}</version>
+    </dependency>
+  </dependencies>
+</project>

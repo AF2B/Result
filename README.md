@@ -104,6 +104,7 @@ Start with [Getting started](docs/getting-started.md), or pick a page from [all 
 | | [Javalin](docs/javalin.md) | |
 | | [Kafka](docs/kafka.md) | |
 | | [Spring Batch](docs/batch.md) | |
+| | [Logging](docs/logging.md) | |
 
 `make check` compiles the Java examples of this file and of the guides, and runs the ones that show an output.
 

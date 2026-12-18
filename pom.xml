@@ -60,6 +60,7 @@
     <module>result-javalin</module>
     <module>result-spring-kafka</module>
     <module>result-spring-batch</module>
+    <module>result-slf4j</module>
   </modules>
 
   <properties>
@@ -98,6 +99,7 @@
     <javalin.version>7.3.0</javalin.version>
     <spring-kafka.version>4.2.1</spring-kafka.version>
     <spring-batch.version>6.1.1</spring-batch.version>
+    <slf4j.version>2.0.20</slf4j.version>
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
     <api.baseline>8</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
@@ -157,6 +159,11 @@
       <dependency>
         <groupId>io.github.af2b</groupId>
         <artifactId>result-spring-kafka</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-slf4j</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
