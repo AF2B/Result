@@ -9,6 +9,7 @@ Take the core and only the modules you use. Every artifact has the group `io.git
 | [`result-spring`](spring-boot.md) | Spring MVC responses, errors as RFC 9457 problem details; `RestClient` responses read back as results | `io.github.af2b.result.spring` | 4 |
 | [`result-webflux`](spring-boot.md) | Spring WebFlux responses, the same as Spring MVC; `WebClient` responses read back as results | `io.github.af2b.result.webflux` | 6 |
 | [`result-spring-tx`](spring-boot.md) | Spring transactions rolled back when a method returns an error | `io.github.af2b.result.spring.tx` | 7 |
+| [`result-spring-kafka`](kafka.md) | Spring for Apache Kafka listeners, errors sent to a dead-letter topic without retries | `io.github.af2b.result.spring.kafka` (automatic module) | 9 |
 | [`result-spring-batch`](batch.md) | Spring Batch item processors, the items of errors skipped and handed to a listener | `io.github.af2b.result.spring.batch` | 9 |
 | [`result-jaxrs`](jakarta-rest.md) | Jakarta REST responses, for Jersey, RESTEasy or Quarkus | `io.github.af2b.result.jaxrs` | 6 |
 | [`result-javalin`](javalin.md) | Javalin responses, errors as RFC 9457 problem details | `io.github.af2b.result.javalin` | 9 |
