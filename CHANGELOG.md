@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-validation`: `BeanValidation.validate` sorts two constraints of one property that share a message by their class, so the list of violations no longer changes from one run to the next.
 - The documentation installs the last release: the build fails when it names another version, and the release workflow updates it.
 
 ## [8] - 2026-12-14
