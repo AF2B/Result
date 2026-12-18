@@ -1,5 +1,6 @@
 package io.github.af2b.result.spring;
 
+import io.github.af2b.result.ErrorContext;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -35,7 +36,7 @@ final class LocalizedProblemMapper<E> implements ProblemMapper<E> {
   public ProblemDetail toProblem(E error) {
     var problem = copy(Objects.requireNonNull(mapper.toProblem(error), "problem"));
     var current = locale.get();
-    Class<?> type = error.getClass();
+    Class<?> type = withoutContext(error).getClass();
     String title =
         messages.getMessage(ErrorResponse.getDefaultTitleMessageCode(type), null, null, current);
     if (title != null) {
@@ -51,6 +52,16 @@ final class LocalizedProblemMapper<E> implements ProblemMapper<E> {
       problem.setDetail(detail);
     }
     return problem;
+  }
+
+  // The messages of an ErrorContext are those of the error it wraps: the context adds steps, not a
+  // kind of error.
+  private static Object withoutContext(Object error) {
+    Object described = error;
+    while (described instanceof ErrorContext<?> context) {
+      described = context.error();
+    }
+    return described;
   }
 
   private static ProblemDetail copy(ProblemDetail original) {

@@ -71,7 +71,7 @@ DefaultErrorHandler errorHandler(KafkaOperations<Object, Object> template) {
 | returns an error | goes to `movements-dlt` at once: reading it again gives the same error |
 | throws an exception | is read again, up to 10 times in all, then goes to `movements-dlt` |
 
-A dead letter keeps the key, the value and the headers of the record. The headers that Spring adds say where it came from. The `result_error_type` header (`KafkaResults.ERROR_TYPE_HEADER`) holds the class name of the error, such as `UnknownPlan`, so a consumer of the dead letters can sort them without parsing the value.
+A dead letter keeps the key, the value and the headers of the record. The headers that Spring adds say where it came from. The `result_error_type` header (`KafkaResults.ERROR_TYPE_HEADER`) holds the class name of the error, such as `UnknownPlan`, and of the error it wraps for an error wrapped by `context`, so a consumer of the dead letters can sort them without parsing the value.
 
 The `ErrorResultException` has no stack trace, and its message names the type of the error only. An error is an expected outcome, and its fields may hold personal data that should not reach the logs or the headers.
 
