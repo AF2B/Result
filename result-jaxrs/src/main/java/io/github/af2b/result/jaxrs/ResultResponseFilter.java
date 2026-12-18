@@ -5,6 +5,7 @@ import io.github.af2b.result.Unit;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
 import java.util.ArrayList;
@@ -49,6 +50,8 @@ public class ResultResponseFilter implements ContainerResponseFilter {
       case Result.Ok<?, ?>(var value) when value == Unit.INSTANCE -> {
         response.setStatusInfo(Response.Status.NO_CONTENT);
         response.setEntity(null);
+        // No content has no type: a client that reads the type would parse an empty body.
+        response.getHeaders().remove(HttpHeaders.CONTENT_TYPE);
       }
       case Result.Ok<?, ?>(var value) ->
           response.setEntity(value, response.getEntityAnnotations(), response.getMediaType());

@@ -1,6 +1,7 @@
 package io.github.af2b.result.jaxrs;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,7 +20,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.RedirectionException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.io.InputStream;
@@ -168,6 +171,7 @@ class ResultResponseFilterTest {
     var answer = send("DELETE", "/orders/" + KNOWN);
     assertEquals(Response.Status.NO_CONTENT.getStatusCode(), answer.status());
     assertEquals("", answer.body());
+    assertEquals("null", answer.contentType());
     assertEquals(Response.Status.NOT_FOUND.getStatusCode(), send("DELETE", "/orders/9").status());
   }
 
@@ -282,6 +286,8 @@ class ResultResponseFilterTest {
   @Test
   void dropsTheEntityOfUnit() {
     var calls = new ArrayList<List<Object>>();
+    var headers = new MultivaluedHashMap<String, Object>();
+    headers.putSingle(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_TYPE);
     var response =
         (ContainerResponseContext)
             Proxy.newProxyInstance(
@@ -292,11 +298,16 @@ class ResultResponseFilterTest {
                       arguments == null
                           ? List.of(method.getName())
                           : List.of(method.getName(), String.valueOf(arguments[0])));
-                  return method.getName().equals("getEntity") ? Result.ok(Unit.INSTANCE) : null;
+                  return switch (method.getName()) {
+                    case "getEntity" -> Result.ok(Unit.INSTANCE);
+                    case "getHeaders" -> headers;
+                    default -> null;
+                  };
                 });
 
     new ResultResponseFilter().filter(null, response);
 
     assertTrue(calls.contains(List.of("setEntity", "null")), calls.toString());
+    assertFalse(headers.containsKey(HttpHeaders.CONTENT_TYPE), headers.toString());
   }
 }

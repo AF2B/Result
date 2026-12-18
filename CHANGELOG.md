@@ -43,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `result-jaxrs`: a `204 No Content` answer for `Unit` no longer carries the `Content-Type` of the resource method, since it has no body.
 - `NonEmptyList.zip` calls the combiner in the order of the positions, head first, as `map` does, instead of the head last.
 - `result-spring-batch`: an error listener interrupted with `InterruptedException` still fails the step, and now leaves the thread interrupted.
 - `result-jaxrs`: `ErrorMapper.webApplicationExceptions()` answers a `WebApplicationException` whose status is not a client or a server error, such as a `RedirectionException`, with `500 Internal Server Error`, so an error never answers as a success or a redirection.
