@@ -1,5 +1,6 @@
 package io.github.af2b.result.kotlin
 
+import io.github.af2b.result.NonEmptyList
 import io.github.af2b.result.Result
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -60,6 +61,24 @@ class ResultExtensionsTest {
     assertEquals(
       Result.err<List<Int>, String>("not a number: x"),
       listOf(parse("1"), parse("x"), parse("y")).combine(),
+    )
+  }
+
+  @Test
+  fun combinesManyResultsKeepingEveryError() {
+    assertEquals(
+      Result.ok<List<Int>, NonEmptyList<String>>(listOf(1, 2)),
+      listOf(parse("1"), parse("2")).combineAll(),
+    )
+    assertEquals(
+      Result.err<List<Int>, NonEmptyList<String>>(
+        NonEmptyList.of("not a number: x", "not a number: y")
+      ),
+      listOf(parse("1"), parse("x"), parse("y")).combineAll(),
+    )
+    assertEquals(
+      Result.ok<List<Int>, NonEmptyList<String>>(listOf()),
+      listOf<Result<Int, String>>().combineAll(),
     )
   }
 
