@@ -17,6 +17,8 @@ import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.RedirectionException;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
@@ -210,6 +212,34 @@ class ResultResponseFilterTest {
     assertEquals(
         Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
         mapper.toResponse(ErrorContext.of("internal", "loading")).getStatus());
+  }
+
+  @Test
+  void theDefaultMapperHidesAnExceptionThatIsNotAnError() {
+    var mapper = ErrorMapper.webApplicationExceptions();
+    for (var status : List.of(Response.Status.OK, Response.Status.SEE_OTHER)) {
+      var exception = new WebApplicationException(Response.status(status).build());
+      assertEquals(
+          Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+          mapper.toResponse(exception).getStatus(),
+          status.toString());
+    }
+    var redirect = new RedirectionException(Response.Status.SEE_OTHER, URI.create("/orders"));
+    assertEquals(
+        Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+        mapper.toResponse(redirect).getStatus());
+    for (var status : List.of(Response.Status.BAD_REQUEST, Response.Status.SERVICE_UNAVAILABLE)) {
+      var exception = new WebApplicationException(Response.status(status).build());
+      assertSame(exception.getResponse(), mapper.toResponse(exception), status.toString());
+    }
+    var lowest = new WebApplicationException(Response.status(400).build());
+    var highest = new WebApplicationException(Response.status(599).build());
+    var below = new WebApplicationException(Response.status(399).build());
+    var above = new WebApplicationException(Response.status(600).build());
+    assertSame(lowest.getResponse(), mapper.toResponse(lowest));
+    assertSame(highest.getResponse(), mapper.toResponse(highest));
+    assertEquals(500, mapper.toResponse(below).getStatus());
+    assertEquals(500, mapper.toResponse(above).getStatus());
   }
 
   @Test

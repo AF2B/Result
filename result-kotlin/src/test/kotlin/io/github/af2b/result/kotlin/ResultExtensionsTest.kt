@@ -119,6 +119,48 @@ class ResultExtensionsTest {
   }
 
   @Test
+  fun ensureStopsTheBlockWhenTheConditionFails() {
+    var asked = 0
+    val positive: (Int) -> Result<Int, String> = { number ->
+      binding {
+        ensure(number > 0) {
+          asked++
+          "not positive: $number"
+        }
+        number
+      }
+    }
+    assertEquals(Result.ok<Int, String>(3), positive(3))
+    assertEquals(0, asked)
+    assertEquals(Result.err<Int, String>("not positive: -1"), positive(-1))
+    assertEquals(1, asked)
+  }
+
+  @Test
+  fun ensureNotNullGivesTheValueOrStopsTheBlock() {
+    val plans = mapOf("P1" to "BASIC")
+    val plan: (String) -> Result<String, String> = { id ->
+      binding { ensureNotNull(plans[id]) { "unknown plan: $id" }.lowercase() }
+    }
+    assertEquals(Result.ok<String, String>("basic"), plan("P1"))
+    assertEquals(Result.err<String, String>("unknown plan: P9"), plan("P9"))
+  }
+
+  @Test
+  fun anOuterEnsureLeavesTheInnerBlock() {
+    val outer: Result<Int, String> = binding {
+      val outerScope = this
+      val inner: Result<Int, Int> =
+        binding<Int, Int> {
+          outerScope.ensure(false) { "outer" }
+          1
+        }
+      inner.getOrElse { 0 }
+    }
+    assertEquals(Result.err<Int, String>("outer"), outer)
+  }
+
+  @Test
   fun otherExceptionsPassThrough() {
     assertThrows(IllegalStateException::class.java) {
       binding<Int, String> { throw IllegalStateException("boom") }
