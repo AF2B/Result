@@ -12,21 +12,21 @@ The library needs Java 21 or newer and has no dependencies. With Maven:
 <dependency>
   <groupId>io.github.af2b</groupId>
   <artifactId>result</artifactId>
-  <version>8</version>
+  <version>9</version>
 </dependency>
 ```
 
 With Gradle:
 
 ```kotlin
-implementation("io.github.af2b:result:8")
+implementation("io.github.af2b:result:9")
 ```
 
 If your project uses Java modules, add `requires io.github.af2b.result;` to `module-info.java`.
 
 With more than one module, import `result-bom` to keep them at the same version: see [Modules](modules.md#align-the-versions).
 
-The guides follow the main branch. What the [changelog](https://github.com/AF2B/Result/blob/main/CHANGELOG.md) lists under *Unreleased* arrives in the next version; the latest published version is 8.
+The guides follow the main branch. What the [changelog](https://github.com/AF2B/Result/blob/main/CHANGELOG.md) lists under *Unreleased* arrives in the next version; the latest published version is 9.
 
 ## Name what can go wrong
 

@@ -3,7 +3,7 @@
 `result-kotlin` adds extensions for Kotlin 2.3 and newer, so Kotlin code reads results the way it reads nullable values.
 
 ```kotlin
-implementation("io.github.af2b:result-kotlin:8")
+implementation("io.github.af2b:result-kotlin:9")
 ```
 
 ## binding

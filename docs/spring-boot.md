@@ -12,12 +12,12 @@ Add the starter module next to the module of your web stack. With Spring MVC:
 <dependency>
   <groupId>io.github.af2b</groupId>
   <artifactId>result-spring</artifactId>
-  <version>8</version>
+  <version>9</version>
 </dependency>
 <dependency>
   <groupId>io.github.af2b</groupId>
   <artifactId>result-spring-boot</artifactId>
-  <version>8</version>
+  <version>9</version>
 </dependency>
 ```
 

@@ -6,7 +6,7 @@
 <dependency>
   <groupId>io.github.af2b</groupId>
   <artifactId>result-jaxrs</artifactId>
-  <version>8</version>
+  <version>9</version>
 </dependency>
 ```
 
