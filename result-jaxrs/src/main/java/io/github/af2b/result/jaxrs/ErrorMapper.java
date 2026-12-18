@@ -26,17 +26,26 @@ public interface ErrorMapper<E> {
 
   /**
    * Describes the errors that are already a {@link WebApplicationException} by their own response,
-   * and any other error as a bare {@code 500 Internal Server Error} problem. The other errors are
-   * not shown, so nothing internal reaches the client: map them with a mapper of your own instead.
-   * An {@link ErrorContext} is described by the error it wraps, and its steps are not shown.
+   * when its status is that of a client or a server error, and any other error as a bare {@code 500
+   * Internal Server Error} problem: an error never answers as a success or a redirection, such as
+   * that of a {@code RedirectionException}. The other errors are not shown, so nothing internal
+   * reaches the client: map them with a mapper of your own instead. An {@link ErrorContext} is
+   * described by the error it wraps, and its steps are not shown.
    *
    * @return the mapper
    */
   static ErrorMapper<Object> webApplicationExceptions() {
     return error ->
         withoutContext(error) instanceof WebApplicationException exception
+                && isError(exception.getResponse().getStatus())
             ? exception.getResponse()
             : Problem.response(Response.Status.INTERNAL_SERVER_ERROR, null);
+  }
+
+  // Whether a status is that of a client or a server error, the only ones an error answers with.
+  private static boolean isError(int status) {
+    return Response.Status.Family.familyOf(status) == Response.Status.Family.CLIENT_ERROR
+        || Response.Status.Family.familyOf(status) == Response.Status.Family.SERVER_ERROR;
   }
 
   // The error that an ErrorContext wraps, which the mapper describes: the steps of the context stay
