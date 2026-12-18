@@ -8,12 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
@@ -58,12 +60,21 @@ class BatchResultsTest {
   private JobExecution run(
       List<String> lines, long skipLimit, SkipListener<String, Movement> listener)
       throws Exception {
+    return run(lines, skipLimit, listener, BatchResultsTest::parse);
+  }
+
+  private JobExecution run(
+      List<String> lines,
+      long skipLimit,
+      SkipListener<String, Movement> listener,
+      Function<String, ? extends Result<Movement, ?>> parser)
+      throws Exception {
     var step =
         new StepBuilder("movements", repository)
             .<String, Movement>chunk(CHUNK)
             .transactionManager(new ResourcelessTransactionManager())
             .reader(new ListItemReader<>(lines))
-            .processor(BatchResults.processor(BatchResultsTest::parse))
+            .processor(BatchResults.<String, Movement>processor(parser))
             .writer(writer)
             .faultTolerant()
             .skip(ErrorResultException.class)
@@ -107,6 +118,35 @@ class BatchResultsTest {
         rejected);
     assertEquals(2, step(execution).getProcessSkipCount());
     assertEquals(3, step(execution).getWriteCount());
+  }
+
+  private static Result<Movement, ErrorContext<InvalidLine>> parseInContext(String line) {
+    return parse(line).context("reading the movement file");
+  }
+
+  @Test
+  void matchesAnErrorWithAContextByTheErrorInsideIt() throws Exception {
+    var execution =
+        run(
+            List.of("M-001;BASIC", "M-003;GOLD"),
+            10,
+            collecting(),
+            BatchResultsTest::parseInContext);
+    assertEquals(BatchStatus.COMPLETED, execution.getStatus());
+    assertEquals(Map.of("M-003;GOLD", new InvalidLine.UnknownPlan("GOLD")), rejected);
+  }
+
+  @Test
+  void handsTheContextToAListenerOfContexts() throws Exception {
+    var contexts = new ArrayList<ErrorContext<?>>();
+    var execution =
+        run(
+            List.of("M-003;GOLD"),
+            10,
+            BatchResults.onError(ErrorContext.class, (line, error) -> contexts.add(error)),
+            BatchResultsTest::parseInContext);
+    assertEquals(BatchStatus.COMPLETED, execution.getStatus());
+    assertEquals(List.of("reading the movement file"), contexts.getFirst().trail().toList());
   }
 
   @Test

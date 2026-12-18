@@ -1,5 +1,6 @@
 package io.github.af2b.result.spring.batch;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import java.util.Objects;
 import java.util.function.Function;
@@ -45,13 +46,15 @@ public final class BatchResults {
    * A skip listener that hands each item skipped for an error to a listener. The items skipped for
    * an exception, and those skipped when read or written, are left to the other listeners.
    *
-   * @param errorType the class of the errors that the processor returns
+   * @param errorType the class of the errors that the processor returns; an error with a context,
+   *     from {@code Result.context}, is matched by the error inside it, as {@code
+   *     ErrorContext.rootOf} gives it, unless {@code errorType} is {@code ErrorContext}
    * @param listener receives each item and its error
    * @param <I> type of the item read
    * @param <O> type of the item written
    * @param <E> type of the error
    * @return the skip listener, which fails the step with an {@link IllegalStateException} when an
-   *     error is not of {@code errorType}
+   *     error, or the error inside its context, is not of {@code errorType}
    */
   public static <I, O, E> SkipListener<I, O> onError(
       Class<E> errorType, ErrorListener<? super I, ? super E> listener) {
@@ -68,15 +71,18 @@ public final class BatchResults {
 
   private static <I, E> void deliver(
       I item, Object error, Class<E> errorType, ErrorListener<? super I, ? super E> listener) {
-    if (!errorType.isInstance(error)) {
+    // An error that carries a context is matched by the error inside it, unless the listener
+    // takes the context itself.
+    Object matched = errorType.isInstance(error) ? error : ErrorContext.rootOf(error);
+    if (!errorType.isInstance(matched)) {
       throw new IllegalStateException(
           "The processor returned an error of type "
-              + error.getClass().getName()
+              + matched.getClass().getName()
               + ", not "
               + errorType.getName());
     }
     try {
-      listener.onError(item, errorType.cast(error));
+      listener.onError(item, errorType.cast(matched));
     } catch (RuntimeException failure) {
       throw failure;
     } catch (Exception failure) {
