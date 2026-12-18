@@ -5,6 +5,7 @@ import io.github.af2b.result.Unit;
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import io.javalin.http.HttpStatus;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -85,7 +86,7 @@ public final class JavalinResults {
         context
             .status(problem.status())
             .contentType(Problem.MEDIA_TYPE)
-            .result(context.jsonMapper().toJsonString(problem, Problem.class));
+            .result(context.jsonMapper().toJsonString(problem.members(), Map.class));
       }
     }
   }

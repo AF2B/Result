@@ -17,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -107,6 +108,16 @@ class JavalinResultsTest {
                       "/broken/no-problem",
                       JavalinResults.handler(context -> Result.err("lost"), error -> null));
                   config.routes.get(
+                      "/invalid/{id}",
+                      JavalinResults.handler(
+                          context -> Result.<Member, String>err(context.pathParam("id")),
+                          id ->
+                              Problem.of(HttpStatus.UNPROCESSABLE_CONTENT, "Invalid member")
+                                  .withType(URI.create("https://members.test/invalid"))
+                                  .withInstance(URI.create(instancePath(id)))
+                                  .withProperty("fields", java.util.List.of("plan", "birthDate"))
+                                  .withProperty("member", id)));
+                  config.routes.get(
                       "/exceptions/{kind}",
                       JavalinResults.handler(
                           context ->
@@ -154,14 +165,17 @@ class JavalinResultsTest {
   }
 
   private static void assertProblem(
-      HttpResponse<String> response, int status, String title, String detail) throws IOException {
+      HttpResponse<String> response, int status, String title, @Nullable String detail)
+      throws IOException {
     assertEquals(status, response.statusCode());
     assertEquals("application/problem+json", contentType(response));
     var problem = new java.util.HashMap<String, Object>();
     problem.put("type", "about:blank");
     problem.put("title", title);
     problem.put("status", status);
-    problem.put("detail", detail);
+    if (detail != null) {
+      problem.put("detail", detail);
+    }
     assertEquals(problem, json(response));
   }
 
@@ -213,6 +227,22 @@ class JavalinResultsTest {
     assertEquals("NullPointerException: stage", send("GET", "/broken/no-stage").body());
     assertEquals("NullPointerException: result", send("GET", "/broken/no-result").body());
     assertEquals("NullPointerException: problem", send("GET", "/broken/no-problem").body());
+  }
+
+  private static String instancePath(String id) {
+    return "/invalid/" + id;
+  }
+
+  @Test
+  void writesTheInstanceAndTheExtensionMembers() throws Exception {
+    var response = send("GET", "/invalid/M-003");
+    assertEquals(422, response.statusCode());
+    assertEquals("application/problem+json", contentType(response));
+    assertEquals(
+        "{\"type\":\"https://members.test/invalid\",\"title\":\"Unprocessable Content\","
+            + "\"status\":422,\"detail\":\"Invalid member\",\"instance\":\"/invalid/M-003\","
+            + "\"fields\":[\"plan\",\"birthDate\"],\"member\":\"M-003\"}",
+        response.body());
   }
 
   @Test

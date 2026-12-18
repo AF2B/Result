@@ -22,6 +22,8 @@ import io.github.af2b.result.javalin.Problem;
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
 import io.javalin.http.HttpStatus;
+import java.net.URI;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
@@ -86,6 +88,34 @@ static Javalin members() {
 The JSON comes from the JSON mapper of Javalin: Jackson 2 when it is on the class path, or Jackson 3 with `config.jsonMapper(new JavalinJackson3())` from Javalin 7.2.
 
 An exception that the handler throws is not an error of the result: it goes to the exception handlers of Javalin, as before.
+
+## Say more about a problem
+
+A problem without a detail leaves the member out. `withType` names a kind of problem that the status does not describe alone, `withInstance` names this occurrence, and `withProperty` adds an extension member, such as the fields that failed a validation. The extension members follow the standard ones in the order they were added:
+
+```java
+record InvalidMember(String id, List<String> fields) {}
+
+static Problem invalid(InvalidMember invalid) {
+  return Problem.of(HttpStatus.UNPROCESSABLE_CONTENT, "The member is not valid")
+      .withType(URI.create("https://members.example/problems/invalid"))
+      .withInstance(URI.create("/members/" + invalid.id()))
+      .withProperty("fields", invalid.fields());
+}
+```
+
+```json
+{
+  "type": "https://members.example/problems/invalid",
+  "title": "Unprocessable Content",
+  "status": 422,
+  "detail": "The member is not valid",
+  "instance": "/members/M-003",
+  "fields": ["plan", "birthDate"]
+}
+```
+
+An extension member cannot take the name of a standard one, and its value is written by the JSON mapper of Javalin.
 
 ## Set the status of a success
 
