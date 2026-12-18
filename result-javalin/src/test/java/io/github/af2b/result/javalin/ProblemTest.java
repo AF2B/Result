@@ -88,10 +88,10 @@ class ProblemTest {
 
   @Test
   void keepsACopyOfTheExtensionMembers() {
-    var properties = new HashMap<String, Object>();
-    properties.put("member", "M-001");
-    var problem = new Problem(Problem.BLANK, "Conflict", 409, null, null, properties);
-    properties.put("member", "M-002");
+    // The caller changes its map through the list that holds it, after the problem is built.
+    List<Map<String, Object>> given = List.of(new HashMap<>(Map.of("member", "M-001")));
+    var problem = new Problem(Problem.BLANK, "Conflict", 409, null, null, given.getFirst());
+    given.getFirst().put("member", "M-002");
     assertEquals(Map.of("member", "M-001"), problem.properties());
     assertThrows(UnsupportedOperationException.class, () -> problem.properties().put("other", "x"));
   }
