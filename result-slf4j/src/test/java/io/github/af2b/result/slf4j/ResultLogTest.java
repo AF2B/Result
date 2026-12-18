@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,13 @@ class ResultLogTest {
   @Test
   void namesAnEnumErrorByItsConstant() {
     ResultLog.<Reason>of(logger, MESSAGE).error(Reason.NO_LINES);
+    assertEquals(Map.of("error.type", "NO_LINES"), logger.events.getFirst().keyValues());
+  }
+
+  @Test
+  void namesAnErrorInAContextByTheErrorItWraps() {
+    ResultLog.<ErrorContext<Reason>>of(logger, MESSAGE)
+        .error(ErrorContext.of(Reason.NO_LINES, "reading lines").within("closing"));
     assertEquals(Map.of("error.type", "NO_LINES"), logger.events.getFirst().keyValues());
   }
 
