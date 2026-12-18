@@ -2,22 +2,25 @@ package io.github.af2b.result.fuzz;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.af2b.result.NonEmptyList;
+import io.github.af2b.result.NonEmptyMap;
+import io.github.af2b.result.NonEmptySet;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.jackson.ResultModule;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.List;
-import java.util.Map;
 
 /**
- * Feeds arbitrary bytes to the Jackson 2 module. Rejecting the input with a Jackson exception is
+ * Feeds arbitrary bytes to the Jackson 2 module, through a result and the non-empty
+ * collections. Rejecting the input with a Jackson exception is
  * fine; any other exception, or JSON that does not read back as the same result, is a bug.
  */
 public final class Jackson2Fuzzer {
 
   private static final ObjectMapper MAPPER = new ObjectMapper().registerModule(new ResultModule());
-  private static final TypeReference<Result<List<Integer>, Map<String, String>>> TYPE =
-      new TypeReference<>() {};
+  private static final TypeReference<
+          Result<NonEmptyList<Integer>, NonEmptyMap<String, NonEmptySet<String>>>>
+      TYPE = new TypeReference<>() {};
 
   private Jackson2Fuzzer() {}
 
@@ -27,7 +30,7 @@ public final class Jackson2Fuzzer {
    * @param input the bytes to read as JSON
    */
   public static void fuzzerTestOneInput(byte[] input) {
-    Result<List<Integer>, Map<String, String>> read;
+    Result<NonEmptyList<Integer>, NonEmptyMap<String, NonEmptySet<String>>> read;
     try {
       read = MAPPER.readValue(input, TYPE);
     } catch (IOException rejected) {
@@ -36,8 +39,8 @@ public final class Jackson2Fuzzer {
     RoundTrip.require(read, readBack(read));
   }
 
-  private static Result<List<Integer>, Map<String, String>> readBack(
-      Result<List<Integer>, Map<String, String>> read) {
+  private static Result<NonEmptyList<Integer>, NonEmptyMap<String, NonEmptySet<String>>> readBack(
+      Result<NonEmptyList<Integer>, NonEmptyMap<String, NonEmptySet<String>>> read) {
     try {
       return MAPPER.readValue(MAPPER.writeValueAsBytes(read), TYPE);
     } catch (IOException failure) {
