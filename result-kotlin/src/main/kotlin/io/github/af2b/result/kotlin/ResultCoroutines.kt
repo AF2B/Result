@@ -7,9 +7,11 @@
 
 package io.github.af2b.result.kotlin
 
+import io.github.af2b.result.NonEmptyList
 import io.github.af2b.result.Result
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.toList
 
 /**
  * The [binding] block for suspending code: the block may call suspending functions between its
@@ -57,3 +59,14 @@ public suspend fun <T : Any, E : Any> Flow<Result<T, E>>.combine(): Result<List<
     ?.errorOrNull()
   return if (error == null) Result.ok(values.toList()) else Result.err(error)
 }
+
+/**
+ * Collects a flow of results into one and keeps every error, as [Result.sequenceAll] does: the
+ * whole flow is collected, even after an error. Needs `kotlinx-coroutines-core`.
+ *
+ * @return every value in order, or every error in order
+ * @receiver the flow
+ * @since 9
+ */
+public suspend fun <T : Any, E : Any> Flow<Result<T, E>>.combineAll():
+  Result<List<T>, NonEmptyList<E>> = Result.sequenceAll(toList())

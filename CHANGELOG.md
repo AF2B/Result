@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-kotlin`: `combineAll` on a `Flow` of results collects the whole flow and keeps every error.
 - `result-kotlin`: `combineAll` turns a list of results into one and keeps every error, as `Result.sequenceAll` does.
 - `ResultStages.recover(stage, errorCase, recovery)` recovers from one case of a sealed error once the stage completes, as `Result.recover(errorCase, recovery)` does now.
 - `result-assertj`: `hasErrorSatisfying(type, requirements)` checks the case of an error, then runs assertions on its fields as that case, without a cast.

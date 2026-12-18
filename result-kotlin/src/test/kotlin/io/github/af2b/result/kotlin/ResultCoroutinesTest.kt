@@ -1,5 +1,6 @@
 package io.github.af2b.result.kotlin
 
+import io.github.af2b.result.NonEmptyList
 import io.github.af2b.result.Result
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -81,5 +82,25 @@ class ResultCoroutinesTest {
     }
     assertEquals(Result.err<List<Int>, String>("refused 2"), results.combine())
     assertEquals(listOf(1, 2), emitted)
+  }
+
+  @Test
+  fun combinesAFlowKeepingEveryError() = runBlocking {
+    val emitted = mutableListOf<Int>()
+    val results = flow {
+      for (index in 1..3) {
+        emitted.add(index)
+        emit(if (index == 1) Result.ok(index) else Result.err<Int, String>("refused $index"))
+      }
+    }
+    assertEquals(
+      Result.err<List<Int>, NonEmptyList<String>>(NonEmptyList.of("refused 2", "refused 3")),
+      results.combineAll(),
+    )
+    assertEquals(listOf(1, 2, 3), emitted)
+    assertEquals(
+      Result.ok<List<Int>, NonEmptyList<String>>(listOf(1, 2)),
+      flowOf(Result.ok<Int, String>(1), Result.ok(2)).combineAll(),
+    )
   }
 }
