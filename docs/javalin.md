@@ -87,6 +87,8 @@ static Javalin members() {
 
 The JSON comes from the JSON mapper of Javalin: Jackson 2 when it is on the class path, or Jackson 3 with `config.jsonMapper(new JavalinJackson3())` from Javalin 7.2.
 
+The mapper writes the value by its class, because a handler does not declare the type of its value. The elements of a `List<Pet>` whose `Pet` has `@JsonTypeInfo` lose their type ids: answer a record that holds the list, such as `record Pets(List<Pet> pets)`, and Jackson writes each element with its id.
+
 An exception that the handler throws is not an error of the result: it goes to the exception handlers of Javalin, as before.
 
 ## Say more about a problem
