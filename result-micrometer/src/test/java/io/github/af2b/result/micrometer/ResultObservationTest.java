@@ -9,8 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.af2b.result.Result;
 import io.micrometer.common.KeyValue;
-import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
@@ -207,19 +205,6 @@ class ResultObservationTest {
             () -> closings.<String, CloseError>observeAsync(() -> null));
     assertEquals("stage", noStage.getMessage());
     assertNull(registry.getCurrentObservation());
-  }
-
-  // The constructor that Micrometer deprecates is the one that its oldest supported version has.
-  @SuppressWarnings("deprecation")
-  @Test
-  void theTagsBecomeTheTagsOfATimer() {
-    var meters = new SimpleMeterRegistry();
-    var observations = ObservationRegistry.create();
-    observations.observationConfig().observationHandler(new DefaultMeterObservationHandler(meters));
-    ResultObservation.<CloseError>of(observations, NAME)
-        .observe(() -> Result.<String, CloseError>err(new CloseError.Late()));
-    assertEquals(
-        1, meters.get(NAME).tag("outcome", "error").tag("error.type", "Late").timer().count());
   }
 
   @Test

@@ -5,10 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.micrometer.ResultMeter;
 import io.github.af2b.result.micrometer.ResultObservation;
+import io.micrometer.common.KeyValues;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 // The examples of the Javadoc, which shows the regions between "@start" and "@end".
@@ -43,13 +47,24 @@ class MicrometerSnippetsTest {
     assertEquals(Result.err(new CloseError.Late()), invoice);
   }
 
-  // The constructor that Micrometer deprecates is the one that its oldest supported version has.
-  @SuppressWarnings("deprecation")
   @Test
   void observation() {
-    MeterRegistry meters = new SimpleMeterRegistry();
+    List<Observation.Context> stopped = new ArrayList<>();
     ObservationRegistry registry = ObservationRegistry.create();
-    registry.observationConfig().observationHandler(new DefaultMeterObservationHandler(meters));
+    registry
+        .observationConfig()
+        .observationHandler(
+            new ObservationHandler<>() {
+              @Override
+              public void onStop(Observation.Context context) {
+                stopped.add(context);
+              }
+
+              @Override
+              public boolean supportsContext(Observation.Context context) {
+                return true;
+              }
+            });
     // @start region="observation"
     ResultObservation<CloseError> closings =
         ResultObservation.of(registry, "billing.invoice.close");
@@ -58,13 +73,9 @@ class MicrometerSnippetsTest {
     // attributes
     // @end
     assertEquals(
-        1,
-        meters
-            .get("billing.invoice.close")
-            .tag("outcome", "error")
-            .tag("error.type", "Late")
-            .timer()
-            .count());
+        KeyValues.of("outcome", "error", "error.type", "Late"),
+        stopped.getFirst().getLowCardinalityKeyValues());
+    assertEquals("billing.invoice.close", stopped.getFirst().getName());
     assertEquals(Result.err(new CloseError.Late()), invoice);
   }
 }
