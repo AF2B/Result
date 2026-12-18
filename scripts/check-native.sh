@@ -7,7 +7,7 @@ set -euo pipefail
 
 readonly work="target/native-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
-readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]] {"M-001":["BASIC","DENTAL"]} true true true'
+readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]] {"M-001":["BASIC","DENTAL"]} true true true true true'
 readonly modules=(result result-jackson result-jackson3 result-resilience4j result-grpc result-micrometer)
 
 if ! command -v native-image > /dev/null; then
@@ -53,6 +53,7 @@ cat > "$work/src/demo/Main.java" <<'JAVA'
 package demo;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.NonEmptyList;
 import io.github.af2b.result.NonEmptyMap;
 import io.github.af2b.result.NonEmptySet;
@@ -100,6 +101,16 @@ public final class Main {
         jackson3.readValue(
             jackson3.writeValueAsString(ages),
             new tools.jackson.core.type.TypeReference<NonEmptyList<Integer>>() {});
+    Result<Integer, ErrorContext<String>> failed = Result.<Integer, String>err("x").context("loading");
+    Result<Integer, ErrorContext<String>> readFailed2 =
+        jackson2.readValue(
+            jackson2.writeValueAsString(failed),
+            new com.fasterxml.jackson.core.type.TypeReference<
+                Result<Integer, ErrorContext<String>>>() {});
+    Result<Integer, ErrorContext<String>> readFailed =
+        jackson3.readValue(
+            jackson3.writeValueAsString(failed),
+            new tools.jackson.core.type.TypeReference<Result<Integer, ErrorContext<String>>>() {});
     System.out.println(
         String.join(
             " ",
@@ -119,7 +130,9 @@ public final class Main {
             writtenPlans,
             String.valueOf(readPlans.equals(plans)),
             String.valueOf(readAges.equals(ages)),
-            String.valueOf(readAges3.equals(ages))));
+            String.valueOf(readAges3.equals(ages)),
+            String.valueOf(readFailed2.equals(failed)),
+            String.valueOf(readFailed.equals(failed))));
   }
 
   private static Result<Integer, String> retried() {

@@ -8,6 +8,15 @@
       "allDeclaredConstructors": true,
       "allDeclaredMethods": true,
       "allDeclaredFields": true
+    },
+    {
+      "condition": {
+        "typeReached": "io.github.af2b.result.ErrorContext"
+      },
+      "type": "io.github.af2b.result.ErrorContext",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
     }
   ]
 }
