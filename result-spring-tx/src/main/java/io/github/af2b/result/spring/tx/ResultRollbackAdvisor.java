@@ -34,6 +34,8 @@ import org.springframework.transaction.interceptor.TransactionAttributeSource;
  * fails loudly instead of letting the error commit. An error of a method that joins an outer
  * transaction marks the whole transaction for rollback, as an exception does. Methods that return a
  * {@code CompletionStage} are not covered: their transaction ends before the stage completes.
+ * Neither are those that return a {@code Mono} or a {@code Flux} of results in a reactive
+ * transaction, which commits unless the publisher signals an exception.
  *
  * @since 7
  */

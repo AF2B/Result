@@ -16,6 +16,10 @@ final class Problems {
 
   private static final String JSON_SUFFIX = "json";
 
+  // The status codes that HttpStatusCode accepts; any other status is not one.
+  private static final int FIRST_STATUS_CODE = 100;
+  private static final int LAST_STATUS_CODE = 999;
+
   private Problems() {}
 
   // Whether a body may be a problem detail: application/json, or a type of JSON such as
@@ -35,17 +39,25 @@ final class Problems {
       switch (name) {
         case "type" -> uri(value).ifPresent(problem::setType);
         case "title" -> text(value).ifPresent(problem::setTitle);
-        case "status" -> {
-          if (value instanceof Number number) {
-            problem.setStatus(number.intValue());
-          }
-        }
+        case "status" -> statusCode(value).ifPresent(problem::setStatus);
         case "detail" -> text(value).ifPresent(problem::setDetail);
         case "instance" -> uri(value).ifPresent(problem::setInstance);
         default -> problem.setProperty(name, value);
       }
     });
     return problem;
+  }
+
+  // A status is an integer that is an HTTP status code: a fraction, or a number out of range, is
+  // not.
+  private static Optional<Integer> statusCode(@Nullable Object value) {
+    if (!(value instanceof Integer || value instanceof Long)) {
+      return Optional.empty();
+    }
+    long code = ((Number) value).longValue();
+    return code >= FIRST_STATUS_CODE && code <= LAST_STATUS_CODE
+        ? Optional.of((int) code)
+        : Optional.empty();
   }
 
   private static Optional<String> text(@Nullable Object value) {
