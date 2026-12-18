@@ -24,20 +24,22 @@ class ProblemTest {
 
   @Test
   void ofTitlesAnUnknownStatusWithItsCode() {
-    assertEquals(new Problem(Problem.BLANK, "HTTP 299", 299, "odd"), Problem.of(299, "odd"));
+    assertEquals(new Problem(Problem.BLANK, "HTTP 599", 599, "odd"), Problem.of(599, "odd"));
   }
 
   @Test
-  void acceptsEveryHttpStatus() {
-    assertEquals(100, new Problem(Problem.BLANK, "Continue", 100, null).status());
+  void acceptsEveryErrorStatus() {
+    assertEquals(400, new Problem(Problem.BLANK, "Bad Request", 400, null).status());
     assertEquals(599, new Problem(Problem.BLANK, "HTTP 599", 599, null).status());
   }
 
   @Test
-  void rejectsWhatIsNotAnHttpStatus() {
-    var below = assertThrows(IllegalArgumentException.class, () -> Problem.of(99, null));
-    assertEquals("Not an HTTP status: 99", below.getMessage());
-    assertThrows(IllegalArgumentException.class, () -> Problem.of(600, null));
+  void rejectsWhatIsNotTheStatusOfAnError() {
+    var below = assertThrows(IllegalArgumentException.class, () -> Problem.of(399, null));
+    assertEquals("Not the HTTP status of an error: 399", below.getMessage());
+    for (var status : List.of(99, 100, 200, 204, 302, 600)) {
+      assertThrows(IllegalArgumentException.class, () -> Problem.of(status, null), "" + status);
+    }
   }
 
   private static final URI ENROLLED = URI.create("https://members.test/enrolled");

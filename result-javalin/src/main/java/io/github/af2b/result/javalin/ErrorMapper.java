@@ -25,17 +25,19 @@ public interface ErrorMapper<E> {
   Problem toProblem(E error);
 
   /**
-   * Describes the errors that are already an {@link HttpResponseException} by their status and
-   * message, such as a {@code BadRequestResponse}, and any other error as a bare {@code 500
-   * Internal Server Error} problem. The other errors are not shown, so nothing internal reaches the
-   * client: map them with a mapper of your own instead. An {@link ErrorContext} is described by the
-   * error it wraps, and its steps are not shown.
+   * Describes the errors that are already an {@link HttpResponseException} with the status of an
+   * error by their status and message, such as a {@code BadRequestResponse}, and any other error, a
+   * {@code RedirectResponse} included, as a bare {@code 500 Internal Server Error} problem. The
+   * other errors are not shown, so nothing internal reaches the client: map them with a mapper of
+   * your own instead. An {@link ErrorContext} is described by the error it wraps, and its steps are
+   * not shown.
    *
    * @return the mapper
    */
   static ErrorMapper<Object> httpResponseExceptions() {
     return error ->
         ErrorContext.rootOf(error) instanceof HttpResponseException exception
+                && Problem.isError(exception.getStatus())
             ? Problem.of(exception.getStatus(), exception.getMessage())
             : Problem.of(HttpStatus.INTERNAL_SERVER_ERROR, null);
   }
