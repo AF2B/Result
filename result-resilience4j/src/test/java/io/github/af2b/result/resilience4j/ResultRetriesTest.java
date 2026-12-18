@@ -94,4 +94,18 @@ class ResultRetriesTest {
     assertThrows(NullPointerException.class, () -> ResultRetries.retryingErrors(null));
     assertThrows(NullPointerException.class, () -> ResultRetries.retryingErrors(BASE, null));
   }
+
+  @Test
+  void aStepThatReturnsNoResultRunsOnce() {
+    var retry = Retry.of("quotes", ResultRetries.retryingErrors(BASE));
+    int[] calls = {0};
+    Supplier<String> plain =
+        () -> {
+          calls[0]++;
+          return "quote";
+        };
+
+    assertEquals("quote", Retry.decorateSupplier(retry, plain).get());
+    assertEquals(1, calls[0]);
+  }
 }

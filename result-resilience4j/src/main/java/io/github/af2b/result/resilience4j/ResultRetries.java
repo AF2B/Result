@@ -15,6 +15,7 @@ import java.util.function.Predicate;
  * <p>The configuration replaces the result predicate of the base, if it had one, and keeps its
  * other settings. Give it only to steps whose error is an {@code E}: Java does not check that at
  * run time, and the predicate fails with a {@code ClassCastException} on an error of another type.
+ * A step that returns something other than a result is never retried.
  *
  * @since 7
  */
@@ -46,8 +47,17 @@ public final class ResultRetries {
       RetryConfig base, Predicate<? super E> retryable) {
     Objects.requireNonNull(base, "base");
     Objects.requireNonNull(retryable, "retryable");
-    return RetryConfig.<Result<T, E>>from(base)
-        .retryOnResult(ResultPredicates.<T, E>isError(retryable))
+    Predicate<Result<T, E>> isRetried = ResultPredicates.isError(retryable);
+    // A retry may also decorate a step that returns something else, which is never retried.
+    return RetryConfig.<Object>from(base)
+        .retryOnResult(
+            value -> value instanceof Result<?, ?> result && isRetried.test(widened(result)))
         .build();
+  }
+
+  // The predicate reads only the error, which the caller declared to be an E.
+  @SuppressWarnings("unchecked")
+  private static <T, E> Result<T, E> widened(Result<?, ?> result) {
+    return (Result<T, E>) result;
   }
 }
