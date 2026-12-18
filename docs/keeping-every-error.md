@@ -9,6 +9,8 @@ A person who fills in a form wants to see every mistake, not the first one. The 
 | a list of results | `sequence` | `sequenceAll` |
 | a list of results, some of them bad | | `partition` keeps both sides |
 
+`traverse`, `sequence`, `traverseAll` and `sequenceAll` also take a `Stream`; the first error stops `traverse` and `sequence` from reading the rest, while the `All` methods read every item.
+
 The methods that end in `All` give a `NonEmptyList` of errors. An error without any error in it cannot be built, so no caller has to check for an empty list.
 
 ## A form

@@ -104,6 +104,22 @@ class ResultCombinationTest {
   }
 
   @Test
+  void traverseAllOfAStreamKeepsEveryErrorInOrder() {
+    assertEquals(
+        Result.err(new NonEmptyList<>(LEFT, List.of(RIGHT))),
+        Result.traverseAll(Stream.of(LEFT, "ok", RIGHT), ResultCombinationTest::lengthOfOk));
+    assertEquals(
+        Result.ok(List.of(FIRST, SECOND)),
+        Result.<Integer, String>sequenceAll(Stream.of(ONE, TWO)));
+    assertEquals(
+        "items",
+        assertThrows(
+                NullPointerException.class,
+                () -> Result.traverseAll((Stream<String>) null, ResultCombinationTest::lengthOfOk))
+            .getMessage());
+  }
+
+  @Test
   void traversesAFiniteStream() {
     assertEquals(
         Result.ok(List.of(FIRST, SECOND)),

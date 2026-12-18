@@ -277,20 +277,26 @@ public sealed interface Result<T, E> extends Serializable {
       Iterable<? extends A> items,
       Function<? super A, ? extends Result<? extends B, ? extends E>> transform) {
     Objects.requireNonNull(items, "items");
-    Objects.requireNonNull(transform, "transform");
-    // One pass, straight into the two sides: no list of the results, no partition.
-    var values = new ArrayList<B>();
-    var errors = new ArrayList<E>();
-    for (A item : items) {
-      switch (Result.<B, E>narrow(transform.apply(item))) {
-        case Ok<B, E>(var value) -> values.add(value);
-        case Err<B, E>(var error) -> errors.add(error);
-      }
-    }
-    if (errors.isEmpty()) {
-      return new Ok<>(List.copyOf(values));
-    }
-    return new Err<>(NonEmptyList.fromNonEmpty(errors));
+    return traverseKeepingErrors(items.iterator(), transform);
+  }
+
+  /**
+   * Like {@link #traverseAll(Iterable, Function)}, for a stream. Every item is read, so the stream
+   * must be finite.
+   *
+   * @param items the items
+   * @param transform the fallible function
+   * @param <A> type of the items
+   * @param <B> type of the produced values
+   * @param <E> type of the errors
+   * @return every value when all succeed, otherwise every error in order
+   * @since 9
+   */
+  static <A, B, E> Result<List<B>, NonEmptyList<E>> traverseAll(
+      Stream<? extends A> items,
+      Function<? super A, ? extends Result<? extends B, ? extends E>> transform) {
+    Objects.requireNonNull(items, "items");
+    return traverseKeepingErrors(items.iterator(), transform);
   }
 
   /**
@@ -303,6 +309,21 @@ public sealed interface Result<T, E> extends Serializable {
    */
   static <T, E> Result<List<T>, NonEmptyList<E>> sequenceAll(
       Iterable<? extends Result<? extends T, ? extends E>> results) {
+    return traverseAll(results, result -> result);
+  }
+
+  /**
+   * Like {@link #sequenceAll(Iterable)}, for a stream. Every result is read, so the stream must be
+   * finite.
+   *
+   * @param results the results
+   * @param <T> type of the values
+   * @param <E> type of the errors
+   * @return every value when all succeed, otherwise every error in order
+   * @since 9
+   */
+  static <T, E> Result<List<T>, NonEmptyList<E>> sequenceAll(
+      Stream<? extends Result<? extends T, ? extends E>> results) {
     return traverseAll(results, result -> result);
   }
 
@@ -1518,6 +1539,25 @@ public sealed interface Result<T, E> extends Serializable {
     }
     // Reachable only when a checked exception is thrown without being declared.
     throw new IllegalStateException("undeclared checked exception", thrown);
+  }
+
+  // One pass, straight into the two sides: no list of the results, no partition.
+  private static <A, B, E> Result<List<B>, NonEmptyList<E>> traverseKeepingErrors(
+      Iterator<? extends A> items,
+      Function<? super A, ? extends Result<? extends B, ? extends E>> transform) {
+    Objects.requireNonNull(transform, "transform");
+    var values = new ArrayList<B>();
+    var errors = new ArrayList<E>();
+    while (items.hasNext()) {
+      switch (Result.<B, E>narrow(transform.apply(items.next()))) {
+        case Ok<B, E>(var value) -> values.add(value);
+        case Err<B, E>(var error) -> errors.add(error);
+      }
+    }
+    if (errors.isEmpty()) {
+      return new Ok<>(List.copyOf(values));
+    }
+    return new Err<>(NonEmptyList.fromNonEmpty(errors));
   }
 
   private static <A, B, E> Result<List<B>, E> traverseUntilError(

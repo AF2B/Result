@@ -36,6 +36,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - An example API in `examples/` enrolls members with Spring Boot and answers its errors as problem details; its tests call it over HTTP.
 - A [site](https://af2b.github.io/Result/) with the guides, a search and a page that shows what the compiler says when an error is added.
 - `result-kotlin`: `combine` and `combineAll` on a `Sequence` of results; `combine` stops computing the sequence at the first error.
+- `Result.traverseAll` and `Result.sequenceAll` take a `Stream`, as `traverse` and `sequence` do.
 
 ### Changed
 
