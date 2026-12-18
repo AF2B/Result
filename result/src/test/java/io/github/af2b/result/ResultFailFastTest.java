@@ -106,6 +106,33 @@ class ResultFailFastTest {
   }
 
   @Test
+  void aStageThatCannotBeCancelledDoesNotHideTheFailure() {
+    var unsupported = new UnsupportedOperationException("not a future");
+    var opaque =
+        new CompletableFuture<Result<Integer, String>>() {
+          @Override
+          public CompletableFuture<Result<Integer, String>> toCompletableFuture() {
+            throw unsupported;
+          }
+        };
+    var started = new CompletableFuture<Result<Integer, String>>();
+    var refused =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                ResultStages.traverseFailFast(
+                    List.of("1", "2", "3"),
+                    text ->
+                        switch (text) {
+                          case "1" -> opaque;
+                          case "2" -> started;
+                          default -> throw new IllegalStateException("refused");
+                        }));
+    assertEquals(List.of(unsupported), List.of(refused.getSuppressed()));
+    assertTrue(started.isCancelled());
+  }
+
+  @Test
   void cancelsTheStartedStepsWhenAStepFails() {
     var started = new CompletableFuture<Result<Integer, String>>();
     assertThrows(
