@@ -9,12 +9,16 @@ import com.google.errorprone.bugpatterns.BugChecker.ExpressionStatementTreeMatch
 import com.google.errorprone.bugpatterns.BugChecker.LambdaExpressionTreeMatcher;
 import com.google.errorprone.bugpatterns.BugChecker.MemberReferenceTreeMatcher;
 import com.google.errorprone.matchers.Description;
+import com.google.errorprone.matchers.Matchers;
+import com.google.errorprone.matchers.UnusedReturnValueMatcher;
 import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.util.TreePath;
 import java.util.Optional;
 import java.util.Set;
 import javax.lang.model.element.Element;
@@ -34,8 +38,10 @@ import org.jspecify.annotations.Nullable;
  * its error as well. Error Prone already reports a method annotated with {@code CheckReturnValue},
  * or whose class or package is, as the core of the library; this check covers the other methods
  * that return a result, such as those of the application and of the modules of the library. A
- * method annotated with {@code @CanIgnoreReturnValue}, and a call verified or stubbed through
- * Mockito, are not reported.
+ * method annotated with {@code @CanIgnoreReturnValue}, a call verified or stubbed through Mockito,
+ * and a call that a test expects to throw, inside {@code assertThrows}, {@code assertThatThrownBy}
+ * or a {@code try} block that ends with {@code fail()}, are not reported, as Error Prone does for
+ * its own check.
  *
  * @since 9
  */
@@ -65,7 +71,9 @@ public final class IgnoredResult extends BugChecker
         || !carriesResult(ASTHelpers.getType(call))) {
       return Description.NO_MATCH;
     }
-    if (mayBeIgnored(ASTHelpers.getSymbol(call)) || calledThroughMockito(call, state)) {
+    if (mayBeIgnored(ASTHelpers.getSymbol(call))
+        || calledThroughMockito(call, state)
+        || expectedToThrow(call, state)) {
       return Description.NO_MATCH;
     }
     return describeMatch(call);
@@ -76,6 +84,7 @@ public final class IgnoredResult extends BugChecker
     if (!(tree.getBody() instanceof MethodInvocationTree call)
         || !carriesResult(ASTHelpers.getType(call))
         || !discardsItsValue(ASTHelpers.getType(tree), state)
+        || expectsAThrow(tree, state)
         || mayBeIgnored(ASTHelpers.getSymbol(call))) {
       return Description.NO_MATCH;
     }
@@ -87,6 +96,7 @@ public final class IgnoredResult extends BugChecker
     ExecutableElement method = ASTHelpers.getSymbol(tree);
     if (!carriesResult(method.getReturnType())
         || !discardsItsValue(ASTHelpers.getType(tree), state)
+        || expectsAThrow(tree, state)
         || mayBeIgnored(method)) {
       return Description.NO_MATCH;
     }
@@ -103,6 +113,20 @@ public final class IgnoredResult extends BugChecker
                 .filter(arguments -> arguments.size() == 1)
                 .map(arguments -> ResultTypes.isResult(arguments.getFirst()))
                 .orElse(false));
+  }
+
+  // A lambda or a method reference given to assertThrows or assertThatThrownBy runs a call that the
+  // test expects to throw, so it has no result to read; Error Prone exempts it as well.
+  private static boolean expectsAThrow(ExpressionTree functional, VisitorState state) {
+    return Matchers.isThrowingFunctionalInterface(ASTHelpers.getType(functional), state);
+  }
+
+  // A call followed by fail() in a try block is expected to throw, so it has no result to read;
+  // Error
+  // Prone looks for that pattern from the call.
+  private static boolean expectedToThrow(MethodInvocationTree call, VisitorState state) {
+    return UnusedReturnValueMatcher.expectedExceptionTest(
+        state.withPath(new TreePath(state.getPath(), call)));
   }
 
   private static boolean mayBeIgnored(Element method) {

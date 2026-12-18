@@ -221,4 +221,61 @@ class IgnoredResultTest {
             "}")
         .doTest();
   }
+
+  @Test
+  void ignoresACallThatATestExpectsToThrow() {
+    compiler
+        .addSourceLines(
+            "org/junit/jupiter/api/function/Executable.java",
+            "package org.junit.jupiter.api.function;",
+            "public interface Executable { void execute() throws Throwable; }")
+        .addSourceLines(
+            "org/junit/jupiter/api/Assertions.java",
+            "package org.junit.jupiter.api;",
+            "import org.junit.jupiter.api.function.Executable;",
+            "public class Assertions {",
+            "  public static <T extends Throwable> T assertThrows(",
+            "      Class<T> expected, Executable executable) { return null; }",
+            "}")
+        .addSourceLines(
+            "org/junit/Assert.java",
+            "package org.junit;",
+            "public class Assert {",
+            "  public static void fail() {}",
+            "}")
+        .addSourceLines(
+            "org/assertj/core/api/ThrowableAssert.java",
+            "package org.assertj.core.api;",
+            "public class ThrowableAssert {",
+            "  public interface ThrowingCallable { void call() throws Throwable; }",
+            "  public static void assertThatThrownBy(ThrowingCallable callable) {}",
+            "}")
+        .addSourceLines(
+            "Members.java",
+            "import static org.junit.jupiter.api.Assertions.assertThrows;",
+            "import static org.junit.Assert.fail;",
+            "import io.github.af2b.result.Result;",
+            "import org.assertj.core.api.ThrowableAssert;",
+            "class Members {",
+            "  Result<String, String> save(String member) { return Result.ok(member); }",
+            "  Result<String, String> saveNobody() { return save(null); }",
+            "  void check() {",
+            "    assertThrows(NullPointerException.class, () -> save(null));",
+            "    assertThrows(NullPointerException.class, this::saveNobody);",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    Runnable dropped = this::saveNobody;",
+            "    ThrowableAssert.assertThatThrownBy(() -> save(null));",
+            "    String missing = null;",
+            "    assertThrows(NullPointerException.class, () -> save(missing));",
+            "    try {",
+            "      save(null);",
+            "      fail();",
+            "    } catch (NullPointerException expected) {",
+            "    }",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    Runnable lost = () -> save(\"M-001\");",
+            "  }",
+            "}")
+        .doTest();
+  }
 }
