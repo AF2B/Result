@@ -53,3 +53,14 @@ suspend fun order(id: OrderId): Result<Order, OrderError> = suspendBinding {
 ```
 
 `combine` on a `Flow` of results collects the values and stops the flow at the first error; `combineAll` collects the whole flow and keeps every error. It needs `kotlinx-coroutines-core`, which the module does not bring.
+
+## No content
+
+In Kotlin, `Unit` is `kotlin.Unit`. The integrations answer `204 No Content` only for the `Unit` of this library, and write any other value, `kotlin.Unit` too, as the body. Import it under another name, so the two never mix:
+
+```kotlin
+import io.github.af2b.result.Unit as NoContent
+
+fun remove(id: String): Result<NoContent, MemberError> =
+  members.remove(id).map { NoContent.INSTANCE }
+```
