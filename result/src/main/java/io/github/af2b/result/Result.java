@@ -992,19 +992,30 @@ public sealed interface Result<T, E> extends Serializable {
       Iterable<? extends A> items,
       Function<? super A, ? extends CompletionStage<? extends Result<? extends B, ? extends E>>>
           transform) {
-    Objects.requireNonNull(items, "items");
-    Objects.requireNonNull(transform, "transform");
-    var stages = new ArrayList<CompletionStage<? extends Result<? extends B, ? extends E>>>();
-    try {
-      for (A item : items) {
-        stages.add(Objects.requireNonNull(transform.apply(item), "stage"));
-      }
-    } catch (RuntimeException failed) {
-      // The steps already started would run on unobserved: stop them before giving up.
-      stages.forEach(stage -> stage.toCompletableFuture().cancel(true));
-      throw failed;
-    }
-    return sequenceAsync(stages);
+    return sequenceAsync(started(items, transform));
+  }
+
+  /**
+   * Starts an asynchronous, fallible step for every item, then waits for all of them as {@link
+   * #sequenceAllAsync} does, keeping every error. Every step is started before any is awaited, as
+   * with {@link #traverseAsync}.
+   *
+   * @param items the items
+   * @param transform starts the step of one item
+   * @param <A> type of the items
+   * @param <B> type of the produced values
+   * @param <E> type of the errors
+   * @return a stage that completes with every value in an unmodifiable list, or every error in the
+   *     order of the items; it fails when a stage fails or completes with {@code null}
+   * @throws NullPointerException if the function returns {@code null} instead of a stage; the
+   *     stages started before are cancelled, as they are when the function throws
+   * @since 9
+   */
+  static <A, B, E> CompletionStage<Result<List<B>, NonEmptyList<E>>> traverseAllAsync(
+      Iterable<? extends A> items,
+      Function<? super A, ? extends CompletionStage<? extends Result<? extends B, ? extends E>>>
+          transform) {
+    return sequenceAllAsync(started(items, transform));
   }
 
   /**
@@ -1536,6 +1547,27 @@ public sealed interface Result<T, E> extends Serializable {
     return expected.isInstance(cause)
         ? CompletableFuture.completedFuture(new Err<>(expected.cast(cause)))
         : CompletableFuture.failedFuture(cause);
+  }
+
+  // Starts the step of every item. The steps already started would run on unobserved when one
+  // fails to start: they are cancelled before the failure goes on.
+  private static <A, B, E>
+      List<CompletionStage<? extends Result<? extends B, ? extends E>>> started(
+          Iterable<? extends A> items,
+          Function<? super A, ? extends CompletionStage<? extends Result<? extends B, ? extends E>>>
+              transform) {
+    Objects.requireNonNull(items, "items");
+    Objects.requireNonNull(transform, "transform");
+    var stages = new ArrayList<CompletionStage<? extends Result<? extends B, ? extends E>>>();
+    try {
+      for (A item : items) {
+        stages.add(Objects.requireNonNull(transform.apply(item), "stage"));
+      }
+    } catch (RuntimeException failed) {
+      stages.forEach(stage -> stage.toCompletableFuture().cancel(true));
+      throw failed;
+    }
+    return stages;
   }
 
   // Waits for every stage in order. Each step runs after the previous one, so the list is never
