@@ -146,23 +146,12 @@ public final class KafkaResults {
 
   private static Headers headers(Object error, Function<Object, @Nullable String> describe) {
     var headers = new RecordHeaders();
-    headers.add(ERROR_TYPE_HEADER, utf8(withoutContext(error).getClass().getName()));
+    headers.add(ERROR_TYPE_HEADER, utf8(ErrorContext.rootOf(error).getClass().getName()));
     var description = describe.apply(error);
     if (description != null) {
       headers.add(ERROR_HEADER, utf8(description));
     }
     return headers;
-  }
-
-  // An ErrorContext is named by the error it wraps: a consumer of the dead letters sorts them by
-  // the
-  // kind of error, not by the steps that led to it.
-  private static Object withoutContext(Object error) {
-    Object named = error;
-    while (named instanceof ErrorContext<?> context) {
-      named = context.error();
-    }
-    return named;
   }
 
   private static byte[] utf8(String text) {

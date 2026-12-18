@@ -10,10 +10,7 @@ final class ErrorTypes {
   // An error wrapped by ErrorContext is named by the error it wraps: its steps vary too much for a
   // name.
   static String typeOf(Object error) {
-    Object named = error;
-    while (named instanceof ErrorContext<?> context) {
-      named = context.error();
-    }
+    Object named = ErrorContext.rootOf(error);
     if (named instanceof Enum<?> constant) {
       return constant.name();
     }

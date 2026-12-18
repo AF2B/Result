@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `ErrorContext.rootOf` finds the error inside any number of contexts, for code that tells errors apart by their class. The integrations use it to describe an error in a context by the error it wraps.
 - `Result.traverseAllAsync` starts an asynchronous step for every item and keeps every error, as `sequenceAllAsync` does for stages already started.
 - `NonEmptyList.toNonEmptySet` reads the distinct elements of a list as a set that is never empty, in the order of their first occurrence.
 - `ResultStages.context` records what was running when the error of a stage happened.
