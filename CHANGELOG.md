@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `Result.traverseAllAsync` starts an asynchronous step for every item and keeps every error, as `sequenceAllAsync` does for stages already started.
 - `NonEmptyList.toNonEmptySet` reads the distinct elements of a list as a set that is never empty, in the order of their first occurrence.
 - `ResultStages.context` records what was running when the error of a stage happened.
 - `ResultStages.orElse` tries an alternative that answers at once when a stage completes with an error.
@@ -39,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Fixed
 
 - `result-jaxrs`: a `204 No Content` answer for `Unit` no longer carries the `Content-Type` of the resource method, since it has no body.
+- `result-javalin`: a `204 No Content` answer for `Unit` no longer carries the default `Content-Type` of Javalin, since it has no body.
 - `result-errorprone`: `NestedResult` also reports `ResultStages.map` with a function that returns a result, and offers `ResultStages.flatMap` as the fix when the errors match.
 - `ErrorContext.describe` reads a context inside a context, as `context` called twice gives, as one trail instead of printing the inner context as a record.
 - `result-micrometer` and `result-slf4j` name an error wrapped in an `ErrorContext` by the error it wraps, instead of `ErrorContext` for every such error.
