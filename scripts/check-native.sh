@@ -7,7 +7,7 @@ set -euo pipefail
 
 readonly work="target/native-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
-readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]]'
+readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]] {"M-001":["BASIC","DENTAL"]} true true true'
 readonly modules=(result result-jackson result-jackson3 result-resilience4j result-grpc result-micrometer)
 
 if ! command -v native-image > /dev/null; then
@@ -53,6 +53,9 @@ cat > "$work/src/demo/Main.java" <<'JAVA'
 package demo;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.af2b.result.NonEmptyList;
+import io.github.af2b.result.NonEmptyMap;
+import io.github.af2b.result.NonEmptySet;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.ResultStages;
 import io.github.af2b.result.grpc.GrpcResults;
@@ -82,6 +85,21 @@ public final class Main {
     Result<Integer, String> read3 =
         jackson3.readValue(
             written3, new tools.jackson.core.type.TypeReference<Result<Integer, String>>() {});
+    var plans = NonEmptyMap.of("M-001", NonEmptySet.of("BASIC", "DENTAL"));
+    String writtenPlans = jackson3.writeValueAsString(plans);
+    NonEmptyMap<String, NonEmptySet<String>> readPlans =
+        jackson3.readValue(
+            writtenPlans,
+            new tools.jackson.core.type.TypeReference<NonEmptyMap<String, NonEmptySet<String>>>() {});
+    var ages = NonEmptyList.of(30, 7);
+    NonEmptyList<Integer> readAges =
+        jackson2.readValue(
+            jackson2.writeValueAsString(ages),
+            new com.fasterxml.jackson.core.type.TypeReference<NonEmptyList<Integer>>() {});
+    NonEmptyList<Integer> readAges3 =
+        jackson3.readValue(
+            jackson3.writeValueAsString(ages),
+            new tools.jackson.core.type.TypeReference<NonEmptyList<Integer>>() {});
     System.out.println(
         String.join(
             " ",
@@ -97,7 +115,11 @@ public final class Main {
                     List.of(CompletableFuture.completedFuture(Result.<Integer, String>ok(1))))
                 .toCompletableFuture()
                 .join()
-                .toString()));
+                .toString(),
+            writtenPlans,
+            String.valueOf(readPlans.equals(plans)),
+            String.valueOf(readAges.equals(ages)),
+            String.valueOf(readAges3.equals(ages))));
   }
 
   private static Result<Integer, String> retried() {
@@ -137,4 +159,4 @@ if [[ $actual != "$expected" ]]; then
   exit 1
 fi
 
-echo "The JSON, Resilience4j, gRPC and Micrometer modules work in a native image."
+echo "The JSON of results and non-empty collections, Resilience4j, gRPC and Micrometer work in a native image."
