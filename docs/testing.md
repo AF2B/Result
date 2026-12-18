@@ -50,6 +50,7 @@ void swappingTwiceChangesNothing(@ForAll Result<Integer, String> result) {
 | `ResultOfVoid` | error | `Result<Void, E>`, which can never succeed; use `Unit` |
 | `NestedResult` | warning | `map` with a function that returns a result; use `flatMap` |
 | `ResultSwitchDefault` | warning | a `default` branch, or a pattern that matches every result, which hides a missing case |
+| `IgnoredResult` | warning | a call of your code whose result is ignored, such as `members.save(member);`, which loses its error |
 
 Add it to the annotation processor path, next to Error Prone:
 
@@ -61,4 +62,4 @@ Add it to the annotation processor path, next to Error Prone:
 </path>
 ```
 
-Error Prone also reports a result that is ignored, because the package is annotated with `@CheckReturnValue`.
+Error Prone also reports a result of the library that is ignored, because its package is annotated with `@CheckReturnValue`. `IgnoredResult` reports the other methods that return a result, unless they are annotated with `@CanIgnoreReturnValue` or the call is verified or stubbed through Mockito.
