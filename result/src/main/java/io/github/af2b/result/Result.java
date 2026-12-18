@@ -1564,7 +1564,7 @@ public sealed interface Result<T, E> extends Serializable {
         stages.add(Objects.requireNonNull(transform.apply(item), "stage"));
       }
     } catch (RuntimeException failed) {
-      stages.forEach(stage -> stage.toCompletableFuture().cancel(true));
+      ResultStages.cancelStarted(stages, failed);
       throw failed;
     }
     return stages;
