@@ -69,4 +69,4 @@ Add it to the annotation processor path, next to Error Prone:
 </path>
 ```
 
-Error Prone also reports a result of the library that is ignored, because its package is annotated with `@CheckReturnValue`. `IgnoredResult` reports the other methods that return a result, unless they are annotated with `@CanIgnoreReturnValue` or the call is verified or stubbed through Mockito.
+Error Prone also reports a result of the library that is ignored, because its package is annotated with `@CheckReturnValue`. `IgnoredResult` reports the other methods that return a result, unless they are annotated with `@CanIgnoreReturnValue`, the call is verified or stubbed through Mockito, or a test expects the call to throw, as in `assertThrows(NullPointerException.class, () -> members.save(null))`.
