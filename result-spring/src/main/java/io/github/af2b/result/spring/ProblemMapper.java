@@ -78,7 +78,7 @@ public interface ProblemMapper<E> {
    */
   static ProblemMapper<Object> errorResponses() {
     return error ->
-        withoutContext(error) instanceof ErrorResponse response
+        ErrorContext.rootOf(error) instanceof ErrorResponse response
             ? response.getBody()
             : ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
   }
@@ -97,7 +97,7 @@ public interface ProblemMapper<E> {
    */
   static ProblemMapper<Object> responseStatuses() {
     return error -> {
-      Object described = withoutContext(error);
+      Object described = ErrorContext.rootOf(error);
       if (described instanceof ErrorResponse response) {
         return response.getBody();
       }
@@ -110,15 +110,5 @@ public interface ProblemMapper<E> {
           ? ProblemDetail.forStatus(declared.code())
           : ProblemDetail.forStatusAndDetail(declared.code(), declared.reason());
     };
-  }
-
-  // The error that an ErrorContext wraps, which the mappers describe: the steps of the context stay
-  // on the server, since they name internal work.
-  private static Object withoutContext(Object error) {
-    Object described = error;
-    while (described instanceof ErrorContext<?> context) {
-      described = context.error();
-    }
-    return described;
   }
 }

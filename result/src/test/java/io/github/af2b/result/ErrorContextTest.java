@@ -26,6 +26,15 @@ class ErrorContextTest {
   }
 
   @Test
+  void rootOfFindsTheErrorInsideEveryContext() {
+    var inner = ErrorContext.of(new NotFound(42), "loading order 42");
+    assertEquals(new NotFound(42), ErrorContext.rootOf(inner));
+    assertEquals(new NotFound(42), ErrorContext.rootOf(ErrorContext.of(inner, "handling request")));
+    assertEquals("plain", ErrorContext.rootOf("plain"));
+    assertThrows(NullPointerException.class, () -> ErrorContext.rootOf(null));
+  }
+
+  @Test
   void describesAContextInAContextAsOneTrail() {
     var nested =
         Result.<String, NotFound>err(new NotFound(42))

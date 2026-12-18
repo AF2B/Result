@@ -84,6 +84,8 @@ static Result<String, ErrorContext<PlanError>> planOfMember(
 
 `describe()` gives `closing the pre-invoice: reading the plan of the member: UnknownPlan[code=GOLD]` for logs, and `error()` keeps the `PlanError` for code that matches on it.
 
+Calling `context` again on a result that has one nests the contexts. Code that tells errors apart by their class, such as a mapper of your own, reads `ErrorContext.rootOf(error)`: the error inside every context. The mappers, meters and logs of the integrations do the same.
+
 ## Keep every error when the steps are independent
 
 Stop at the first error when a step needs the one before it. When the steps do not depend on each other, such as the fields of a form, keep every error so the user fixes them all at once: `zipAll`, `traverseAll` and `sequenceAll` give a `NonEmptyList` of errors.

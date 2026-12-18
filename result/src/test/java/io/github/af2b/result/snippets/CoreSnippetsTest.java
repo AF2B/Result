@@ -160,6 +160,22 @@ class CoreSnippetsTest {
   }
 
   @Test
+  void rootOf() {
+    Result<String, ErrorContext<ErrorContext<NotFound>>> order =
+        Result.<String, NotFound>err(new NotFound(42))
+            .context("loading order 42")
+            .context("handling request");
+    // @start region="rootOf"
+    var detail =
+        switch (ErrorContext.rootOf(order.errorOptional().orElseThrow())) {
+          case NotFound missing -> "No order " + missing.id();
+          default -> "Something went wrong";
+        };
+    // @end
+    assertEquals("No order 42", detail);
+  }
+
+  @Test
   void failFast() throws Exception {
     // @start region="failFast"
     CompletionStage<Result<List<Integer>, String>> ages =
