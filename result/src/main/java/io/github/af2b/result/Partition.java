@@ -2,6 +2,7 @@ package io.github.af2b.result;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Many results split by case, each side in its original order.
@@ -16,7 +17,7 @@ public record Partition<T, E>(List<T> values, List<E> errors) implements Seriali
 
   /** Copies both lists. */
   public Partition {
-    values = List.copyOf(values);
-    errors = List.copyOf(errors);
+    values = List.copyOf(Objects.requireNonNull(values, "values"));
+    errors = List.copyOf(Objects.requireNonNull(errors, "errors"));
   }
 }
