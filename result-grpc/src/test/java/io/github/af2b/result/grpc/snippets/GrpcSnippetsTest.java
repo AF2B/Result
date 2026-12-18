@@ -31,8 +31,9 @@ class GrpcSnippetsTest {
         findPlan(id),
         error ->
             switch (error) {
-              case PlanError.NotFound notFound -> Status.NOT_FOUND;
-              case PlanError.Closed closed -> Status.FAILED_PRECONDITION;
+              case PlanError.NotFound(var plan) -> Status.NOT_FOUND.withDescription("plan " + plan);
+              case PlanError.Closed(var plan) ->
+                  Status.FAILED_PRECONDITION.withDescription("plan " + plan + " is closed");
             });
   }
 

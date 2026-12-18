@@ -67,13 +67,16 @@ public record ErrorContext<E>(E error, NonEmptyList<String> trail) implements Se
 
   /**
    * Describes the error with its trail, outermost step first, such as {@code "handling request:
-   * loading order 42: NotFound[id=42]"}.
+   * loading order 42: NotFound[id=42]"}. An error that is itself an {@code ErrorContext}, as {@code
+   * context} called twice gives, adds its own steps after these.
    *
    * @return the description
    */
   public String describe() {
     var description = new StringBuilder();
     trail.toList().reversed().forEach(step -> description.append(step).append(": "));
-    return description.append(error).toString();
+    return description
+        .append(error instanceof ErrorContext<?> inner ? inner.describe() : error)
+        .toString();
   }
 }
