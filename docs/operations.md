@@ -8,7 +8,7 @@ Every operation by what it does. The [Javadoc](https://javadoc.io/doc/io.github.
 | JSON | `ResultModule` for Jackson 2 or Jackson 3 |
 | transform | `map`, `mapError`, `mapErrorTo`, `mapBoth`, `flatMap`, `flatten`, `filter`, `swap` |
 | combine, first error | `zip` (2 to 8 results), `sequence`, `traverse` (lists and streams), `toResultList` |
-| combine, every error | `zipAll` (2 to 8 results), `sequenceAll`, `traverseAll`, `partition`, `toPartition` |
+| combine, every error | `zipAll` (2 to 8 results), `sequenceAll`, `traverseAll` (lists and streams), `partition`, `toPartition` |
 | combine, asynchronous | `sequenceAsync`, `sequenceAllAsync`, `traverseAsync`, `traverseAllAsync` |
 | chain, asynchronous | `ResultStages.map`, `mapError`, `flatMap`, `compose`, `recover`, `orElse`, `orElseCompose`, `context` |
 | observe | `peek`, `peekError` |
