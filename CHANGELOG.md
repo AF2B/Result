@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-errorprone`: `IgnoredResult` warns when a call of the application returns a result that nobody reads, such as `members.save(member);`. Methods annotated with `@CanIgnoreReturnValue`, and calls verified or stubbed through Mockito, are left alone.
 - `result-grpc`: `GrpcResults.attemptAsync` makes a unary call with an asynchronous stub and gives its answer, or the `Status` of a failed call, as the stage of a result.
 - `result-assertj`: `hasErrorInstanceOf` checks the case of an error, such as one record of a sealed interface, without comparing its fields.
 - `result-micrometer`: `ResultObservation` runs a step, now or later, inside a Micrometer observation tagged with `outcome` and `error.type`, so the timers and spans of an application tell a returned error from a success.
