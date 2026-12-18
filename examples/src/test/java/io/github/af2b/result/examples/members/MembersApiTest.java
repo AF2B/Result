@@ -122,6 +122,24 @@ class MembersApiTest {
   }
 
   @Test
+  void aBlankFieldIsMissing() throws Exception {
+    var enrollment =
+        """
+        {"id": " ", "plan": "", "startsOn": "2026-12-01"}
+        """;
+    var rejected =
+        """
+        {
+          "detail": "Invalid enrollment",
+          "status": 400,
+          "title": "Bad Request",
+          "violations": ["id is required", "plan is required"]
+        }
+        """;
+    assertProblem(400, rejected, send("POST", "/members", enrollment));
+  }
+
+  @Test
   void reportsEveryInvalidFieldAtOnce() throws Exception {
     var enrollment =
         """
