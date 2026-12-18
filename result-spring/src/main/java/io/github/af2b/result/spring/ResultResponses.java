@@ -18,6 +18,11 @@ import org.springframework.http.ResponseEntity;
  * answers {@code 204 No Content}. A failure carries the problem detail of its error, as {@code
  * application/problem+json}, with the status of the problem.
  *
+ * <p>The body is declared as {@code Object}, so it is written by its class: the elements of a
+ * {@code List<Pet>} whose {@code Pet} has {@code @JsonTypeInfo} lose their type ids. Return the
+ * result itself, which {@link ResultResponseAdvice} writes with the type the method declares, or a
+ * record that holds the list.
+ *
  * @since 4
  */
 public final class ResultResponses {
