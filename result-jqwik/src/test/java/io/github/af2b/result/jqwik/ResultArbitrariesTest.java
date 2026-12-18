@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.NonEmptyList;
 import io.github.af2b.result.NonEmptyMap;
 import io.github.af2b.result.NonEmptySet;
+import io.github.af2b.result.Partition;
 import io.github.af2b.result.Result;
 import java.util.List;
 import java.util.Set;
@@ -94,6 +96,39 @@ class ResultArbitrariesTest {
   }
 
   @Example
+  void errorContextsTakeTheirErrorAndStepsFromTheArbitraries() {
+    Arbitrary<ErrorContext<String>> contexts =
+        ResultArbitraries.errorContexts(Arbitraries.just(ERROR), Arbitraries.of("load", "save"));
+    assertTrue(
+        contexts
+            .sampleStream()
+            .limit(SAMPLES)
+            .allMatch(context ->
+                context.error().equals(ERROR)
+                    && context.trail().stream().allMatch(Set.of("load", "save")::contains)));
+    assertTrue(
+        contexts.sampleStream().limit(SAMPLES).anyMatch(context -> context.trail().size() > 1));
+  }
+
+  @Example
+  void partitionsTakeTheirValuesAndErrorsFromTheArbitraries() {
+    Arbitrary<Partition<Integer, String>> partitions =
+        ResultArbitraries.partitions(Arbitraries.integers().between(1, 3), Arbitraries.just(ERROR));
+    assertTrue(
+        partitions
+            .sampleStream()
+            .limit(SAMPLES)
+            .allMatch(partition ->
+                partition.values().stream().allMatch(value -> value >= 1 && value <= 3)
+                    && partition.errors().stream().allMatch(ERROR::equals)));
+    assertTrue(
+        partitions
+            .sampleStream()
+            .limit(SAMPLES)
+            .anyMatch(partition -> !partition.values().isEmpty() && !partition.errors().isEmpty()));
+  }
+
+  @Example
   void rejectsNull() {
     assertThrows(NullPointerException.class, () -> ResultArbitraries.oks(null));
     assertThrows(NullPointerException.class, () -> ResultArbitraries.errs(null));
@@ -105,6 +140,18 @@ class ResultArbitrariesTest {
     assertThrows(
         NullPointerException.class,
         () -> ResultArbitraries.nonEmptyMaps(Arbitraries.integers(), null));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultArbitraries.errorContexts(null, Arbitraries.strings()));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultArbitraries.errorContexts(Arbitraries.just(ERROR), null));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultArbitraries.partitions(null, Arbitraries.just(ERROR)));
+    assertThrows(
+        NullPointerException.class,
+        () -> ResultArbitraries.partitions(Arbitraries.integers(), null));
   }
 
   @Property
@@ -142,6 +189,28 @@ class ResultArbitrariesTest {
                     && entry.getValue() <= 19));
   }
 
+  @Property
+  void generatesErrorContextParameters(
+      @ForAll ErrorContext<@IntRange(min = 1, max = 9) Integer> context) {
+    assertTrue(context.error() >= 1 && context.error() <= 9);
+    assertFalse(context.trail().toList().isEmpty());
+  }
+
+  @Property
+  void generatesPartitionParameters(
+      @ForAll
+          Partition<@IntRange(min = 1, max = 9) Integer, @IntRange(min = 10, max = 19) Integer>
+              partition) {
+    assertTrue(partition.values().stream().allMatch(value -> value >= 1 && value <= 9));
+    assertTrue(partition.errors().stream().allMatch(error -> error >= 10 && error <= 19));
+  }
+
+  @Property
+  void generatesAResultWithAnErrorContext(
+      @ForAll Result<Integer, ErrorContext<@IntRange(min = 1, max = 9) Integer>> result) {
+    result.ifErr(context -> assertTrue(context.error() >= 1 && context.error() <= 9));
+  }
+
   @Example
   void providerAnswersOnlyForItsTypes() {
     var provider = new ResultArbitraryProvider();
@@ -149,6 +218,11 @@ class ResultArbitrariesTest {
     assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(NonEmptyList.class)));
     assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(NonEmptySet.class)));
     assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(NonEmptyMap.class)));
+    assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(ErrorContext.class)));
+    assertTrue(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(Partition.class)));
     assertFalse(provider.canProvideFor(net.jqwik.api.providers.TypeUsage.of(List.class)));
+    assertEquals(
+        Set.of(),
+        provider.provideFor(net.jqwik.api.providers.TypeUsage.of(List.class), type -> Set.of()));
   }
 }
