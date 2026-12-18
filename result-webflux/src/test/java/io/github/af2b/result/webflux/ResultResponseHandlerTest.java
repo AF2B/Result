@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeName;
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.Unit;
 import java.util.List;
@@ -375,6 +376,29 @@ class ResultResponseHandlerTest {
   interface Conflicting {}
 
   record Locked() implements Conflicting {}
+
+  @Test
+  void theMappersDescribeTheErrorInAContext() {
+    var spring = new ErrorResponseException(HttpStatus.GONE);
+    var inContext = ErrorContext.of(spring, "loading order 9").within("closing period 2026-12");
+    assertSame(spring.getBody(), ProblemMapper.errorResponses().toProblem(inContext));
+    assertSame(spring.getBody(), ProblemMapper.responseStatuses().toProblem(inContext));
+
+    var missing =
+        ProblemMapper.responseStatuses()
+            .toProblem(ErrorContext.of(ErrorContext.of(new Missing(), "loading"), "outer"));
+    assertEquals(HttpStatus.NOT_FOUND.value(), missing.getStatus());
+    assertEquals("No such order.", missing.getDetail());
+    assertNull(missing.getProperties());
+
+    var other = ProblemMapper.responseStatuses().toProblem(ErrorContext.of("anything", "loading"));
+    assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), other.getStatus());
+    assertEquals(
+        HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        ProblemMapper.errorResponses()
+            .toProblem(ErrorContext.of(new Missing(), "loading"))
+            .getStatus());
+  }
 
   @Test
   void theMappersReadSpringErrorsAndAnnotations() {

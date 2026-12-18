@@ -96,6 +96,8 @@ sealed interface OrderError {}
 record MissingOrder(String id) implements OrderError {}
 ```
 
+An error wrapped by `context` answers as the error it wraps; the steps of the context stay in the logs of the server.
+
 ## Answer in the language of the client
 
 `localized` translates the problems of a mapper with the messages of the application, in the locale of the request, as Spring does for its own exceptions:
