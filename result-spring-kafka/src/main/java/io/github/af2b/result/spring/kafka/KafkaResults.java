@@ -2,6 +2,7 @@ package io.github.af2b.result.spring.kafka;
 
 import io.github.af2b.result.Result;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -9,6 +10,8 @@ import org.apache.kafka.common.header.Headers;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.jspecify.annotations.Nullable;
 import org.springframework.kafka.core.KafkaOperations;
+import org.springframework.kafka.listener.BatchListenerFailedException;
+import org.springframework.kafka.listener.BatchMessageListener;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.listener.MessageListener;
@@ -65,6 +68,40 @@ public final class KafkaResults {
       Function<? super ConsumerRecord<K, V>, ? extends Result<?, ?>> handler) {
     Objects.requireNonNull(handler, "handler");
     return record -> requireOk(Objects.requireNonNull(handler.apply(record), "result"));
+  }
+
+  /**
+   * A batch listener that handles each record of a batch into a result, in order, and stops at the
+   * first error. It throws a {@link BatchListenerFailedException} that names the record of the
+   * error, caused by an {@link ErrorResultException}: the error handler of {@link
+   * #deadLetters(KafkaOperations)} then commits the records before it, sends that record to the
+   * dead-letter topic at once, and delivers the records after it again.
+   *
+   * {@snippet class=io.github.af2b.result.spring.kafka.snippets.KafkaSnippetsTest
+   * region=batchListener}
+   *
+   * @param handler handles one record
+   * @param <K> type of the key
+   * @param <V> type of the value
+   * @return the batch listener
+   */
+  public static <K, V> BatchMessageListener<K, V> batchListener(
+      Function<? super ConsumerRecord<K, V>, ? extends Result<?, ?>> handler) {
+    Objects.requireNonNull(handler, "handler");
+    return records -> handleInOrder(records, handler);
+  }
+
+  private static <K, V> void handleInOrder(
+      List<ConsumerRecord<K, V>> records,
+      Function<? super ConsumerRecord<K, V>, ? extends Result<?, ?>> handler) {
+    for (var record : records) {
+      var error = Objects.requireNonNull(handler.apply(record), "result").errorOptional();
+      if (error.isPresent()) {
+        var failure = new ErrorResultException(error.get());
+        throw new BatchListenerFailedException(
+            String.valueOf(failure.getMessage()), failure, record);
+      }
+    }
   }
 
   /**

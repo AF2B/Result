@@ -13,14 +13,19 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.MockConsumer;
 import org.apache.kafka.clients.producer.MockProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.Test;
+import org.springframework.kafka.KafkaException;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.BatchListenerFailedException;
 import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.listener.KafkaMessageListenerContainer;
@@ -177,6 +182,75 @@ class KafkaResultsTest {
     var letter = letters().getFirst();
     assertNull(header(letter, KafkaResults.ERROR_TYPE_HEADER));
     assertFalse(letter.headers().toArray().length == 0);
+  }
+
+  private ConsumerRecord<String, String> line(long offset, String value) {
+    return new ConsumerRecord<>(TOPIC, 0, offset, "M-00" + offset, value);
+  }
+
+  private static Result<String, InvalidLine> parse(ConsumerRecord<String, String> record) {
+    return record.value().isBlank()
+        ? Result.err(new InvalidLine((int) record.offset(), "blank"))
+        : Result.ok(record.value());
+  }
+
+  @Test
+  void theBatchListenerHandlesEveryRecordInOrder() {
+    var handled = new ArrayList<String>();
+    KafkaResults.<String, String>batchListener(record -> parse(record).peek(handled::add))
+        .onMessage(List.of(line(0, "INC"), line(1, "EXC"), line(2, "ALT")));
+    assertEquals(List.of("INC", "EXC", "ALT"), handled);
+  }
+
+  @Test
+  void theBatchListenerStopsAtTheRecordOfTheFirstError() {
+    var handled = new ArrayList<String>();
+    var blank = line(1, " ");
+    var listener =
+        KafkaResults.<String, String>batchListener(record -> parse(record).peek(handled::add));
+    var failed =
+        assertThrows(
+            BatchListenerFailedException.class,
+            () -> listener.onMessage(List.of(line(0, "INC"), blank, line(2, " "))));
+    assertEquals(List.of("INC"), handled);
+    assertSame(blank, failed.getRecord());
+    assertEquals(Optional.of(new InvalidLine(1, "blank")), ErrorResultException.errorOf(failed));
+    assertTrue(
+        failed
+            .getMessage()
+            .startsWith("The listener returned an error of type " + InvalidLine.class.getName()));
+  }
+
+  @Test
+  void theBatchListenerNeedsAResult() {
+    var listener = KafkaResults.<String, String>batchListener(record -> null);
+    var noResult =
+        assertThrows(NullPointerException.class, () -> listener.onMessage(List.of(line(0, "x"))));
+    assertEquals("result", noResult.getMessage());
+    assertThrows(NullPointerException.class, () -> KafkaResults.batchListener(null));
+  }
+
+  @Test
+  void theErrorOfABatchSendsOnlyItsRecordToTheDeadLetterTopic() {
+    var partition = new TopicPartition(TOPIC, 0);
+    consumer.assign(List.of(partition));
+    var records = List.of(line(0, "INC"), line(1, " "), line(2, "ALT"));
+    var listener = KafkaResults.<String, String>batchListener(KafkaResultsTest::parse);
+    var failed =
+        assertThrows(BatchListenerFailedException.class, () -> listener.onMessage(records));
+    var handler = KafkaResults.deadLetters(template);
+    var batch = new ConsumerRecords<>(Map.of(partition, records), Map.of());
+    var seek =
+        assertThrows(
+            KafkaException.class,
+            () -> handler.handleBatch(failed, batch, consumer, container, () -> {}));
+    assertSame(failed, seek.getCause());
+    assertEquals(2L, consumer.position(partition));
+    assertEquals(1, letters().size());
+    var letter = letters().getFirst();
+    assertEquals("movements-dlt", letter.topic());
+    assertEquals(" ", letter.value());
+    assertEquals(InvalidLine.class.getName(), header(letter, KafkaResults.ERROR_TYPE_HEADER));
   }
 
   @Test

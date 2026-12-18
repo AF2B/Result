@@ -22,6 +22,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaOperations;
+import org.springframework.kafka.listener.BatchMessageListener;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.listener.MessageListener;
 
@@ -106,6 +107,19 @@ static MessageListener<String, String> movements() {
 ```
 
 An error handler of your own finds the error of a failed record with `ErrorResultException.errorOf(exception)`, which looks through the exceptions that wrap it.
+
+## Batches
+
+A listener of batches gets many records at once. `KafkaResults.batchListener` handles them in order and stops at the first error, naming its record to the error handler:
+
+```java
+static BatchMessageListener<String, String> movementBatches() {
+  return KafkaResults.batchListener(
+      (ConsumerRecord<String, String> record) -> parse(record.value()).peek(movement -> apply(movement)));
+}
+```
+
+With the handler of `deadLetters`, the records before the error are committed, the record of the error goes to `movements-dlt` at once, and the records after it are read again. A batch whose third line has an unknown plan applies the first two lines, sends the third to the dead letters, and starts the next batch at the fourth.
 
 ## Retry an error
 
