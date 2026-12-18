@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `ErrorContext.rootOf` finds the error inside any number of contexts, for code that tells errors apart by their class. The integrations use it to describe an error in a context by the error it wraps.
 - `ResultStages.context` records what was running when the error of a stage happened.
 - `ResultStages.orElse` tries an alternative that answers at once when a stage completes with an error.
 - `result-kotlin`: `combineAll` on a `Flow` of results collects the whole flow and keeps every error.

@@ -34,18 +34,8 @@ public interface ErrorMapper<E> {
    */
   static ErrorMapper<Object> webApplicationExceptions() {
     return error ->
-        withoutContext(error) instanceof WebApplicationException exception
+        ErrorContext.rootOf(error) instanceof WebApplicationException exception
             ? exception.getResponse()
             : Problem.response(Response.Status.INTERNAL_SERVER_ERROR, null);
-  }
-
-  // The error that an ErrorContext wraps, which the mapper describes: the steps of the context stay
-  // on the server, since they name internal work.
-  private static Object withoutContext(Object error) {
-    Object described = error;
-    while (described instanceof ErrorContext<?> context) {
-      described = context.error();
-    }
-    return described;
   }
 }

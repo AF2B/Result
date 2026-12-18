@@ -47,6 +47,25 @@ public record ErrorContext<E>(E error, NonEmptyList<String> trail) implements Se
   }
 
   /**
+   * Finds the error inside any number of contexts, as {@code context} called more than once nests
+   * them. Code that tells errors apart by their class, such as a mapper of HTTP statuses, reads
+   * this error instead of the context:
+   *
+   * {@snippet class=io.github.af2b.result.snippets.CoreSnippetsTest region=rootOf}
+   *
+   * @param error an error, which may be a context
+   * @return the innermost error that is not a context, or {@code error} itself when it is not one
+   * @since 9
+   */
+  public static Object rootOf(Object error) {
+    Object root = Objects.requireNonNull(error, "error");
+    while (root instanceof ErrorContext<?> context) {
+      root = context.error();
+    }
+    return root;
+  }
+
+  /**
    * Describes the error with its trail, outermost step first, such as {@code "handling request:
    * loading order 42: NotFound[id=42]"}.
    *
