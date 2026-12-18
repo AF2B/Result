@@ -37,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `NonEmptyList.zip` calls the combiner in the order of the positions, head first, as `map` does, instead of the head last.
 - `result-micrometer` and `result-slf4j` name an error wrapped in an `ErrorContext` by the error it wraps, instead of `ErrorContext` for every such error.
 - `ErrorMapper.httpResponseExceptions()` of `result-javalin` and `ErrorMapper.webApplicationExceptions()` of `result-jaxrs` describe an error wrapped in an `ErrorContext` by the error it wraps, instead of answering `500 Internal Server Error`.
 - `ProblemMapper.responseStatuses()` and `errorResponses()`, in `result-spring` and `result-webflux`, describe an error wrapped in an `ErrorContext` by the error it wraps, instead of answering `500 Internal Server Error`. The steps of the context are not shown to the client.

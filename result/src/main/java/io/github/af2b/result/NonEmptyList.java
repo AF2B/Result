@@ -228,7 +228,7 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
    * @param combiner combines the elements at one position
    * @param <U> type of the other elements
    * @param <R> type of the combined elements
-   * @return the combined elements, in order
+   * @return the combined elements, in order; the combiner is called in that order too
    * @throws NullPointerException if the combiner returns {@code null}
    * @since 6
    */
@@ -236,12 +236,13 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
       NonEmptyList<? extends U> other, BiFunction<? super T, ? super U, ? extends R> combiner) {
     Objects.requireNonNull(other, "other");
     Objects.requireNonNull(combiner, "combiner");
+    R first = combiner.apply(head, other.head());
     var length = Math.min(tail.size(), other.tail().size());
     var rest = new ArrayList<R>(length);
     for (var index = 0; index < length; index++) {
       rest.add(combiner.apply(tail.get(index), other.tail().get(index)));
     }
-    return new NonEmptyList<>(combiner.apply(head, other.head()), rest);
+    return new NonEmptyList<>(first, rest);
   }
 
   /**

@@ -21,6 +21,21 @@ class NonEmptyListTest {
   private static final NonEmptyList<Integer> THREE = new NonEmptyList<>(1, List.of(2, 3));
 
   @Test
+  void zipCombinesThePositionsInOrder() {
+    var calls = new ArrayList<String>();
+    var zipped =
+        NonEmptyList.of(1, 2, 3)
+            .zip(
+                NonEmptyList.of("a", "b"),
+                (number, letter) -> {
+                  calls.add(number + letter);
+                  return number + letter;
+                });
+    assertEquals(List.of("1a", "2b"), calls);
+    assertEquals(NonEmptyList.of("1a", "2b"), zipped);
+  }
+
+  @Test
   void iteratesHeadFirstAndStopsAtTheEnd() {
     var iterator = THREE.iterator();
     var seen = new ArrayList<Integer>();
