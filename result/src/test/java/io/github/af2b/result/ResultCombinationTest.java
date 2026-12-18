@@ -111,6 +111,18 @@ class ResultCombinationTest {
   }
 
   @Test
+  void aPartitionNamesAMissingSide() {
+    assertEquals(
+        "values",
+        assertThrows(NullPointerException.class, () -> new Partition<>(null, List.of()))
+            .getMessage());
+    assertEquals(
+        "errors",
+        assertThrows(NullPointerException.class, () -> new Partition<>(List.of(), null))
+            .getMessage());
+  }
+
+  @Test
   void partitionsAStream() {
     Partition<Integer, String> split = Stream.of(ONE, LEFT_ERROR).collect(Result.toPartition());
 

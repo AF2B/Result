@@ -34,7 +34,7 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   /** Rejects {@code null} elements and copies the tail. */
   public NonEmptyList {
     Objects.requireNonNull(head, "head");
-    tail = List.copyOf(tail);
+    tail = List.copyOf(Objects.requireNonNull(tail, "tail"));
   }
 
   /**
