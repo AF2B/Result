@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,18 @@ class ResultMeterTest {
     var anonymous = new Object() {};
     meter.record(Result.err(anonymous));
     assertEquals(1, count(ResultMeter.FAILURE, anonymous.getClass().getName()));
+  }
+
+  @Test
+  void namesAnErrorInAContextByTheErrorItWraps() {
+    ResultMeter<Object> meter = ResultMeter.of(registry, NAME);
+    meter.record(Result.err(ErrorContext.of(new CloseError.Late(), "closing").within("billing")));
+    meter.record(
+        Result.err(
+            ErrorContext.of(
+                ErrorContext.of(CloseError.Blocked.OPEN_DISCREPANCY, "reading"), "closing")));
+    assertEquals(1, count(ResultMeter.FAILURE, "Late"));
+    assertEquals(1, count(ResultMeter.FAILURE, "OPEN_DISCREPANCY"));
   }
 
   @Test

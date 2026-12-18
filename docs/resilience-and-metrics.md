@@ -60,7 +60,7 @@ static Result<Long, PriceError> counted(
 | Tag | Value |
 |---|---|
 | `outcome` | `success` or `error` |
-| `error` | the name of an enum constant or the simple name of the error class, such as `NoPrice`; `none` on a success |
+| `error` | the name of an enum constant or the simple name of the error class, such as `NoPrice`, also inside an `ErrorContext`; `none` on a success |
 
 Every tag value becomes a time series, so name errors from a small, fixed set. A sealed interface already does that.
 

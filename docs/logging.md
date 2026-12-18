@@ -40,7 +40,7 @@ An error `InvalidDocument("000.000.000-00")` gives one event at `WARN`:
 | message | `invoice not closed` |
 | `error.type` | `InvalidDocument` |
 
-The type is the name of an enum constant, otherwise the simple name of the class of the error. `namingErrors` takes another function, such as one that gives the code of a closed set of errors. A success logs nothing.
+The type is the name of an enum constant, otherwise the simple name of the class of the error. An error wrapped by `context` is named by the error it wraps. `namingErrors` takes another function, such as one that gives the code of a closed set of errors. A success logs nothing.
 
 ## Add what may be read
 
