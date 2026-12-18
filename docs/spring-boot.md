@@ -52,17 +52,18 @@ Declare one `ProblemMapper<Object>` bean. A `ProblemMapper` of one error type, s
 ```java from=examples/src/main/java/io/github/af2b/result/examples/members/Problems.java
   @Bean
   ProblemMapper<Object> problemMapper(MessageSource messages) {
+    ProblemMapper<Object> byDeclaration = ProblemMapper.responseStatuses();
     ProblemMapper<Object> english =
         error ->
-            error instanceof MemberError expected
+            ErrorContext.rootOf(error) instanceof MemberError expected
                 ? problem(expected)
-                : ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+                : byDeclaration.toProblem(error);
     return english.localized(messages, Problems::arguments);
   }
 
   // The arguments of the detail message of an error, such as the identifier of the member.
   private static Object @Nullable [] arguments(Object error) {
-    return switch (error) {
+    return switch (ErrorContext.rootOf(error)) {
       case MemberError.NotFound(var id) -> new Object[] {id};
       case MemberError.AlreadyEnrolled(var id) -> new Object[] {id};
       default -> null;
