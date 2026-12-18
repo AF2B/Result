@@ -30,11 +30,18 @@ class MembersApiTest {
 
   private HttpResponse<String> send(String method, String path, String body)
       throws IOException, InterruptedException {
-    var request =
-        HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-            .header("Content-Type", "application/json")
-            .method(method, BodyPublishers.ofString(body))
-            .build();
+    return client.send(request(method, path, body).build(), BodyHandlers.ofString());
+  }
+
+  private HttpRequest.Builder request(String method, String path, String body) {
+    return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+        .header("Content-Type", "application/json")
+        .method(method, BodyPublishers.ofString(body));
+  }
+
+  private HttpResponse<String> sendInPortuguese(String method, String path, String body)
+      throws IOException, InterruptedException {
+    var request = request(method, path, body).header("Accept-Language", "pt-BR").build();
     return client.send(request, BodyHandlers.ofString());
   }
 
@@ -84,6 +91,34 @@ class MembersApiTest {
         """;
     assertProblem(404, missing, send("GET", "/members/M-999", ""));
     assertEquals(404, send("DELETE", "/members/M-999", "").statusCode());
+  }
+
+  @Test
+  void answersInTheLanguageOfTheClient() throws Exception {
+    var missing =
+        """
+        {
+          "detail": "Não há membro M-999.",
+          "status": 404,
+          "title": "Membro não encontrado"
+        }
+        """;
+    assertProblem(404, missing, sendInPortuguese("GET", "/members/M-999", ""));
+
+    var enrollment =
+        """
+        {"plan": "GOLD", "startsOn": "soon"}
+        """;
+    var rejected =
+        """
+        {
+          "detail": "Os dados da inscrição não são válidos.",
+          "status": 400,
+          "title": "Inscrição inválida",
+          "violations": ["id is required", "no plan GOLD", "soon is not a date"]
+        }
+        """;
+    assertProblem(400, rejected, sendInPortuguese("POST", "/members", enrollment));
   }
 
   @Test
