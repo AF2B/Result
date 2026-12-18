@@ -302,6 +302,17 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   }
 
   /**
+   * Reads the elements as a set, keeping the first of equal elements, by {@code equals}. The set is
+   * never empty, as this list is not.
+   *
+   * @return the distinct elements, in the order of their first occurrence
+   * @since 9
+   */
+  public NonEmptySet<T> toNonEmptySet() {
+    return NonEmptySet.copyOf(this);
+  }
+
+  /**
    * Reads every element.
    *
    * @return the elements, head first, in an unmodifiable list

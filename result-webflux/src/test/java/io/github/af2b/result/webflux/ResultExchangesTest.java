@@ -221,6 +221,32 @@ class ResultExchangesTest {
   }
 
   @Test
+  void aStatusThatIsNotAnHttpStatusCodeGivesWayToTheStatusOfTheResponse() {
+    for (var body :
+        List.of(
+            "{\"status\":0}",
+            "{\"status\":-404}",
+            "{\"status\":1000}",
+            "{\"status\":404.5}",
+            "{\"status\":4294967700}")) {
+      var problem = problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_PROBLEM_JSON, body);
+      assertEquals(502, problem.getStatus(), body);
+    }
+  }
+
+  @Test
+  void keepsTheBoundsOfTheStatusCodes() {
+    assertEquals(
+        100,
+        problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_PROBLEM_JSON, "{\"status\":100}")
+            .getStatus());
+    assertEquals(
+        999,
+        problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_PROBLEM_JSON, "{\"status\":999}")
+            .getStatus());
+  }
+
+  @Test
   void aBodyThatIsNotJsonGivesTheProblemOfTheStatusAndIsReleased() {
     var problem = problemOf(HttpStatus.SERVICE_UNAVAILABLE, MediaType.TEXT_HTML, "<h1>Down</h1>");
     assertEquals(503, problem.getStatus());

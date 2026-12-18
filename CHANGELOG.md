@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Added
 
 - `Result.traverseAllAsync` starts an asynchronous step for every item and keeps every error, as `sequenceAllAsync` does for stages already started.
+- `NonEmptyList.toNonEmptySet` reads the distinct elements of a list as a set that is never empty, in the order of their first occurrence.
 - `ResultStages.context` records what was running when the error of a stage happened.
 - `ResultStages.orElse` tries an alternative that answers at once when a stage completes with an error.
 - `result-kotlin`: `combineAll` on a `Flow` of results collects the whole flow and keeps every error.
@@ -24,9 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `result-spring`: `ProblemMapper.localized` translates the title and the detail of problems with a `MessageSource`, in the locale of the request, under the message codes that Spring uses for its own exceptions; an error in an `ErrorContext` takes the codes of the error it wraps.
 - `result-spring-batch`: `BatchResults.processor` lets an item processor return a result, a fault-tolerant step skips the items whose result is an error up to its skip limit, and the skip listener of `BatchResults.onError` receives each of them with its error.
 - `result-slf4j`: `ResultLog` logs the errors of results as structured SLF4J events that hold the type of the error under `error.type`, and leave its content out unless a function gives a text that may be read, so personal data in an error stays out of the logs.
-- `result-javalin`: `JavalinResults` turns a Javalin 7 handler that returns a result, now or later, into a handler that answers the value as JSON and the error as the problem detail that an `ErrorMapper` gives, with its instance and extension members.
+- `result-javalin`: `JavalinResults` turns a Javalin 7 handler that returns a result, now or later, into a handler that answers the value as JSON and the error as the problem detail that an `ErrorMapper` gives, with its instance and extension members. A `Problem` has the status of a client or a server error, so an error never answers as a success or a redirection.
 - `result-spring-kafka`: a listener returns its errors as a result with `KafkaResults.requireOk` or `KafkaResults.listener`, a batch listener of `KafkaResults.batchListener` stops at the record of the first error so that only that record goes to the dead letters, and the error handler of `KafkaResults.deadLetters` sends the record of an error to the dead-letter topic without retrying it, with the class name of the error in the `result_error_type` header, that of the wrapped error for an `ErrorContext`. The Kafka clients name no module, so the jar is the automatic module `io.github.af2b.result.spring.kafka`.
-- `result-spring` and `result-webflux`: `ResultExchanges.toResult` reads a response of a `RestClient` or a `WebClient` as a result, and a `ProblemReader` turns the problem detail of a failed response into a typed error. The `WebClient` reads the extension members of the problem, which the JSON decoder of WebFlux drops. A failed response whose body is not a readable problem, such as truncated JSON, still becomes the error of its status.
+- `result-spring` and `result-webflux`: `ResultExchanges.toResult` reads a response of a `RestClient` or a `WebClient` as a result, and a `ProblemReader` turns the problem detail of a failed response into a typed error. The `WebClient` reads the extension members of the problem, which the JSON decoder of WebFlux drops. A failed response whose body is not a readable problem, such as truncated JSON, still becomes the error of its status, as does a problem whose status is not an HTTP status code.
 - `result-http`: `HttpResults` reads a response of the HTTP client of the JDK as a result, the body of a success as the value and the body of any other response as the error, and `send` and `sendAsync` return a request that gets no response as an error; cancelling the future of `sendAsync` cancels the exchange.
 - Guides for every module in `docs/`, with examples that the build compiles and, where a guide shows an output, runs.
 - An example API in `examples/` enrolls members with Spring Boot and answers its errors as problem details; its tests call it over HTTP.
@@ -38,6 +39,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Fixed
 
+- `ErrorContext.describe` reads a context inside a context, as `context` called twice gives, as one trail instead of printing the inner context as a record.
 - `result-micrometer` and `result-slf4j` name an error wrapped in an `ErrorContext` by the error it wraps, instead of `ErrorContext` for every such error.
 - `ErrorMapper.httpResponseExceptions()` of `result-javalin` and `ErrorMapper.webApplicationExceptions()` of `result-jaxrs` describe an error wrapped in an `ErrorContext` by the error it wraps, instead of answering `500 Internal Server Error`.
 - `ProblemMapper.responseStatuses()` and `errorResponses()`, in `result-spring` and `result-webflux`, describe an error wrapped in an `ErrorContext` by the error it wraps, instead of answering `500 Internal Server Error`. The steps of the context are not shown to the client.

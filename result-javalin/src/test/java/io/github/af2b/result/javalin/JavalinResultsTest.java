@@ -11,6 +11,7 @@ import io.javalin.Javalin;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.HttpResponseException;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.RedirectResponse;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -251,6 +252,13 @@ class JavalinResultsTest {
     assertProblem(send("GET", "/exceptions/bad"), 400, "Bad Request", "No plan GOLD");
     assertProblem(send("GET", "/exceptions/odd"), 599, "HTTP 599", "Odd");
     assertProblem(send("GET", "/exceptions/other"), 500, "Server Error", null);
+  }
+
+  @Test
+  void theDefaultMapperHidesAnExceptionThatIsNotAnError() {
+    assertEquals(
+        Problem.of(HttpStatus.INTERNAL_SERVER_ERROR, null),
+        ErrorMapper.httpResponseExceptions().toProblem(new RedirectResponse()));
   }
 
   @Test

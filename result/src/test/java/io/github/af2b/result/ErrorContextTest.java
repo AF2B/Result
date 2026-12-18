@@ -26,6 +26,17 @@ class ErrorContextTest {
   }
 
   @Test
+  void describesAContextInAContextAsOneTrail() {
+    var nested =
+        Result.<String, NotFound>err(new NotFound(42))
+            .context("loading order 42")
+            .context("handling request")
+            .errorOptional()
+            .orElseThrow();
+    assertEquals("handling request: loading order 42: NotFound[id=42]", nested.describe());
+  }
+
+  @Test
   void leavesASuccessAlone() {
     Supplier<String> never =
         () -> {

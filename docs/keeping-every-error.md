@@ -163,3 +163,11 @@ static Result<NonEmptyList<Movement>, String> batch(List<Movement> movements) {
   return Result.fromOptional(NonEmptyList.from(movements), () -> "nothing to send");
 }
 ```
+
+`toNonEmptySet` and `toNonEmptyList` move between the two without asking again whether they are empty. The plans of a batch keep the order in which they first appear:
+
+```java
+static NonEmptySet<String> plans(NonEmptyList<Movement> batch) {
+  return batch.map(Movement::plan).toNonEmptySet();
+}
+```
