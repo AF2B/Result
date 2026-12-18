@@ -126,6 +126,31 @@ public final class ResultStages {
   }
 
   /**
+   * Replaces one case of the error with a value, once the stage completes, and keeps the other
+   * cases, as {@link Result#recover(Class, Function)} does.
+   *
+   * @param stage the stage
+   * @param errorCase class of the errors to recover from
+   * @param recovery builds the value from such an error; not called on a success or another error
+   * @param <T> type of the value
+   * @param <E> type of the error
+   * @param <C> type of the errors to recover from
+   * @return the stage of the same success, of a success built from an error of the case, or of the
+   *     same error
+   * @throws NullPointerException if an argument is {@code null}
+   * @since 9
+   */
+  public static <T, E, C extends E> CompletionStage<Result<T, E>> recover(
+      CompletionStage<? extends Result<? extends T, ? extends E>> stage,
+      Class<C> errorCase,
+      Function<? super C, ? extends T> recovery) {
+    Objects.requireNonNull(errorCase, "errorCase");
+    Objects.requireNonNull(recovery, "recovery");
+    return settled(stage)
+        .thenApply(result -> ResultStages.<T, E>widened(result).recover(errorCase, recovery));
+  }
+
+  /**
    * Tries an alternative that answers later when the stage completes with an error, such as a
    * second source.
    *

@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `ResultStages.recover(stage, errorCase, recovery)` recovers from one case of a sealed error once the stage completes, as `Result.recover(errorCase, recovery)` does now.
 - `result-assertj`: `hasErrorSatisfying(type, requirements)` checks the case of an error, then runs assertions on its fields as that case, without a cast.
 - `Result.recover(errorCase, recovery)` turns one case of a sealed error into a success and keeps the other cases, such as a member not found that becomes a guest.
 - `result-vavr`: `fromCombined` and `toCombined` convert the `Validation<Seq<E>, T>` that Vavr combines to and from a result that keeps every error in a `NonEmptyList`.
