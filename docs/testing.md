@@ -24,10 +24,14 @@ static void checkPrices() {
       .hasErrorSatisfying(
           NoPrice.class, noPrice -> assertThat(noPrice.plan()).isEqualTo("GOLD"));
   assertThat(price("GOLD")).extractingError().isEqualTo(new NoPrice("GOLD"));
+  assertThat(price("GOLD").context("pricing the renewal")).hasRootError(new NoPrice("GOLD"));
+  assertThat(price("GOLD").context("pricing the renewal"))
+      .hasRootErrorSatisfying(
+          NoPrice.class, noPrice -> assertThat(noPrice.plan()).isEqualTo("GOLD"));
 }
 ```
 
-`hasErrorInstanceOf` checks the case of a sealed interface of errors without comparing its fields, and the compiler rejects a type that is not a case of the error. `hasErrorSatisfying(NoPrice.class, ...)` checks the case too, then hands its fields to more assertions without a cast. A failed check prints the whole result, so it shows the error that was not expected.
+`hasErrorInstanceOf` checks the case of a sealed interface of errors without comparing its fields, and the compiler rejects a type that is not a case of the error. `hasErrorSatisfying(NoPrice.class, ...)` checks the case too, then hands its fields to more assertions without a cast. `hasRootError` and `hasRootErrorSatisfying` check the error inside every `ErrorContext`, so a test does not repeat the steps that the code names. A failed check prints the whole result, so it shows the error that was not expected.
 
 Results have value equality, so plain JUnit works too: `assertEquals(Result.err(new NoPrice("GOLD")), price("GOLD"))`.
 
