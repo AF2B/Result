@@ -31,7 +31,8 @@ OLDEST := -Dspring.version=7.0.0 -Dspring-boot.version=4.0.0 -Dspringdoc.version
   -Dvalidation.version=3.1.0 -Dhibernate-validator.version=9.0.0.Final \
   -Djersey.version=4.0.0 -Dkotlin-stdlib.version=2.3.0 -Djqwik.version=1.9.0 -Dassertj.version=3.25.0 \
   -Dcoroutines.version=1.8.0 -Dresilience4j.version=2.0.0 -Dgrpc.version=1.60.0 \
-  -Dgraphql-java.version=22.0 -Dmicrometer.version=1.13.0 -Djavalin.version=7.0.0
+  -Dgraphql-java.version=22.0 -Dmicrometer.version=1.13.0 -Djavalin.version=7.0.0 \
+  -Dspring-batch.version=6.0.0
 
 compat: ## run the tests against the oldest supported version of each library
 	$(MVN) clean verify $(OLDEST) -Djapicmp.skip

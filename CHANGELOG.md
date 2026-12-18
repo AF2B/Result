@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-spring-batch`: `BatchResults.processor` lets an item processor return a result, a fault-tolerant step skips the items whose result is an error up to its skip limit, and the skip listener of `BatchResults.onError` receives each of them with its error.
 - `result-javalin`: `JavalinResults` turns a Javalin 7 handler that returns a result, now or later, into a handler that answers the value as JSON and the error as the problem detail that an `ErrorMapper` gives.
 - `result-spring` and `result-webflux`: `ResultExchanges.toResult` reads a response of a `RestClient` or a `WebClient` as a result, and a `ProblemReader` turns the problem detail of a failed response into a typed error. The `WebClient` reads the extension members of the problem, which the JSON decoder of WebFlux drops.
 - `result-http`: `HttpResults` reads a response of the HTTP client of the JDK as a result, the body of a success as the value and the body of any other response as the error, and `send` returns a request that gets no response as an error.

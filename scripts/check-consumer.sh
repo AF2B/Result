@@ -12,7 +12,7 @@ readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
 readonly expected_json='{"ok":1} {"err":"x"}'
 readonly expected_extras="Right(1) 204 NO_CONTENT 2"
 readonly expected_web="204 NO_CONTENT 404 1 2"
-readonly expected_integrations="1.0 a Ok[value=b] 3 true Not Found 2"
+readonly expected_integrations="1.0 a Ok[value=b] 3 true Not Found e 2"
 
 # The jar of a module, without its sources and Javadoc.
 module_jar() {
@@ -229,6 +229,7 @@ module demo {
   requires io.github.af2b.result.javalin;
   requires io.github.af2b.result.micrometer;
   requires io.github.af2b.result.resilience4j;
+  requires io.github.af2b.result.spring.batch;
   requires io.github.af2b.result.spring.tx;
   requires io.github.resilience4j.circuitbreaker;
   requires io.github.resilience4j.retry;
@@ -278,6 +279,10 @@ public final class Main {
             + " "
             + Problem.of(404, null).title()
             + " "
+            + io.github.af2b.result.spring.batch.ErrorResultException.errorOf(
+                    new io.github.af2b.result.spring.batch.ErrorResultException("e"))
+                .orElseThrow()
+            + " "
             + loaded.length);
   }
 }
@@ -285,7 +290,7 @@ JAVA
 
 integrations_path="$core"
 for module in result-spring-tx result-resilience4j result-grpc result-graphql result-micrometer \
-  result-http result-javalin; do
+  result-http result-javalin result-spring-batch; do
   integrations_path+=":$(module_jar "$module"):$(runtime_path "$module")"
 done
 readonly integrations_path
