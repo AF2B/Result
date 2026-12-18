@@ -29,11 +29,13 @@ import org.jspecify.annotations.Nullable;
 /**
  * Reports a call whose result is ignored, such as {@code members.save(member);}: its error is lost
  * without anyone reading it. A lambda or a method reference whose functional interface returns
- * nothing ignores the result of its call too, such as {@code members.forEach(this::save)}. Error
- * Prone already reports a method annotated with {@code CheckReturnValue}, or whose class or package
- * is, as the core of the library; this check covers the other methods that return a result, such as
- * those of the application and of the modules of the library. A method annotated with
- * {@code @CanIgnoreReturnValue}, and a call verified or stubbed through Mockito, are not reported.
+ * nothing ignores the result of its call too, such as {@code members.forEach(this::save)}. A {@code
+ * CompletionStage} of a result that is ignored, such as {@code members.saveLater(member);}, loses
+ * its error as well. Error Prone already reports a method annotated with {@code CheckReturnValue},
+ * or whose class or package is, as the core of the library; this check covers the other methods
+ * that return a result, such as those of the application and of the modules of the library. A
+ * method annotated with {@code @CanIgnoreReturnValue}, and a call verified or stubbed through
+ * Mockito, are not reported.
  *
  * @since 9
  */
@@ -50,6 +52,7 @@ public final class IgnoredResult extends BugChecker
   private static final String CAN_IGNORE = "com.google.errorprone.annotations.CanIgnoreReturnValue";
   private static final String CHECK_RETURN_VALUE =
       "com.google.errorprone.annotations.CheckReturnValue";
+  private static final String COMPLETION_STAGE = "java.util.concurrent.CompletionStage";
   // The public methods of Object, which a functional interface may declare again as abstract.
   private static final Set<String> OBJECT_METHODS = Set.of("equals", "hashCode", "toString");
 
@@ -59,7 +62,7 @@ public final class IgnoredResult extends BugChecker
   @Override
   public Description matchExpressionStatement(ExpressionStatementTree tree, VisitorState state) {
     if (!(tree.getExpression() instanceof MethodInvocationTree call)
-        || !ResultTypes.isResult(ASTHelpers.getType(call))) {
+        || !carriesResult(ASTHelpers.getType(call))) {
       return Description.NO_MATCH;
     }
     if (mayBeIgnored(ASTHelpers.getSymbol(call)) || calledThroughMockito(call, state)) {
@@ -71,7 +74,7 @@ public final class IgnoredResult extends BugChecker
   @Override
   public Description matchLambdaExpression(LambdaExpressionTree tree, VisitorState state) {
     if (!(tree.getBody() instanceof MethodInvocationTree call)
-        || !ResultTypes.isResult(ASTHelpers.getType(call))
+        || !carriesResult(ASTHelpers.getType(call))
         || !discardsItsValue(ASTHelpers.getType(tree), state)
         || mayBeIgnored(ASTHelpers.getSymbol(call))) {
       return Description.NO_MATCH;
@@ -82,12 +85,24 @@ public final class IgnoredResult extends BugChecker
   @Override
   public Description matchMemberReference(MemberReferenceTree tree, VisitorState state) {
     ExecutableElement method = ASTHelpers.getSymbol(tree);
-    if (!ResultTypes.isResult(method.getReturnType())
+    if (!carriesResult(method.getReturnType())
         || !discardsItsValue(ASTHelpers.getType(tree), state)
         || mayBeIgnored(method)) {
       return Description.NO_MATCH;
     }
     return describeMatch(tree);
+  }
+
+  // A result, or a stage of one, as an asynchronous method returns: ignoring the stage loses the
+  // error just as well. Error Prone already reports an ignored Future, CompletableFuture included.
+  private static boolean carriesResult(@Nullable TypeMirror type) {
+    return ResultTypes.isResult(type)
+        || (ResultTypes.named(type, COMPLETION_STAGE)
+            && ResultTypes.declared(type)
+                .map(stage -> stage.getTypeArguments())
+                .filter(arguments -> arguments.size() == 1)
+                .map(arguments -> ResultTypes.isResult(arguments.getFirst()))
+                .orElse(false));
   }
 
   private static boolean mayBeIgnored(Element method) {

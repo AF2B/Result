@@ -56,6 +56,41 @@ class IgnoredResultTest {
   }
 
   @Test
+  void reportsAStageOfAResultThatIsIgnored() {
+    compiler
+        .addSourceLines(
+            "Members.java",
+            "import io.github.af2b.result.Result;",
+            "import java.util.List;",
+            "import java.util.concurrent.CompletableFuture;",
+            "import java.util.concurrent.CompletionStage;",
+            "class Members {",
+            "  CompletionStage<Result<String, String>> saveLater(String member) {",
+            "    return CompletableFuture.completedFuture(Result.ok(member));",
+            "  }",
+            "  CompletionStage<String> touchLater(String member) {",
+            "    return CompletableFuture.completedFuture(member);",
+            "  }",
+            "  @SuppressWarnings(\"rawtypes\")",
+            "  CompletionStage rawLater(String member) {",
+            "    return CompletableFuture.completedFuture(member);",
+            "  }",
+            "  void enroll(List<String> members) {",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    saveLater(\"M-001\");",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    members.forEach(this::saveLater);",
+            "    // BUG: Diagnostic contains: IgnoredResult",
+            "    members.forEach(member -> saveLater(member));",
+            "    touchLater(\"M-001\");",
+            "    rawLater(\"M-001\");",
+            "    var later = saveLater(\"M-002\");",
+            "  }",
+            "}")
+        .doTest();
+  }
+
+  @Test
   void ignoresALambdaOrAMethodReferenceThatGivesTheResult() {
     compiler
         .addSourceLines(
