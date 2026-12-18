@@ -58,7 +58,9 @@ public record Problem(
     if (status < FIRST_STATUS || status > LAST_STATUS) {
       throw new IllegalArgumentException("Not an HTTP status: " + status);
     }
-    properties = Collections.unmodifiableMap(copied(properties));
+    var copy = new LinkedHashMap<String, Object>(Objects.requireNonNull(properties, "properties"));
+    copy.forEach(Problem::checkExtension);
+    properties = Collections.unmodifiableMap(copy);
   }
 
   /**
@@ -73,18 +75,13 @@ public record Problem(
     this(type, title, status, detail, null, Map.of());
   }
 
-  // Copies the extension members in their order, checking every name and value.
-  private static Map<String, Object> copied(Map<String, Object> properties) {
-    var copy = new LinkedHashMap<String, Object>();
-    Objects.requireNonNull(properties, "properties")
-        .forEach((name, value) -> {
-          Objects.requireNonNull(name, "property name");
-          if (STANDARD_MEMBERS.contains(name)) {
-            throw new IllegalArgumentException("A standard member, not an extension: " + name);
-          }
-          copy.put(name, Objects.requireNonNull(value, name));
-        });
-    return copy;
+  // Rejects a missing name or value, and the name of a standard member.
+  private static void checkExtension(@Nullable String name, @Nullable Object value) {
+    Objects.requireNonNull(name, "property name");
+    if (STANDARD_MEMBERS.contains(name)) {
+      throw new IllegalArgumentException("A standard member, not an extension: " + name);
+    }
+    Objects.requireNonNull(value, name);
   }
 
   /**
