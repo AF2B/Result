@@ -44,8 +44,9 @@ class LocalizedProblemMapperTest {
       error ->
           switch (error) {
             case OrderError.Closed closed ->
-                ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The order is closed.");
-            case OrderError.Late late -> ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+                ProblemDetail.forStatusAndDetail(
+                    HttpStatus.CONFLICT, "The order " + closed.id() + " is closed.");
+            case OrderError.Late() -> ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_CONTENT);
           };
 
   private static final String CLOSED = OrderError.Closed.class.getName();
@@ -80,7 +81,7 @@ class LocalizedProblemMapperTest {
     LocaleContextHolder.setLocale(Locale.ENGLISH);
     var closed = ORDERS.localized(messages()).toProblem(new OrderError.Closed(7));
     assertEquals("Closed order", closed.getTitle());
-    assertEquals("The order is closed.", closed.getDetail());
+    assertEquals("The order 7 is closed.", closed.getDetail());
     var late = ORDERS.localized(messages()).toProblem(new OrderError.Late());
     assertEquals(ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_CONTENT), late);
   }
