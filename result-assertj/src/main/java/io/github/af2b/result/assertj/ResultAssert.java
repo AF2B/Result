@@ -139,6 +139,25 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
   }
 
   /**
+   * Checks that the result is a failure whose error is an instance of a type, such as one case of a
+   * sealed interface of errors, then runs more assertions on the error as that type, without a
+   * cast.
+   *
+   * @param type the type of the error, subtypes included
+   * @param requirements the assertions on the error of that type
+   * @param <C> the type of the error
+   * @return these assertions
+   * @since 9
+   */
+  public <C extends E> ResultAssert<T, E> hasErrorSatisfying(
+      Class<C> type, Consumer<? super C> requirements) {
+    Objects.requireNonNull(requirements, "requirements");
+    hasErrorInstanceOf(type);
+    requirements.accept(type.cast(actual.errorOptional().orElseThrow()));
+    return this;
+  }
+
+  /**
    * Checks that the result is a success, then moves on to assertions on its value, which show it as
    * these assertions do.
    *

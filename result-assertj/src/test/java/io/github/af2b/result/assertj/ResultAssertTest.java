@@ -98,6 +98,37 @@ class ResultAssertTest {
   }
 
   @Test
+  void checksTheFieldsOfOneCaseOfTheError() {
+    var notFound = Result.<Integer, MemberError>err(new MemberError.NotFound("M-999"));
+    var onFailure = ResultAssert.assertThat(notFound);
+    var seen = new ArrayList<String>();
+    assertSame(
+        onFailure,
+        onFailure.hasErrorSatisfying(MemberError.NotFound.class, error -> seen.add(error.id())));
+    assertEquals(List.of("M-999"), seen);
+    AssertionError other =
+        assertThrows(
+            AssertionError.class,
+            () -> onFailure.hasErrorSatisfying(MemberError.Enrolled.class, error -> seen.add("")));
+    assertTrue(other.getMessage().contains("to be an instance of"));
+    assertEquals(List.of("M-999"), seen);
+    AssertionError notErr =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                ResultAssert.assertThat(Result.<Integer, MemberError>ok(VALUE))
+                    .hasErrorSatisfying(MemberError.NotFound.class, error -> seen.add("")));
+    assertEquals(
+        String.format("%nExpecting a failure but was:%n  Ok[value=7]"), notErr.getMessage());
+    assertThrows(
+        NullPointerException.class,
+        () -> onFailure.hasErrorSatisfying(MemberError.NotFound.class, null));
+    assertThrows(
+        NullPointerException.class,
+        () -> onFailure.hasErrorSatisfying((Class<MemberError.NotFound>) null, error -> {}));
+  }
+
+  @Test
   void comparesArraysElementByElement() {
     var bytes = Result.<byte[], int[]>ok(new byte[] {1, 2});
     var codes = Result.<byte[], int[]>err(new int[] {3, 4});
