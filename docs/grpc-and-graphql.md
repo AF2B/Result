@@ -67,3 +67,5 @@ static DataFetcherResult<Long> priceField(DataFetchingEnvironment environment) {
 ```
 
 Spring for GraphQL accepts the same return value from a controller. The message reaches the client, so keep internal and personal details out of it.
+
+`Unit` has no GraphQL value: answered as is to a `String` field, it reaches the client as the text `INSTANCE`. For a mutation that only succeeds or fails, map the success to the value its field declares, such as `cancel(id).map(done -> true)` for a `Boolean`.
