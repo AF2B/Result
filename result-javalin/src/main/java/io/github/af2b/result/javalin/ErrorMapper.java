@@ -1,5 +1,6 @@
 package io.github.af2b.result.javalin;
 
+import io.github.af2b.result.ErrorContext;
 import io.javalin.http.HttpResponseException;
 import io.javalin.http.HttpStatus;
 
@@ -27,14 +28,25 @@ public interface ErrorMapper<E> {
    * Describes the errors that are already an {@link HttpResponseException} by their status and
    * message, such as a {@code BadRequestResponse}, and any other error as a bare {@code 500
    * Internal Server Error} problem. The other errors are not shown, so nothing internal reaches the
-   * client: map them with a mapper of your own instead.
+   * client: map them with a mapper of your own instead. An {@link ErrorContext} is described by the
+   * error it wraps, and its steps are not shown.
    *
    * @return the mapper
    */
   static ErrorMapper<Object> httpResponseExceptions() {
     return error ->
-        error instanceof HttpResponseException exception
+        withoutContext(error) instanceof HttpResponseException exception
             ? Problem.of(exception.getStatus(), exception.getMessage())
             : Problem.of(HttpStatus.INTERNAL_SERVER_ERROR, null);
+  }
+
+  // The error that an ErrorContext wraps, which the mapper describes: the steps of the context stay
+  // on the server, since they name internal work.
+  private static Object withoutContext(Object error) {
+    Object described = error;
+    while (described instanceof ErrorContext<?> context) {
+      described = context.error();
+    }
+    return described;
   }
 }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.Unit;
 import jakarta.ws.rs.DELETE;
@@ -193,6 +194,18 @@ class ResultResponseFilterTest {
     assertEquals(Problem.BLANK, problem.type());
     assertEquals("Internal Server Error", problem.title());
     assertEquals(new ResultResponseFilter().getClass(), ResultResponseFilter.class);
+  }
+
+  @Test
+  void theDefaultMapperDescribesTheErrorInAContext() {
+    var exception = new NotFoundException();
+    var mapper = ErrorMapper.webApplicationExceptions();
+    assertSame(
+        exception.getResponse(),
+        mapper.toResponse(ErrorContext.of(exception, "loading").within("closing")));
+    assertEquals(
+        Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+        mapper.toResponse(ErrorContext.of("internal", "loading")).getStatus());
   }
 
   @Test
