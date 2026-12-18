@@ -75,7 +75,8 @@ public interface ProblemMapper<E> {
 
   /**
    * Describes the errors that are already Spring {@link ErrorResponse}s by their own body, and any
-   * other error as a bare {@code 500 Internal Server Error}. The other errors are not shown, so
+   * other error as a bare {@code 500 Internal Server Error}. An error response whose status is not
+   * an error, such as a redirect, counts as any other error. The other errors are not shown, so
    * nothing internal reaches the client: map them with a mapper of your own instead. An {@link
    * ErrorContext} is described by the error it wraps, and its steps are not shown.
    *
@@ -84,6 +85,7 @@ public interface ProblemMapper<E> {
   static ProblemMapper<Object> errorResponses() {
     return error ->
         ErrorContext.rootOf(error) instanceof ErrorResponse response
+                && response.getStatusCode().isError()
             ? response.getBody()
             : ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
   }
@@ -92,8 +94,9 @@ public interface ProblemMapper<E> {
    * Describes the errors by their own declaration, without a {@code switch}: an {@link
    * ErrorResponse} by its body, and an error whose class is annotated with {@link ResponseStatus}
    * by that status, with the reason of the annotation as the detail when it has one. Any other
-   * error answers a bare {@code 500 Internal Server Error}, as with {@link #errorResponses()}. An
-   * {@link ErrorContext} is described by the error it wraps, and its steps are not shown:
+   * error, or one whose status is not an error, answers a bare {@code 500 Internal Server Error},
+   * as with {@link #errorResponses()}. An {@link ErrorContext} is described by the error it wraps,
+   * and its steps are not shown:
    *
    * {@snippet class=io.github.af2b.result.webflux.snippets.WebFluxSnippetsTest region=annotated}
    *
@@ -103,11 +106,13 @@ public interface ProblemMapper<E> {
     return error -> {
       Object described = ErrorContext.rootOf(error);
       if (described instanceof ErrorResponse response) {
-        return response.getBody();
+        return response.getStatusCode().isError()
+            ? response.getBody()
+            : ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
       }
       ResponseStatus declared =
           AnnotatedElementUtils.findMergedAnnotation(described.getClass(), ResponseStatus.class);
-      if (declared == null) {
+      if (declared == null || !declared.code().isError()) {
         return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
       }
       return declared.reason().isEmpty()
