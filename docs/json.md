@@ -67,4 +67,4 @@ Reading fails for any other shape, for a `null` inside a result, and for a JSON 
 
 An empty array or object, or one that holds `null`, is rejected for a set or a map. Send `toList()` of a `NonEmptyList` when the client expects an array.
 
-Both modules run in a GraalVM native image without reflection configuration.
+Both modules run in a GraalVM native image with no configuration of yours: they ship the reflection metadata that Jackson needs to build a `NonEmptyList`.
