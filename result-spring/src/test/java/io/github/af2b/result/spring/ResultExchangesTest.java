@@ -173,6 +173,25 @@ class ResultExchangesTest {
   }
 
   @Test
+  void aStatusThatIsNotAnHttpStatusCodeGivesWayToTheStatusOfTheResponse() {
+    for (var body : List.of("{\"status\":0}", "{\"status\":-404}", "{\"status\":1000}")) {
+      server.reset();
+      var problem = problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_PROBLEM_JSON, body);
+      assertEquals(502, problem.getStatus(), body);
+    }
+  }
+
+  @Test
+  void keepsTheBoundsOfTheStatusCodes() {
+    for (var status : List.of(100, 999)) {
+      server.reset();
+      var body = "{\"status\":" + status + "}";
+      var problem = problemOf(HttpStatus.BAD_GATEWAY, MediaType.APPLICATION_PROBLEM_JSON, body);
+      assertEquals(status, problem.getStatus(), body);
+    }
+  }
+
+  @Test
   void aBodyThatIsNotJsonGivesTheProblemOfTheStatus() {
     var problem = problemOf(HttpStatus.SERVICE_UNAVAILABLE, MediaType.TEXT_HTML, "<h1>Down</h1>");
     assertEquals(503, problem.getStatus());
