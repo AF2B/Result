@@ -7,7 +7,7 @@ set -euo pipefail
 
 readonly work="target/native-check"
 readonly javac="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
-readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]] {"M-001":["BASIC","DENTAL"]} true true true true true'
+readonly expected='{"ok":1} {"err":"x"} Ok[value=1] Err[error=x] Ok[value=2] 1.0 UNAVAILABLE loading: x Ok[value=[1]] {"M-001":["BASIC","DENTAL"]} true true true true true true {"ok":"INSTANCE"} Ok[value=INSTANCE]'
 readonly modules=(result result-jackson result-jackson3 result-resilience4j result-grpc result-micrometer)
 
 if ! command -v native-image > /dev/null; then
@@ -111,6 +111,17 @@ public final class Main {
         jackson3.readValue(
             jackson3.writeValueAsString(failed),
             new tools.jackson.core.type.TypeReference<Result<Integer, ErrorContext<String>>>() {});
+    var partition = Result.partition(List.of(Result.<Integer, String>ok(1), Result.err("x")));
+    io.github.af2b.result.Partition<Integer, String> readPartition =
+        jackson3.readValue(
+            jackson3.writeValueAsString(partition),
+            new tools.jackson.core.type.TypeReference<
+                io.github.af2b.result.Partition<Integer, String>>() {});
+    String writtenUnit = jackson2.writeValueAsString(Result.ok(io.github.af2b.result.Unit.INSTANCE));
+    Result<io.github.af2b.result.Unit, String> readUnit =
+        jackson3.readValue(
+            jackson3.writeValueAsString(Result.ok(io.github.af2b.result.Unit.INSTANCE)),
+            new tools.jackson.core.type.TypeReference<Result<io.github.af2b.result.Unit, String>>() {});
     System.out.println(
         String.join(
             " ",
@@ -132,7 +143,10 @@ public final class Main {
             String.valueOf(readAges.equals(ages)),
             String.valueOf(readAges3.equals(ages)),
             String.valueOf(readFailed2.equals(failed)),
-            String.valueOf(readFailed.equals(failed))));
+            String.valueOf(readFailed.equals(failed)),
+            String.valueOf(readPartition.equals(partition)),
+            writtenUnit,
+            readUnit.toString()));
   }
 
   private static Result<Integer, String> retried() {
