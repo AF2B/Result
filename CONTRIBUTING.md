@@ -60,7 +60,8 @@ The guides are the Markdown files of `docs/`. `make check` keeps their examples 
 - a block that opens with ` ```java ` compiles, and the blocks of one guide share a class, so a later block uses the types of an earlier one;
 - a guide with a `main` method runs, and must print its ` ```text output ` blocks;
 - a block that opens with ` ```java from=path/to/File.java ` quotes that file, and fails when the file changes;
-- ` ```java ignore ` skips the checks, for code that is meant not to compile.
+- ` ```java ignore ` skips the checks, for code that is meant not to compile;
+- an installed version is the last release, or the next version for an artifact that `docs/modules.md` lists as new in it.
 
 [The site](https://af2b.github.io/Result/) is these same guides, built by `site/` and published from `main`. Its navigation comes from the tables of `docs/README.md`, so a new guide needs a line there, and the code on its home page comes from the guides. `site/static/tokens.css` and the fonts are copies from the Borba Design System; do not edit them here.
 

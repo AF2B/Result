@@ -12,7 +12,7 @@ readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
 readonly expected_json='{"ok":1} {"err":"x"}'
 readonly expected_extras="Right(1) 204 NO_CONTENT 2"
 readonly expected_web="204 NO_CONTENT 404 1 2"
-readonly expected_integrations="1.0 a Ok[value=b] 3 2"
+readonly expected_integrations="1.0 a Ok[value=b] 3 true 2"
 
 # The jar of a module, without its sources and Javadoc.
 module_jar() {
@@ -31,10 +31,11 @@ module_jar() {
 }
 
 # The run-time dependencies of a module: neither the optional annotation jars nor
-# the other modules, which come from their own target.
+# the other modules, which come from their own target. A module may have none.
 runtime_path() {
   local module=$1
-  tr ':' '\n' < "$module/target/classpath.txt" | grep -v -e jspecify -e error_prone -e /target/ -e io/github/af2b | paste -sd:
+  tr ':' '\n' < "$module/target/classpath.txt" |
+    { grep -v -e jspecify -e error_prone -e /target/ -e io/github/af2b || true; } | paste -sd:
 }
 
 check_output() {
@@ -224,6 +225,7 @@ cat > "$work/integrations/src/module-info.java" <<'JAVA'
 module demo {
   requires io.github.af2b.result.graphql;
   requires io.github.af2b.result.grpc;
+  requires io.github.af2b.result.http;
   requires io.github.af2b.result.micrometer;
   requires io.github.af2b.result.resilience4j;
   requires io.github.af2b.result.spring.tx;
@@ -238,6 +240,7 @@ package demo;
 import io.github.af2b.result.Result;
 import io.github.af2b.result.graphql.GraphQLResults;
 import io.github.af2b.result.grpc.GrpcResults;
+import io.github.af2b.result.http.HttpResults;
 import io.github.af2b.result.micrometer.ResultMeter;
 import io.github.af2b.result.resilience4j.ResultCircuitBreakers;
 import io.github.af2b.result.resilience4j.ResultRetries;
@@ -265,13 +268,20 @@ public final class Main {
             + " "
             + ResultRetries.retryingErrors(RetryConfig.ofDefaults()).getMaxAttempts()
             + " "
+            // java.net.http comes with the module, without a requires of its own.
+            + (HttpResults.ofBody(
+                    java.net.http.HttpResponse.BodyHandlers.ofString(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString())
+                != null)
+            + " "
             + loaded.length);
   }
 }
 JAVA
 
 integrations_path="$core"
-for module in result-spring-tx result-resilience4j result-grpc result-graphql result-micrometer; do
+for module in result-spring-tx result-resilience4j result-grpc result-graphql result-micrometer \
+  result-http; do
   integrations_path+=":$(module_jar "$module"):$(runtime_path "$module")"
 done
 readonly integrations_path

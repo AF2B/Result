@@ -43,6 +43,7 @@ imports() {
   echo "import io.github.af2b.result.Result;"
   echo "import io.github.af2b.result.ResultStages;"
   echo "import io.github.af2b.result.graphql.GraphQLResults;"
+  echo "import io.github.af2b.result.http.HttpResults;"
   echo "import io.github.af2b.result.grpc.GrpcResults;"
   echo "import io.github.af2b.result.jaxrs.Problem;"
   echo "import io.github.af2b.result.jackson.ResultModule;"
@@ -116,15 +117,35 @@ check_quotes() {
 released=$(sed -nE 's#.*<api.baseline>(.*)</api.baseline>.*#\1#p' pom.xml)
 readonly released
 
-# The only version a document names is the one in its installation examples.
+readonly upcoming_version=$((released + 1))
+
+# The artifacts that the next version adds: docs/modules.md lists them with that version.
+upcoming=" $(awk -F'|' -v next_version="$upcoming_version" '
+  $5 + 0 == next_version && match($2, /`result[a-z0-9-]*`/) {
+    printf "%s ", substr($2, RSTART + 1, RLENGTH - 2)
+  }' docs/modules.md)"
+readonly upcoming
+
+# A document installs the last release, or the next version for an artifact that only the
+# next version has. Each line found is an artifact and the version installed.
 check_version() {
-  local document=$1 version
-  while IFS= read -r version; do
-    if [[ $version != "$released" ]]; then
-      echo "$document installs version $version; the last release is $released." >&2
-      exit 1
+  local document=$1 artifact version
+  while read -r artifact version; do
+    if [[ $version == "$released" ]]; then
+      continue
     fi
-  done < <(sed -nE 's#.*<version>([0-9]+)</version>.*#\1#p; s#.*io\.github\.af2b:result[a-z0-9-]*:([0-9]+)".*#\1#p' "$document")
+    if [[ $version == "$upcoming_version" && $upcoming == *" $artifact "* ]]; then
+      continue
+    fi
+    echo "$document installs version $version of $artifact; the last release is $released." >&2
+    exit 1
+  done < <(awk '
+    match($0, /<artifactId>[^<]*<\/artifactId>/) { artifact = substr($0, RSTART + 12, RLENGTH - 25) }
+    match($0, /<version>[0-9]+<\/version>/) { print artifact, substr($0, RSTART + 9, RLENGTH - 19) }
+    match($0, /io\.github\.af2b:result[a-z0-9-]*:[0-9]+"/) {
+      split(substr($0, RSTART, RLENGTH - 1), parts, ":")
+      print parts[2], parts[3]
+    }' "$document")
 }
 
 sources=()
