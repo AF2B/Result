@@ -2,9 +2,44 @@
 
 Take the core and only the modules you use. Every artifact has the group `io.github.af2b` and the same version.
 
+## Align the versions
+
+`result-bom` arrives in version 9. Import it once, and declare the modules without a version, so they never drift apart:
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.af2b</groupId>
+      <artifactId>result-bom</artifactId>
+      <version>9</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+
+<dependencies>
+  <dependency>
+    <groupId>io.github.af2b</groupId>
+    <artifactId>result</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>io.github.af2b</groupId>
+    <artifactId>result-spring-boot</artifactId>
+  </dependency>
+</dependencies>
+```
+
+With Gradle, `implementation(platform("io.github.af2b:result-bom:9"))`. The BOM manages only the Result modules, not the libraries they work with, such as Spring or Jackson.
+
+## Every module
+
+
 | Artifact | What it adds | Java module | Since |
 |---|---|---|---|
 | [`result`](getting-started.md) | `Result` and its helpers, without dependencies | `io.github.af2b.result` | 1 |
+| [`result-bom`](modules.md#align-the-versions) | the version of every module, imported in dependency management | none, a POM | 9 |
 | [`result-spring-boot`](spring-boot.md) | Spring Boot auto-configuration of the Spring MVC or WebFlux module, and springdoc schemas | `io.github.af2b.result.spring.boot` | 6 |
 | [`result-spring`](spring-boot.md) | Spring MVC responses, errors as RFC 9457 problem details; `RestClient` responses read back as results | `io.github.af2b.result.spring` | 4 |
 | [`result-webflux`](spring-boot.md) | Spring WebFlux responses, the same as Spring MVC; `WebClient` responses read back as results | `io.github.af2b.result.webflux` | 6 |

@@ -80,6 +80,7 @@ check: ## everything the CI checks
 	$(MVN) -P release clean verify $(CLASSPATH_FILES) -Dgpg.skip
 	bash scripts/check-readme.sh
 	bash scripts/check-consumer.sh
+	bash scripts/check-bom.sh
 
 reproducible: ## build every jar twice and fail unless both builds are identical
 	bash scripts/check-reproducible.sh

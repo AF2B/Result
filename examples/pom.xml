@@ -29,6 +29,15 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- The application takes the versions of the Result modules from the BOM, as the guide
+           shows. -->
+      <dependency>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-bom</artifactId>
+        <version>${result.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.junit</groupId>
         <artifactId>junit-bom</artifactId>
@@ -50,12 +59,10 @@
     <dependency>
       <groupId>io.github.af2b</groupId>
       <artifactId>result-resilience4j</artifactId>
-      <version>${result.version}</version>
     </dependency>
     <dependency>
       <groupId>io.github.af2b</groupId>
       <artifactId>result-micrometer</artifactId>
-      <version>${result.version}</version>
     </dependency>
     <dependency>
       <groupId>io.github.resilience4j</groupId>
@@ -65,12 +72,10 @@
     <dependency>
       <groupId>io.github.af2b</groupId>
       <artifactId>result-spring</artifactId>
-      <version>${result.version}</version>
     </dependency>
     <dependency>
       <groupId>io.github.af2b</groupId>
       <artifactId>result-spring-boot</artifactId>
-      <version>${result.version}</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -154,7 +159,6 @@
             <path>
               <groupId>io.github.af2b</groupId>
               <artifactId>result-errorprone</artifactId>
-              <version>${result.version}</version>
             </path>
           </annotationProcessorPaths>
         </configuration>

@@ -19,5 +19,7 @@ for module in "${modules[@]}"; do
   install -m 644 "$module/pom.xml" "$module/target/$module-$version.pom"
   assets+=("$module/target/$module-$version"*)
 done
+install -D -m 644 result-bom/pom.xml "result-bom/target/result-bom-$version.pom"
+assets+=(result-bom/target/result-bom-"$version"*)
 
 gh release create "$tag" "${assets[@]}" --title "$tag" --notes-file "$notes" --verify-tag
