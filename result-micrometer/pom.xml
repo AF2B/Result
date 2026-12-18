@@ -13,7 +13,7 @@
   <artifactId>result-micrometer</artifactId>
 
   <name>Result for Micrometer</name>
-  <description>Counts the successes and errors of a Result by error type with Micrometer.</description>
+  <description>Counts and observes the successes and errors of a Result by error type with Micrometer.</description>
 
   <dependencies>
     <dependency>
@@ -24,5 +24,20 @@
       <groupId>io.micrometer</groupId>
       <artifactId>micrometer-core</artifactId>
     </dependency>
+    <!-- Micrometer core brings it; named here because this module uses it directly. -->
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-observation</artifactId>
+      <version>${micrometer.version}</version>
+    </dependency>
+    <!-- Micrometer before 1.14 annotates its observation API with JSR 305 meta-annotations and
+         does not bring them; javac warns when it cannot find them. Compile time only. -->
+    <dependency>
+      <groupId>com.google.code.findbugs</groupId>
+      <artifactId>jsr305</artifactId>
+      <version>${jsr305.version}</version>
+      <scope>provided</scope>
+    </dependency>
   </dependencies>
+
 </project>

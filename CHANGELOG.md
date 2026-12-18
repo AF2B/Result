@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-micrometer`: `ResultObservation` runs a step, now or later, inside a Micrometer observation tagged with `outcome` and `error.type`, so the timers and spans of an application tell a returned error from a success.
 - `result-webflux`: `ProblemMapper.localized` translates problems as in Spring MVC, in the locale of each exchange.
 - `result-spring`: `ProblemMapper.localized` translates the title and the detail of problems with a `MessageSource`, in the locale of the request, under the message codes that Spring uses for its own exceptions.
 - `result-spring-batch`: `BatchResults.processor` lets an item processor return a result, a fault-tolerant step skips the items whose result is an error up to its skip limit, and the skip listener of `BatchResults.onError` receives each of them with its error.

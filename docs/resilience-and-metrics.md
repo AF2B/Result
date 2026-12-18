@@ -64,4 +64,28 @@ static Result<Long, PriceError> counted(
 
 Every tag value becomes a time series, so name errors from a small, fixed set. A sealed interface already does that.
 
+## Observe a step
+
+`ResultObservation` runs a step inside a Micrometer `Observation`, which the handlers of the application turn into a timer, a span or both, and tags it with the outcome:
+
+```java
+import io.github.af2b.result.micrometer.ResultObservation;
+import io.micrometer.observation.ObservationRegistry;
+import java.util.function.Supplier;
+
+static Result<Long, PriceError> observed(
+    ObservationRegistry registry, Supplier<Result<Long, PriceError>> lookup) {
+  return ResultObservation.<PriceError>of(registry, "price.lookup").observe(lookup);
+}
+```
+
+| Key | Value |
+|---|---|
+| `outcome` | `success` or `error` |
+| `error.type` | the type of the error, named as for the counter; `none` on a success |
+
+The type of the error is not under `error`, as for the counter: the meter handler of Micrometer writes the exception there, `none` when the step returned. An error does not mark the observation as failed, since it is an expected outcome; an exception that the step throws does, as with any observation.
+
+`observeAsync` does the same for a step that returns a `CompletionStage`: the observation stops when the stage completes. In Spring Boot, give it the `ObservationRegistry` bean, and the timer and the span come with the actuator and the tracing bridge you already use.
+
 The [pre-invoice example](closing-a-pre-invoice.md) uses both modules together.

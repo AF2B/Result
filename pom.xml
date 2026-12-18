@@ -95,6 +95,7 @@
     <grpc.version>1.86.0</grpc.version>
     <graphql-java.version>26.2</graphql-java.version>
     <micrometer.version>1.18.0</micrometer.version>
+    <jsr305.version>3.0.2</jsr305.version>
     <javalin.version>7.3.0</javalin.version>
     <spring-kafka.version>4.2.1</spring-kafka.version>
     <spring-batch.version>6.1.1</spring-batch.version>
