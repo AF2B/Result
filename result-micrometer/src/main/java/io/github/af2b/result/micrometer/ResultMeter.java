@@ -54,7 +54,7 @@ public final class ResultMeter<E> {
    * @return the meter
    */
   public static <E> ResultMeter<E> of(MeterRegistry registry, String name) {
-    return of(registry, name, ResultMeter::typeOf);
+    return of(registry, name, ErrorTypes::typeOf);
   }
 
   /**
@@ -96,13 +96,5 @@ public final class ResultMeter<E> {
                     .tag(ERROR_TAG, Objects.requireNonNull(errorType.apply(error), "error type")));
     counter.register(registry).increment();
     return result;
-  }
-
-  private static String typeOf(Object error) {
-    if (error instanceof Enum<?> constant) {
-      return constant.name();
-    }
-    var simpleName = error.getClass().getSimpleName();
-    return simpleName.isEmpty() ? error.getClass().getName() : simpleName;
   }
 }
