@@ -22,7 +22,7 @@ make check
 make mutation
 ```
 
-`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, checks the examples of `README.md` and `docs/` and uses the jars as a consumer would. `make reproducible`, `make native` and `make fuzz-build` run in CI too, along with CodeQL and a ClusterFuzzLite run on every pull request.
+`make check` compiles with Error Prone and NullAway, where any warning fails, runs the tests, builds the Javadoc, checks the examples of `README.md` and `docs/`, uses the jars as a consumer would, and checks that `result-bom` manages every module. `make reproducible`, `make native` and `make fuzz-build` run in CI too, along with CodeQL and a ClusterFuzzLite run on every pull request.
 
 A change that claims to be faster or to allocate less comes with numbers from `make bench`. A change that allocates more on purpose runs `make bench-baseline` and says why in its description; otherwise `make bench-alloc` fails in CI.
 
@@ -42,7 +42,7 @@ A change that claims to be faster or to allocate less comes with numbers from `m
 | `make format` | formats the code with google-java-format, and the Kotlin code with ktfmt |
 | `make lint` | fails on unformatted code |
 | `make docs` | builds the Javadoc; any warning fails |
-| `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, checks the examples of the documentation and uses the jars as a consumer |
+| `make check` | compiles with Error Prone and NullAway, tests, builds the jars Maven Central receives, checks the examples of the documentation, uses the jars as a consumer and checks that the BOM manages every module |
 | `make reproducible` | builds every jar twice and fails unless both builds are identical |
 | `make native` | runs the JSON, Resilience4j, gRPC and Micrometer modules in a GraalVM native image; needs `native-image` |
 | `make site` | builds the site from `docs/` into `target/site`; needs [Babashka](https://babashka.org) |
@@ -67,7 +67,7 @@ The guides are the Markdown files of `docs/`. `make check` keeps their examples 
 
 ## Modules
 
-The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/` or `result-spring/`, and the root `pom.xml` lists every module and holds every version. A new module is also added to `scripts/modules.sh`, which the release scripts read, and to `scripts/check-consumer.sh`. When it needs a library the others do not, its oldest supported version goes into `OLDEST` in the `Makefile` and into the table of `docs/compatibility.md`.
+The core, `result/`, depends on nothing. Code that needs a library goes in its own module next to it, such as `result-jackson/` or `result-spring/`, and the root `pom.xml` lists every module and holds every version. A new module is also added to `scripts/modules.sh`, which the release scripts read, to `scripts/check-consumer.sh`, and to the dependency management of `result-bom/pom.xml`, which `make check` compares with `scripts/modules.sh`. When it needs a library the others do not, its oldest supported version goes into `OLDEST` in the `Makefile` and into the table of `docs/compatibility.md`.
 
 `result-kotlin` is written in Kotlin and formatted with ktfmt. Its Javadoc jar comes from Dokka, in the `release` profile.
 
