@@ -24,6 +24,8 @@ implementation("io.github.af2b:result:8")
 
 If your project uses Java modules, add `requires io.github.af2b.result;` to `module-info.java`.
 
+The guides follow the main branch. What the [changelog](https://github.com/AF2B/Result/blob/main/CHANGELOG.md) lists under *Unreleased* arrives in the next version; the latest published version is 8.
+
 ## Name what can go wrong
 
 Write one sealed interface for the errors, with a record for each way to fail. Each record carries what the caller needs to react:

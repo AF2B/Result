@@ -59,6 +59,7 @@ sed -i -E "s#<result.version>[^<]*</result.version>#<result.version>$next</resul
 
 # The documentation installs the release.
 sed -i -E "s#<version>[0-9]+</version>#<version>$released</version>#; \
-  s#(io\.github\.af2b:result[a-z0-9-]*):[0-9]+\"#\1:$released\"#" README.md docs/*.md
+  s#(io\.github\.af2b:result[a-z0-9-]*):[0-9]+\"#\1:$released\"#; \
+  s#latest published version is [0-9]+#latest published version is $released#" README.md docs/*.md
 
 echo "Development moved to $next; the API is compared with $released."
