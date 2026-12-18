@@ -1,6 +1,6 @@
 # HTTP clients
 
-A service that calls another one gets three kinds of answer: the value it asked for, an error the other service describes, or no answer at all. `result-http` reads all three from the HTTP client of the JDK as a result, so the caller handles them in one `switch` instead of checking a status and catching exceptions.
+A service that calls another one gets three kinds of answer: the value it asked for, an error the other service describes, or no answer at all. `result-http` reads all three from the HTTP client of the JDK as a result, and `result-spring` and `result-webflux` read the first two from the `RestClient` and the `WebClient` of Spring. The caller handles them in one `switch` instead of checking a status and catching exceptions.
 
 ```xml
 <dependency>
@@ -106,9 +106,47 @@ static CompletionStage<Result<Member, MemberError>> memberLater(
 }
 ```
 
+## Spring RestClient
+
+`result-spring` reads the responses of a `RestClient` the same way. `ResultExchanges.toResult` reads the body of a `2xx` response with the converters of the client, and reads any other response as a problem detail. A `ProblemReader` turns the problem into your error: it is the inverse of the `ProblemMapper` that answers errors on the server side.
+
+```java
+import io.github.af2b.result.spring.ProblemReader;
+import io.github.af2b.result.spring.ResultExchanges;
+import org.springframework.web.client.RestClient;
+
+static final ProblemReader<MemberError> REFUSED =
+    problem ->
+        new Refused(new Problem(problem.getStatus(), String.valueOf(problem.getDetail())));
+
+static Result<Member, MemberError> memberWithSpring(RestClient members, String id) {
+  return members
+      .get()
+      .uri("{id}", id)
+      .exchange(ResultExchanges.toResult(Member.class, REFUSED));
+}
+```
+
+A body that is not JSON, or no body, gives the bare problem of the status, so a `503` from a proxy still becomes an error. A value of type `Unit` ignores the body, for a `204 No Content`. A request that gets no response still throws the `ResourceAccessException` of Spring; `Result.attempt(ResourceAccessException.class, ...)` makes it an error.
+
+## Spring WebClient
+
+`result-webflux` has the same `ProblemReader` and `ResultExchanges` for `exchangeToMono`:
+
+```java from=result-webflux/src/test/java/io/github/af2b/result/webflux/snippets/ClientSnippetsTest.java
+    ProblemReader<MemberError> errors = problem -> memberError(id, problem);
+    Mono<Result<Member, MemberError>> member =
+        members
+            .get()
+            .uri("/members/{id}", id)
+            .exchangeToMono(ResultExchanges.toResult(Member.class, errors));
+```
+
+It reads the extension members of a problem detail, such as the `violations` that the [Spring Boot guide](spring-boot.md) adds, into its properties.
+
 ## Try it
 
-This stand-in for the member service answers one member and one problem detail. The client reads the three kinds of answer:
+This stand-in for the member service answers one member and one problem detail. The HTTP client of the JDK and the `RestClient` of Spring read them, and then the JDK client finds no server:
 
 ```java
 import com.sun.net.httpserver.HttpExchange;
@@ -144,6 +182,11 @@ public static void main(String[] args) throws Exception {
   try (var client = HttpClient.newHttpClient()) {
     System.out.println(describe(member(client, members, "M-001")));
     System.out.println(describe(member(client, members, "M-999")));
+
+    var spring = RestClient.create(members.toString());
+    System.out.println(describe(memberWithSpring(spring, "M-001")));
+    System.out.println(describe(memberWithSpring(spring, "M-999")));
+
     server.stop(0);
     var answered = describe(member(client, members, "M-001"));
     System.out.println(answered.substring(0, answered.indexOf(':')));
@@ -152,6 +195,8 @@ public static void main(String[] args) throws Exception {
 ```
 
 ```text output
+M-001 is on BASIC
+404: No member M-999
 M-001 is on BASIC
 404: No member M-999
 try again later
