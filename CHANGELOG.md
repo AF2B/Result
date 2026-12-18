@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-javalin`: `JavalinResults` turns a Javalin 7 handler that returns a result, now or later, into a handler that answers the value as JSON and the error as the problem detail that an `ErrorMapper` gives.
 - `result-http`: `HttpResults` reads a response of the HTTP client of the JDK as a result, the body of a success as the value and the body of any other response as the error, and `send` returns a request that gets no response as an error.
 - Guides for every module in `docs/`, with examples that the build compiles and, where a guide shows an output, runs.
 - An example API in `examples/` enrolls members with Spring Boot and answers its errors as problem details; its tests call it over HTTP.
