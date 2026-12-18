@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ### Added
 
+- `result-grpc`: `GrpcResults.attemptAsync` makes a unary call with an asynchronous stub and gives its answer, or the `Status` of a failed call, as the stage of a result.
 - `result-assertj`: `hasErrorInstanceOf` checks the case of an error, such as one record of a sealed interface, without comparing its fields.
 - `result-micrometer`: `ResultObservation` runs a step, now or later, inside a Micrometer observation tagged with `outcome` and `error.type`, so the timers and spans of an application tell a returned error from a success.
 - `result-webflux`: `ProblemMapper.localized` translates problems as in Spring MVC, in the locale of each exchange.
