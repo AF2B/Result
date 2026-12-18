@@ -78,8 +78,11 @@ public final class JavalinResults {
     Objects.requireNonNull(result, "result");
     Objects.requireNonNull(errors, "errors");
     switch (result) {
-      case Result.Ok<T, E>(var value) when value == Unit.INSTANCE ->
-          context.status(HttpStatus.NO_CONTENT);
+      case Result.Ok<T, E>(var value) when value == Unit.INSTANCE -> {
+        context.status(HttpStatus.NO_CONTENT);
+        // No content has no type: Javalin sets its default one on every answer beforehand.
+        context.res().setContentType(null);
+      }
       case Result.Ok<T, E>(var value) -> context.json(value);
       case Result.Err<T, E>(var error) -> {
         var problem = Objects.requireNonNull(errors.toProblem(error), "problem");
