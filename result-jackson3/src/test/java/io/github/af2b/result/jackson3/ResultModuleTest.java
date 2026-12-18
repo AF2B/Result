@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.af2b.result.Result;
+import io.github.af2b.result.Unit;
 import java.util.List;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
@@ -60,6 +61,15 @@ class ResultModuleTest {
     assertEquals(
         Result.err(new Problem("E1")),
         mapper.readValue("{\"err\":{\"code\":\"E1\"}}", POINT_OR_PROBLEM));
+  }
+
+  @Test
+  void writesUnitByItsName() {
+    var json = mapper.writeValueAsString(Result.ok(Unit.INSTANCE));
+    assertEquals("{\"ok\":\"INSTANCE\"}", json);
+    assertEquals(
+        Result.ok(Unit.INSTANCE),
+        mapper.readValue(json, new TypeReference<Result<Unit, String>>() {}));
   }
 
   @Test

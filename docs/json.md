@@ -53,6 +53,8 @@ static final ObjectMapper MAPPER =
     new ObjectMapper().registerModule(new ResultModule());
 ```
 
+A success without a value, `Result<Unit, E>`, is `{"ok":"INSTANCE"}`: a client in another language reads the `ok` member and ignores its value.
+
 ## What is rejected
 
 Reading fails for any other shape, for a `null` inside a result, and for a JSON `null` or a missing field where a result is expected. A result is never `null`.
