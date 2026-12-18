@@ -12,7 +12,7 @@ readonly expected_core="Err[error=NonEmptyList[head=second, tail=[third]]]"
 readonly expected_json='{"ok":1} {"err":"x"}'
 readonly expected_extras="Right(1) 204 NO_CONTENT 2"
 readonly expected_web="204 NO_CONTENT 404 1 2"
-readonly expected_integrations="1.0 a Ok[value=b] 3 true k 2"
+readonly expected_integrations="1.0 a Ok[value=b] 3 true Not Found k 2"
 
 # The jar of a module, without its sources and Javadoc.
 module_jar() {
@@ -226,6 +226,7 @@ module demo {
   requires io.github.af2b.result.graphql;
   requires io.github.af2b.result.grpc;
   requires io.github.af2b.result.http;
+  requires io.github.af2b.result.javalin;
   requires io.github.af2b.result.micrometer;
   requires io.github.af2b.result.resilience4j;
   requires io.github.af2b.result.spring.kafka;
@@ -242,6 +243,7 @@ import io.github.af2b.result.Result;
 import io.github.af2b.result.graphql.GraphQLResults;
 import io.github.af2b.result.grpc.GrpcResults;
 import io.github.af2b.result.http.HttpResults;
+import io.github.af2b.result.javalin.Problem;
 import io.github.af2b.result.micrometer.ResultMeter;
 import io.github.af2b.result.resilience4j.ResultCircuitBreakers;
 import io.github.af2b.result.resilience4j.ResultRetries;
@@ -276,6 +278,8 @@ public final class Main {
                     java.net.http.HttpResponse.BodyHandlers.ofString())
                 != null)
             + " "
+            + Problem.of(404, null).title()
+            + " "
             + KafkaResults.requireOk(Result.ok("k"))
             + " "
             + loaded.length);
@@ -285,7 +289,7 @@ JAVA
 
 integrations_path="$core"
 for module in result-spring-tx result-resilience4j result-grpc result-graphql result-micrometer \
-  result-http result-spring-kafka; do
+  result-http result-javalin result-spring-kafka; do
   integrations_path+=":$(module_jar "$module"):$(runtime_path "$module")"
 done
 readonly integrations_path

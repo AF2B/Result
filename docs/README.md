@@ -21,6 +21,7 @@ Start with [Getting started](getting-started.md). Each guide solves one problem 
 |---|---|
 | [Spring Boot](spring-boot.md) | Spring MVC, WebFlux, transactions, OpenAPI and tests |
 | [Jakarta REST](jakarta-rest.md) | Jersey, RESTEasy and Quarkus |
+| [Javalin](javalin.md) | Javalin 7 handlers |
 | [HTTP clients](http-clients.md) | the HTTP client of the JDK |
 | [Kafka](kafka.md) | Spring for Apache Kafka listeners and dead-letter topics |
 | [JSON](json.md) | Jackson 2 and Jackson 3 |

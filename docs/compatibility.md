@@ -31,6 +31,7 @@ Each module supports these versions of its libraries and newer ones in the same 
 | gRPC | 1.60.0 |
 | GraphQL Java | 22.0 |
 | Micrometer | 1.13.0 |
+| Javalin | 7.0.0 |
 | Spring for Apache Kafka | 4.0.0 |
 
 The policy does not cover packages that a module does not export, the text of `toString` and of exception messages, or the tests and benchmarks.
