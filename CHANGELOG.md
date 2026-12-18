@@ -64,6 +64,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `result-jackson` and `result-jackson3` ship the GraalVM reachability metadata of `NonEmptyList`, which Jackson builds by reflection: reading one in a native image no longer fails with `Cannot construct instance`.
 - `result-spring` and `result-webflux`: `ProblemMapper.errorResponses` and `responseStatuses` answer `500` for an error whose status is not an error, such as a `ResponseStatusException` of a redirect, instead of a success or a redirect with a problem body, as `result-jaxrs` and `result-javalin` do.
 - `result-resilience4j`: a retry built by `ResultRetries.retryingErrors` returns the value of a step that gives no result, instead of failing with a `ClassCastException`, as the circuit breaker of `ResultCircuitBreakers` already did.
+- `result-spring-boot` logs a warning at startup when the application declares `ProblemMapper` beans of one error type and none of `Object`, instead of answering every error with the default problems without a word.
 
 ## [8] - 2026-12-14
 

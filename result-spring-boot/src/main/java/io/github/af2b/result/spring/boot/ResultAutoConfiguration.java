@@ -5,9 +5,13 @@ import io.github.af2b.result.jackson3.ResultModule;
 import io.github.af2b.result.spring.ResultResponseAdvice;
 import io.github.af2b.result.spring.tx.ResultRollbackAdvisor;
 import io.github.af2b.result.webflux.ResultResponseHandler;
+import java.util.Arrays;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springdoc.core.customizers.GlobalOperationComponentsCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -58,6 +62,21 @@ public class ResultAutoConfiguration {
   /** Built by Spring Boot. */
   public ResultAutoConfiguration() {}
 
+  private static final Log LOG = LogFactory.getLog(ResultAutoConfiguration.class);
+
+  // Only a ProblemMapper<Object> describes the errors of every controller. A mapper of one error
+  // type is left out, and the errors would answer the default problems without a word.
+  private static void warnOfNarrowMappers(ListableBeanFactory beans, Class<?> mapperType) {
+    String[] narrow = beans.getBeanNamesForType(mapperType);
+    if (narrow.length > 0) {
+      LOG.warn(
+          "No ProblemMapper<Object> bean, so errors answer the problems of"
+              + " ProblemMapper.responseStatuses(). The ProblemMapper beans "
+              + Arrays.toString(narrow)
+              + " describe one error type only: declare a ProblemMapper<Object>.");
+    }
+  }
+
   @Configuration(proxyBeanMethods = false)
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
   @ConditionalOnClass(name = "io.github.af2b.result.spring.ResultResponseAdvice")
@@ -66,9 +85,13 @@ public class ResultAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     ResultResponseAdvice resultResponseAdvice(
-        ObjectProvider<io.github.af2b.result.spring.ProblemMapper<Object>> mappers) {
+        ObjectProvider<io.github.af2b.result.spring.ProblemMapper<Object>> mappers,
+        ListableBeanFactory beans) {
       return new ResultResponseAdvice(
-          mappers.getIfAvailable(io.github.af2b.result.spring.ProblemMapper::responseStatuses));
+          mappers.getIfAvailable(() -> {
+            warnOfNarrowMappers(beans, io.github.af2b.result.spring.ProblemMapper.class);
+            return io.github.af2b.result.spring.ProblemMapper.responseStatuses();
+          }));
     }
   }
 
@@ -83,12 +106,16 @@ public class ResultAutoConfiguration {
         ServerCodecConfigurer serverCodecConfigurer,
         RequestedContentTypeResolver webFluxContentTypeResolver,
         ReactiveAdapterRegistry webFluxAdapterRegistry,
-        ObjectProvider<io.github.af2b.result.webflux.ProblemMapper<Object>> mappers) {
+        ObjectProvider<io.github.af2b.result.webflux.ProblemMapper<Object>> mappers,
+        ListableBeanFactory beans) {
       return new ResultResponseHandler(
           serverCodecConfigurer.getWriters(),
           webFluxContentTypeResolver,
           webFluxAdapterRegistry,
-          mappers.getIfAvailable(io.github.af2b.result.webflux.ProblemMapper::responseStatuses));
+          mappers.getIfAvailable(() -> {
+            warnOfNarrowMappers(beans, io.github.af2b.result.webflux.ProblemMapper.class);
+            return io.github.af2b.result.webflux.ProblemMapper.responseStatuses();
+          }));
     }
   }
 

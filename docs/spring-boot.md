@@ -47,7 +47,7 @@ A success has the status of `@ResponseStatus`, or `200 OK` without one. `Unit` i
 
 ## Map each error once
 
-Declare one `ProblemMapper<Object>` bean. The `switch` over the sealed error has no `default`, so a new error does not compile until you decide how it answers:
+Declare one `ProblemMapper<Object>` bean. A `ProblemMapper` of one error type, such as `ProblemMapper<OrderError>`, is not used for the controllers, and the application logs a warning at startup when it finds only those. The `switch` over the sealed error has no `default`, so a new error does not compile until you decide how it answers:
 
 ```java from=examples/src/main/java/io/github/af2b/result/examples/members/Problems.java
   @Bean
