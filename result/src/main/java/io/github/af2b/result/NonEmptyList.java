@@ -164,6 +164,21 @@ public record NonEmptyList<T>(T head, List<T> tail) implements Iterable<T>, Seri
   }
 
   /**
+   * Puts one element before the others, such as the newest error in front of the older ones.
+   *
+   * @param element the element to put first
+   * @return the element followed by this list
+   * @since 9
+   */
+  public NonEmptyList<T> prepend(T element) {
+    Objects.requireNonNull(element, "element");
+    var rest = new ArrayList<T>(tail.size() + HEAD_SIZE);
+    rest.add(head);
+    rest.addAll(tail);
+    return new NonEmptyList<>(element, rest);
+  }
+
+  /**
    * Reads the last element. A list is never empty, so there is always one.
    *
    * @return the last element, which is the head when there is one element

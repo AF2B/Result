@@ -14,7 +14,7 @@ Every operation by what it does. The [Javadoc](https://javadoc.io/doc/io.github.
 | observe | `peek`, `peekError` |
 | consume | `fold`, `getOrElse`, `orElseThrow`, `toOptional`, `errorOptional`, `stream`, `isOk`, `isErr`, `ifOk`, `ifErr`, `ifOkOrElse` |
 | recover | `recover`, `orElse` |
-| `NonEmptyList` | `of`, `from`, `toNonEmptyList`, `map`, `flatMap`, `filter`, `append`, `concat`, `reduce`, `last`, `stream`, `sorted`, `distinct`, `zip`, `groupBy` |
+| `NonEmptyList` | `of`, `from`, `toNonEmptyList`, `map`, `flatMap`, `filter`, `append`, `prepend`, `concat`, `reduce`, `last`, `stream`, `sorted`, `distinct`, `zip`, `groupBy` |
 
 ## Rules
 

@@ -76,6 +76,13 @@ class NonEmptyListTest {
   }
 
   @Test
+  void prependAddsAtTheStart() {
+    assertEquals(new NonEmptyList<>(9, List.of(1)), SINGLE.prepend(9));
+    assertEquals(new NonEmptyList<>(9, List.of(1, 2, 3)), THREE.prepend(9));
+    assertThrows(NullPointerException.class, () -> SINGLE.prepend(null));
+  }
+
+  @Test
   void lastReadsTheFinalElement() {
     assertEquals(1, SINGLE.last());
     assertEquals(3, THREE.last());
