@@ -32,7 +32,9 @@ public record Enrollment(@Nullable String id, @Nullable String plan, @Nullable S
   }
 
   private static Result<String, Violation> required(String field, @Nullable String value) {
-    return Result.ofNullable(value, () -> new Violation.Missing(field));
+    // A blank field is as missing as an absent one.
+    return Result.<String, Violation>ofNullable(value, () -> new Violation.Missing(field))
+        .filter(text -> !text.isBlank(), blank -> new Violation.Missing(field));
   }
 
   private static Result<LocalDate, Violation> date(String text) {
