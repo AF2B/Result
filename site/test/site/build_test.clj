@@ -2,6 +2,7 @@
   (:require
    [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]
+   [nextjournal.markdown :as md]
    [site.build :as build]
    [site.content :as content]
    [site.home :as home]
@@ -98,3 +99,16 @@
          (markdown/resolve-link "../" "../SECURITY.md")))
   (is (= "https://openjdk.org" (markdown/resolve-link "" "https://openjdk.org")))
   (is (= "#here" (markdown/resolve-link "../" "#here"))))
+
+(deftest text-separates-blocks-test
+  (testing "cells, rows and list items are separate words"
+    (is (= "a b c d"
+           (content/text (md/parse "| a | b |\n|---|---|\n| c | d |"))))
+    (is (= "one two"
+           (content/text (md/parse "- one\n- two")))))
+  (testing "inline code and emphasis stay inside their sentence"
+    (is (= "use partition here"
+           (content/text (md/parse "use `partition` here"))))
+    (is (= "toPartition"
+           (content/text (md/parse "`to`**Partition**"))))))
+
