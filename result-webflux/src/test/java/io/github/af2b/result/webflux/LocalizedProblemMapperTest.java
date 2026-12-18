@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import java.net.URI;
 import java.util.Locale;
@@ -74,6 +75,22 @@ class LocalizedProblemMapperTest {
     assertEquals("Pedido fechado", problem.getTitle());
     assertEquals("O pedido 7 está fechado.", problem.getDetail());
     assertEquals(HttpStatus.CONFLICT.value(), problem.getStatus());
+  }
+
+  @Test
+  void anErrorInAContextTakesTheMessagesOfTheErrorItWraps() {
+    LocaleContextHolder.setLocale(PORTUGUESE);
+    ProblemMapper<ErrorContext<OrderError>> inContext =
+        context -> ORDERS.toProblem(context.error());
+    var problem =
+        inContext
+            .localized(
+                messages(), context -> new Object[] {((OrderError.Closed) context.error()).id()})
+            .toProblem(
+                ErrorContext.<OrderError>of(new OrderError.Closed(7), "closing")
+                    .within("checkout"));
+    assertEquals("Pedido fechado", problem.getTitle());
+    assertEquals("O pedido 7 está fechado.", problem.getDetail());
   }
 
   @Test

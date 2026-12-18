@@ -39,9 +39,10 @@ public interface ProblemMapper<E> {
    *
    * <p>The codes are those of Spring, named after the class of the error: {@code
    * problemDetail.title.} and {@code problemDetail.} followed by its binary name, such as {@code
-   * problemDetail.com.example.OrderError$Closed}. A message replaces the title or the detail of the
-   * problem; without one, the problem stays as this mapper gives it. The locale is that of {@link
-   * LocaleContextHolder}, which Spring MVC sets from the request.
+   * problemDetail.com.example.OrderError$Closed}; an {@link ErrorContext} takes the codes of the
+   * error it wraps. A message replaces the title or the detail of the problem; without one, the
+   * problem stays as this mapper gives it. The locale is that of {@link LocaleContextHolder}, which
+   * Spring MVC sets from the request.
    *
    * @param messages the messages, such as the {@code MessageSource} bean of the application
    * @return a mapper that translates the problems of this one
