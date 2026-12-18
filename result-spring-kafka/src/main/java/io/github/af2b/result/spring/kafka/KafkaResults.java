@@ -1,5 +1,6 @@
 package io.github.af2b.result.spring.kafka;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -32,7 +33,10 @@ import org.springframework.kafka.listener.MessageListener;
  */
 public final class KafkaResults {
 
-  /** The header of a dead letter that holds the class name of the error. */
+  /**
+   * The header of a dead letter that holds the class name of the error. An error wrapped by {@link
+   * ErrorContext} is named by the error it wraps.
+   */
   public static final String ERROR_TYPE_HEADER = "result_error_type";
 
   /** The header of a dead letter that holds the description of the error, when one is given. */
@@ -142,12 +146,23 @@ public final class KafkaResults {
 
   private static Headers headers(Object error, Function<Object, @Nullable String> describe) {
     var headers = new RecordHeaders();
-    headers.add(ERROR_TYPE_HEADER, utf8(error.getClass().getName()));
+    headers.add(ERROR_TYPE_HEADER, utf8(withoutContext(error).getClass().getName()));
     var description = describe.apply(error);
     if (description != null) {
       headers.add(ERROR_HEADER, utf8(description));
     }
     return headers;
+  }
+
+  // An ErrorContext is named by the error it wraps: a consumer of the dead letters sorts them by
+  // the
+  // kind of error, not by the steps that led to it.
+  private static Object withoutContext(Object error) {
+    Object named = error;
+    while (named instanceof ErrorContext<?> context) {
+      named = context.error();
+    }
+    return named;
   }
 
   private static byte[] utf8(String text) {
