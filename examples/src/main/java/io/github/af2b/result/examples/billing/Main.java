@@ -7,6 +7,7 @@ import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 
@@ -14,6 +15,8 @@ import java.util.Map;
 public final class Main {
 
   private static final int ATTEMPTS = 3;
+  private static final YearMonth NOVEMBER = YearMonth.of(2026, 11);
+  private static final YearMonth DECEMBER = YearMonth.of(2026, 12);
   private static final Map<String, Cents> PRICES =
       Map.of("BASIC", new Cents(45_000), "PREMIUM", new Cents(120_000));
 
@@ -38,9 +41,9 @@ public final class Main {
         new PreInvoiceClosing(prices, retry, ResultMeter.of(registry, "billing.preinvoice.close"));
 
     var basic = new Member("M-001", "BASIC");
-    System.out.println(closing.close("2026-11", List.of(basic, new Member("M-002", "PREMIUM"))));
+    System.out.println(closing.close(NOVEMBER, List.of(basic, new Member("M-002", "PREMIUM"))));
     closing
-        .close("2026-12", List.of(basic, new Member("M-003", "GOLD")))
+        .close(DECEMBER, List.of(basic, new Member("M-003", "GOLD")))
         .ifErr(error -> System.out.println(error.describe()));
   }
 }
