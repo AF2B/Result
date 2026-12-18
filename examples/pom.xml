@@ -23,7 +23,7 @@
     <resources.plugin.version>3.5.0</resources.plugin.version>
     <clean.plugin.version>3.5.0</clean.plugin.version>
     <install.plugin.version>3.2.0</install.plugin.version>
-    <surefire.plugin.version>3.6.1</surefire.plugin.version>
+    <surefire.plugin.version>3.7.0</surefire.plugin.version>
   </properties>
 
   <dependencyManagement>
