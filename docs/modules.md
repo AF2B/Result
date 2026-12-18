@@ -12,6 +12,7 @@ Take the core and only the modules you use. Every artifact has the group `io.git
 | [`result-jaxrs`](jakarta-rest.md) | Jakarta REST responses, for Jersey, RESTEasy or Quarkus | `io.github.af2b.result.jaxrs` | 6 |
 | [`result-grpc`](grpc-and-graphql.md) | gRPC calls answered from a result, failed calls read as one | `io.github.af2b.result.grpc` | 7 |
 | [`result-graphql`](grpc-and-graphql.md) | GraphQL Java fields answered from a result, for Spring for GraphQL too | `io.github.af2b.result.graphql` | 7 |
+| [`result-http`](http-clients.md) | the HTTP client of the JDK: a response read as a success or a typed error | `io.github.af2b.result.http` | 9 |
 | [`result-jackson3`](json.md) | JSON with Jackson 3 | `io.github.af2b.result.jackson3` | 3 |
 | [`result-jackson`](json.md) | JSON with Jackson 2 | `io.github.af2b.result.jackson` | 3 |
 | [`result-validation`](validation-and-vavr.md) | Jakarta Validation violations as a result | `io.github.af2b.result.validation` | 4 |

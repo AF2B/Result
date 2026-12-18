@@ -56,6 +56,7 @@
     <module>result-grpc</module>
     <module>result-graphql</module>
     <module>result-micrometer</module>
+    <module>result-http</module>
   </modules>
 
   <properties>
@@ -169,6 +170,11 @@
       <dependency>
         <groupId>io.github.af2b</groupId>
         <artifactId>result-micrometer</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.af2b</groupId>
+        <artifactId>result-http</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
