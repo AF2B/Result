@@ -1,5 +1,6 @@
 package io.github.af2b.result.assertj;
 
+import io.github.af2b.result.ErrorContext;
 import io.github.af2b.result.Result;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -28,6 +29,11 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
       "%nExpecting the error:%n  %s%nto be:%n  %s%nbut it was not";
   private static final String EXPECTED_ERROR_TYPE =
       "%nExpecting the error:%n  %s%nto be an instance of:%n  %s%nbut it was not";
+  private static final String EXPECTED_ROOT_ERROR =
+      "%nExpecting the error inside every context of:%n  %s%nto be:%n  %s%nbut it was:%n  %s";
+  private static final String EXPECTED_ROOT_ERROR_TYPE =
+      "%nExpecting the error inside every context of:%n  %s%nto be an instance of:%n  %s%nbut it"
+          + " was:%n  %s";
 
   private ResultAssert(Result<T, E> actual) {
     super(actual, ResultAssert.class);
@@ -154,6 +160,49 @@ public final class ResultAssert<T, E> extends AbstractAssert<ResultAssert<T, E>,
     Objects.requireNonNull(requirements, "requirements");
     hasErrorInstanceOf(type);
     requirements.accept(type.cast(actual.errorOptional().orElseThrow()));
+    return this;
+  }
+
+  /**
+   * Checks that the result is a failure whose error, inside every {@link ErrorContext} that wraps
+   * it, is the given one, whatever steps the contexts name. An error without a context is its own
+   * root.
+   *
+   * @param expected the error inside the contexts, compared with {@code equals}, or element by
+   *     element for arrays as AssertJ does
+   * @return these assertions
+   * @since 9
+   */
+  public ResultAssert<T, E> hasRootError(Object expected) {
+    Objects.requireNonNull(expected, "expected");
+    E error = errorOrFail();
+    Object root = ErrorContext.rootOf(error);
+    if (!Objects.deepEquals(root, expected)) {
+      throw failure(EXPECTED_ROOT_ERROR, shown(error), shown(expected), shown(root));
+    }
+    return this;
+  }
+
+  /**
+   * Checks that the result is a failure whose error, inside every {@link ErrorContext} that wraps
+   * it, is an instance of a type, then runs more assertions on that error as that type.
+   *
+   * @param type the type of the error inside the contexts, subtypes included
+   * @param requirements the assertions on that error
+   * @param <C> the type of the error inside the contexts
+   * @return these assertions
+   * @since 9
+   */
+  public <C> ResultAssert<T, E> hasRootErrorSatisfying(
+      Class<C> type, Consumer<? super C> requirements) {
+    Objects.requireNonNull(type, "type");
+    Objects.requireNonNull(requirements, "requirements");
+    E error = errorOrFail();
+    Object root = ErrorContext.rootOf(error);
+    if (!type.isInstance(root)) {
+      throw failure(EXPECTED_ROOT_ERROR_TYPE, shown(error), type.getName(), shown(root));
+    }
+    requirements.accept(type.cast(root));
     return this;
   }
 

@@ -98,6 +98,66 @@ class ResultAssertTest {
   }
 
   @Test
+  void checksTheErrorInsideEveryContext() {
+    var missing = new MemberError.NotFound("M-999");
+    var nested =
+        Result.<Integer, MemberError>err(missing).context("loading member").context("enrolling");
+    var onNested = ResultAssert.assertThat(nested);
+    assertSame(onNested, onNested.hasRootError(missing));
+    var plain = ResultAssert.assertThat(Result.<Integer, MemberError>err(missing));
+    assertSame(plain, plain.hasRootError(missing));
+
+    AssertionError other =
+        assertThrows(
+            AssertionError.class, () -> onNested.hasRootError(new MemberError.Enrolled("M-999")));
+    assertEquals(
+        String.format(
+            "%nExpecting the error inside every context of:%n  %s%nto be:%n  Enrolled[id=M-999]"
+                + "%nbut it was:%n  NotFound[id=M-999]",
+            nested.errorOptional().orElseThrow()),
+        other.getMessage());
+    AssertionError notErr =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                ResultAssert.assertThat(Result.<Integer, MemberError>ok(VALUE))
+                    .hasRootError(missing));
+    assertEquals(
+        String.format("%nExpecting a failure but was:%n  Ok[value=7]"), notErr.getMessage());
+    assertThrows(NullPointerException.class, () -> onNested.hasRootError(null));
+  }
+
+  @Test
+  void checksTheFieldsOfTheErrorInsideEveryContext() {
+    var nested =
+        Result.<Integer, MemberError>err(new MemberError.NotFound("M-999")).context("loading");
+    var onNested = ResultAssert.assertThat(nested);
+    var seen = new ArrayList<String>();
+    assertSame(
+        onNested,
+        onNested.hasRootErrorSatisfying(MemberError.NotFound.class, error -> seen.add(error.id())));
+    assertEquals(List.of("M-999"), seen);
+
+    AssertionError other =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                onNested.hasRootErrorSatisfying(MemberError.Enrolled.class, error -> seen.clear()));
+    assertEquals(
+        String.format(
+            "%nExpecting the error inside every context of:%n  %s%nto be an instance of:%n  %s%nbut"
+                + " it was:%n  NotFound[id=M-999]",
+            nested.errorOptional().orElseThrow(), MemberError.Enrolled.class.getName()),
+        other.getMessage());
+    assertEquals(List.of("M-999"), seen);
+    assertThrows(
+        NullPointerException.class, () -> onNested.hasRootErrorSatisfying(null, error -> {}));
+    assertThrows(
+        NullPointerException.class,
+        () -> onNested.hasRootErrorSatisfying(MemberError.NotFound.class, null));
+  }
+
+  @Test
   void checksTheFieldsOfOneCaseOfTheError() {
     var notFound = Result.<Integer, MemberError>err(new MemberError.NotFound("M-999"));
     var onFailure = ResultAssert.assertThat(notFound);
