@@ -57,6 +57,18 @@ static Result<String, QuoteError> planForQuote(
 
 `mapErrorTo(QuoteError.class, ...)` reads better when the callee's error is already a case of the wider type.
 
+## Recover from one case
+
+When only one case has a fallback, recover from that case and keep the others as errors. A plan that does not exist falls back to the basic plan, while a closed plan stays an error the caller handles:
+
+```java
+static Result<String, PlanError> planOrBasic(Map<String, String> plans, String code) {
+  return findPlan(plans, code).recover(UnknownPlan.class, unknown -> "BASIC");
+}
+```
+
+`ResultStages.recover(stage, UnknownPlan.class, ...)` does the same once a stage completes, and `hasErrorSatisfying(PlanClosed.class, ...)` of `result-assertj` checks the fields of one case in a test.
+
 ## Say where it happened
 
 An error says what went wrong; `context` adds where, without the cost of a stack trace:
