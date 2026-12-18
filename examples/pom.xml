@@ -18,6 +18,7 @@
     <resilience4j.version>2.4.0</resilience4j.version>
     <spring-boot.version>4.2.0</spring-boot.version>
     <compiler.plugin.version>3.16.0</compiler.plugin.version>
+    <errorprone.version>2.54.0</errorprone.version>
     <dependency.plugin.version>3.11.0</dependency.plugin.version>
     <jar.plugin.version>3.5.1</jar.plugin.version>
     <resources.plugin.version>3.5.0</resources.plugin.version>
@@ -135,9 +136,26 @@
         <configuration>
           <showWarnings>true</showWarnings>
           <failOnWarning>true</failOnWarning>
+          <!-- The checks of result-errorprone run here as an application would run them; Error Prone
+               needs the compiler internals that the .mvn/jvm.config of the repository opens. -->
           <compilerArgs>
             <arg>-Xlint:all</arg>
+            <arg>-XDcompilePolicy=simple</arg>
+            <arg>--should-stop=ifError=FLOW</arg>
+            <arg>-Xplugin:ErrorProne</arg>
           </compilerArgs>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>com.google.errorprone</groupId>
+              <artifactId>error_prone_core</artifactId>
+              <version>${errorprone.version}</version>
+            </path>
+            <path>
+              <groupId>io.github.af2b</groupId>
+              <artifactId>result-errorprone</artifactId>
+              <version>${result.version}</version>
+            </path>
+          </annotationProcessorPaths>
         </configuration>
       </plugin>
     </plugins>
