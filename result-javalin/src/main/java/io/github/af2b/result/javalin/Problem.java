@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param type identifies the kind of problem; {@code about:blank} when the status says it all
  * @param title the summary of the kind of problem, such as the reason phrase of the status
- * @param status the HTTP status, from 100 to 599
+ * @param status the HTTP status of the error, from 400 to 599: a client or a server error
  * @param detail the explanation of this occurrence, or {@code null} to show none
  * @param instance identifies this occurrence, such as the path of the request, or {@code null} to
  *     show none
@@ -38,7 +38,9 @@ public record Problem(
   /** The type of a problem that the status describes alone. */
   public static final URI BLANK = URI.create("about:blank");
 
-  private static final int FIRST_STATUS = 100;
+  // A problem describes an error. Any other status would answer it as information, a success or a
+  // redirection, which the client would not read as an error.
+  private static final int FIRST_STATUS = 400;
   private static final int LAST_STATUS = 599;
   private static final String UNKNOWN_TITLE_PREFIX = "HTTP ";
   private static final String TYPE = "type";
@@ -49,8 +51,8 @@ public record Problem(
   private static final Set<String> STANDARD_MEMBERS = Set.of(TYPE, TITLE, STATUS, DETAIL, INSTANCE);
 
   /**
-   * Rejects a missing type, title or extension member, a status that HTTP does not have, and an
-   * extension member named as a standard one. Keeps a copy of the extension members.
+   * Rejects a missing type, title or extension member, a status that is not that of an error, and
+   * an extension member named as a standard one. Keeps a copy of the extension members.
    */
   public Problem(
       URI type,
@@ -61,8 +63,8 @@ public record Problem(
       Map<String, Object> properties) {
     this.type = Objects.requireNonNull(type, TYPE);
     this.title = Objects.requireNonNull(title, TITLE);
-    if (status < FIRST_STATUS || status > LAST_STATUS) {
-      throw new IllegalArgumentException("Not an HTTP status: " + status);
+    if (!isError(status)) {
+      throw new IllegalArgumentException("Not the HTTP status of an error: " + status);
     }
     var copy = new LinkedHashMap<String, Object>(Objects.requireNonNull(properties, "properties"));
     copy.forEach(Problem::checkExtension);
@@ -92,6 +94,11 @@ public record Problem(
    */
   public Problem(URI type, String title, int status, @Nullable String detail) {
     this(type, title, status, detail, null, Map.of());
+  }
+
+  // Whether a status is that of a client or a server error, the only ones a problem answers with.
+  static boolean isError(int status) {
+    return status >= FIRST_STATUS && status <= LAST_STATUS;
   }
 
   // Rejects a missing name or value, and the name of a standard member.
