@@ -13,6 +13,7 @@ Take the core and only the modules you use. Every artifact has the group `io.git
 | [`result-spring-batch`](batch.md) | Spring Batch item processors, the items of errors skipped and handed to a listener | `io.github.af2b.result.spring.batch` | 9 |
 | [`result-jaxrs`](jakarta-rest.md) | Jakarta REST responses, for Jersey, RESTEasy or Quarkus | `io.github.af2b.result.jaxrs` | 6 |
 | [`result-javalin`](javalin.md) | Javalin responses, errors as RFC 9457 problem details | `io.github.af2b.result.javalin` | 9 |
+| [`result-slf4j`](logging.md) | SLF4J events for errors, with their type and without their content unless asked | `io.github.af2b.result.slf4j` | 9 |
 | [`result-grpc`](grpc-and-graphql.md) | gRPC calls answered from a result, failed calls read as one | `io.github.af2b.result.grpc` | 7 |
 | [`result-graphql`](grpc-and-graphql.md) | GraphQL Java fields answered from a result, for Spring for GraphQL too | `io.github.af2b.result.graphql` | 7 |
 | [`result-http`](http-clients.md) | the HTTP client of the JDK: a response read as a success or a typed error | `io.github.af2b.result.http` | 9 |

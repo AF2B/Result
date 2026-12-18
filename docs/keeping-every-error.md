@@ -4,7 +4,7 @@ A person who fills in a form wants to see every mistake, not the first one. The 
 
 | You have | First error | Every error |
 |---|---|---|
-| 2 to 8 results of different types | `zip` | `zipAll` |
+| 2 to 8 results of different types | `zip` | `zipAll`; more than 8 [by groups](#more-than-eight-fields) |
 | a list, and a function that gives a result | `traverse` | `traverseAll` |
 | a list of results | `sequence` | `sequenceAll` |
 | a list of results, some of them bad | | `partition` keeps both sides |
@@ -42,6 +42,53 @@ static Result<Movement, NonEmptyList<FieldError>> movement(
       Movement::new);
 }
 ```
+
+## More than eight fields
+
+`zipAll` takes up to eight results. A form with more fields usually has groups that are values of their own: the holder, the coverage, the address. Validate each group with `zipAll`, then the groups with another `zipAll`, and join their lists of errors with `flatMap`:
+
+```java
+record Holder(String name, String document) {}
+record Coverage(String plan, String accommodation) {}
+record Enrollment(Holder holder, Coverage coverage, String company) {}
+
+record BlankField(String field) implements FieldError {}
+record UnknownAccommodation(String code) implements FieldError {}
+
+static final Set<String> ACCOMMODATIONS = Set.of("WARD", "PRIVATE");
+
+static Result<String, FieldError> required(String field, String text) {
+  return Result.<String, FieldError>ok(text)
+      .filter(value -> !value.isBlank(), value -> new BlankField(field));
+}
+
+static Result<Holder, NonEmptyList<FieldError>> holder(String name, String document) {
+  return Result.zipAll(
+      required("name", name),
+      required("document", document).filter(text -> text.startsWith("M-"), InvalidId::new),
+      Holder::new);
+}
+
+static Result<Coverage, NonEmptyList<FieldError>> coverage(String plan, String accommodation) {
+  return Result.zipAll(
+      Result.<String, FieldError>ok(plan).filter(PLANS::contains, UnknownPlan::new),
+      required("accommodation", accommodation)
+          .filter(ACCOMMODATIONS::contains, UnknownAccommodation::new),
+      Coverage::new);
+}
+
+static Result<Enrollment, NonEmptyList<FieldError>> enrollment(
+    String name, String document, String plan, String accommodation, String company) {
+  return Result.zipAll(
+          holder(name, document),
+          coverage(plan, accommodation),
+          required("company", company).mapError(NonEmptyList::of),
+          Enrollment::new)
+      .mapError(groups -> groups.flatMap(errors -> errors));
+}
+```
+
+Every group runs, so a blank name and an unknown plan come back together. Each group stays small enough to read and to test on its own.
 
 ## A file
 
