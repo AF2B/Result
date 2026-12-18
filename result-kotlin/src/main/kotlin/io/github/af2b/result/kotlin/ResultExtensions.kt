@@ -108,8 +108,10 @@ public fun <T : Any, E : Any> Iterable<Result<T, E>>.combineAll():
  * }
  * ```
  *
- * The block stops by throwing an exception that this function catches, so it must not catch every
- * [Throwable] itself. It runs at once, in the calling thread.
+ * The block stops by throwing a [RuntimeException] that this function catches. A `catch` of
+ * [Exception], [RuntimeException] or [Throwable] around a `bind`, or a `runCatching`, would take
+ * the error for a failure: catch narrower exceptions inside the block. It runs at once, in the
+ * calling thread.
  *
  * @param block the code; its value becomes the value of the success
  * @return a success with the value of the block, or the first error read by [BindingScope.bind]

@@ -2,6 +2,8 @@ package io.github.af2b.result.kotlin
 
 import io.github.af2b.result.NonEmptyList
 import io.github.af2b.result.Result
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -33,6 +35,18 @@ class ResultCoroutinesTest {
     }
     assertEquals(Result.err<Int, String>("not a number: x"), sum)
     assertEquals(false, reached)
+  }
+
+  @Test
+  fun aBindInAChildOfACoroutineScopeStopsTheBlock() = runBlocking {
+    val sum: Result<Int, String> = suspendBinding {
+      coroutineScope {
+        val first = async { parse("1").bind() }
+        val second = async { parse("x").bind() }
+        first.await() + second.await()
+      }
+    }
+    assertEquals(Result.err<Int, String>("not a number: x"), sum)
   }
 
   @Test
