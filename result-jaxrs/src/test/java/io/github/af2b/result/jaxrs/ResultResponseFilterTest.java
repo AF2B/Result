@@ -196,6 +196,38 @@ class ResultResponseFilterTest {
   }
 
   @Test
+  void aStatusWithoutAReasonPhraseIsTitledWithItsCode() {
+    assertEquals("HTTP 499", titleOf(status(499, null)));
+    assertEquals("HTTP 599", titleOf(status(599, " ")));
+    assertEquals("Not Found", titleOf(Response.Status.NOT_FOUND));
+  }
+
+  private static String titleOf(Response.StatusType status) {
+    var response = Problem.response(status, null);
+    assertEquals(status.getStatusCode(), response.getStatus());
+    return ((Problem) response.getEntity()).title();
+  }
+
+  private static Response.StatusType status(int code, String reason) {
+    return new Response.StatusType() {
+      @Override
+      public int getStatusCode() {
+        return code;
+      }
+
+      @Override
+      public Response.Status.Family getFamily() {
+        return Response.Status.Family.familyOf(code);
+      }
+
+      @Override
+      public String getReasonPhrase() {
+        return reason;
+      }
+    };
+  }
+
+  @Test
   void argumentsMustBeGiven() {
     assertThrows(NullPointerException.class, () -> new ResultResponseFilter(null));
     assertThrows(NullPointerException.class, () -> Problem.response(null, "detail"));
