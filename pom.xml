@@ -75,8 +75,8 @@
     <jackson.version>2.23.1</jackson.version>
     <jackson3.version>3.3.1</jackson3.version>
     <assertj.version>3.27.7</assertj.version>
-    <spring.version>7.1.0</spring.version>
-    <spring-boot.version>4.2.0</spring-boot.version>
+    <spring.version>7.1.1</spring.version>
+    <spring-boot.version>4.2.1</spring-boot.version>
     <springdoc.version>3.3.0</springdoc.version>
     <servlet.version>6.1.0</servlet.version>
     <jaxrs.version>4.0.0</jaxrs.version>
@@ -95,7 +95,7 @@
     <resilience4j.version>2.4.0</resilience4j.version>
     <grpc.version>1.86.0</grpc.version>
     <graphql-java.version>26.2</graphql-java.version>
-    <micrometer.version>1.18.0</micrometer.version>
+    <micrometer.version>1.18.1</micrometer.version>
     <jsr305.version>3.0.2</jsr305.version>
     <javalin.version>7.3.0</javalin.version>
     <spring-kafka.version>4.2.1</spring-kafka.version>
@@ -104,18 +104,18 @@
     <!-- Published version the API is compared with; see CONTRIBUTING.md before changing. -->
     <api.baseline>9</api.baseline>
     <api.breakOnChange>true</api.breakOnChange>
-    <japicmp.version>0.28.0</japicmp.version>
+    <japicmp.version>1.0.0</japicmp.version>
     <cyclonedx.version>2.9.3</cyclonedx.version>
     <nullaway.options>-XepOpt:NullAway:OnlyNullMarked=true</nullaway.options>
     <errorprone.version>2.54.0</errorprone.version>
     <nullaway.version>0.14.4</nullaway.version>
     <jqwik.version>1.10.2</jqwik.version>
-    <pitest.version>1.31.0</pitest.version>
+    <pitest.version>1.31.1</pitest.version>
     <pitest.junit5.version>1.2.3</pitest.junit5.version>
     <google-java-format.version>2.0.0</google-java-format.version>
     <central.plugin.version>0.12.0</central.plugin.version>
     <gpg.plugin.version>3.2.8</gpg.plugin.version>
-    <source.plugin.version>3.4.0</source.plugin.version>
+    <source.plugin.version>3.5.0</source.plugin.version>
     <spotless.plugin.version>3.12.0</spotless.plugin.version>
     <clean.plugin.version>3.5.0</clean.plugin.version>
     <compiler.plugin.version>3.16.0</compiler.plugin.version>
